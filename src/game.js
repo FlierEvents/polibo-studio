@@ -67,7 +67,7 @@ const blockText = o => { const s = o.size, n = Math.max(1, ...o.text.split('\n')
 const grow = (b, x, y) => { if (!b) return { x0: x, y0: y, x1: x, y1: y }; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y > b.y1) b.y1 = y; return b; };      // rows arrive top to bottom
 let nextId = 1;
 export class Studio {
-  constructor({ w, h, settings = {}, services = {}, seed = 7, calm = false, adv = {} }) {
+  constructor({ w, h, u, settings = {}, services = {}, seed = 7, calm = false, adv = {} }) {
     this.adv = advDefaults(); for (const t in adv) if (this.adv[t]) Object.assign(this.adv[t], adv[t]);
     this.colorMode = 'mine'; this.match = 'opposite'; this.mood = 'palette';      // which colors count as matching, and what the dice pick from
     this.keys = {}; this.zoom = 1;      // keys: which of Shift, Ctrl and Alt are down. zoom: how much larger the page is shown
@@ -82,7 +82,7 @@ export class Studio {
       stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', letter: 'A', look: null },
       grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
     };
-    this.resize(w, h);
+    this.resize(w, h, u);
   }
   on(name, f) { (this.handlers[name] ||= []).push(f); return this; }
   // SOMETHING HAPPENED. One event for anything that may be worth a sound: its type,
@@ -91,9 +91,10 @@ export class Studio {
   report(type, data = {}) { const [px, py] = data.p || this.hover || [this.w / 2, this.h / 2]; this.emit('event', { x: clamp(px / this.w), at: clamp(py / this.h), ...data, type }); }
   emit(name, data = {}) { for (const f of this.handlers[name] || []) f(data); }
 
-  // Start a clean page of this size.
-  resize(w, h) {
-    this.win = null; this.sized = false; this.w = Math.round(w); this.h = Math.round(h); this.u = this.h / UNIT_H;
+  // Start a clean page of this size. A page with room past the edges of the screen passes
+  // the unit of the part in view, so that a brush keeps its size on screen; see PAGE_MARGIN.
+  resize(w, h, u = 0) {
+    this.win = null; this.sized = false; this.w = Math.round(w); this.h = Math.round(h); this.u = u > 0 ? u : this.h / UNIT_H;
     this.shared = { base: new Uint8ClampedArray(this.w * this.h * 4).fill(255), mask: new Uint8Array(this.w * this.h) }; this.names = 1; this.pad = this.scratch = null; this.ink = null;
     this.layers = [makeLayer(1, 'Paper', this.w, this.h, true, this.shared)]; this.active = 1; this.pre = null; this.opts.blast.reach = this.opts.mix.reach = 'layer'; this.opts.blast.as = 'paint'; this.opts.fill.per = {};
     Object.assign(this, { items: [], sprites: [], actors: [], undoStack: [], redoStack: [], stroke: null, blast: null, live: null, playing: false, playT: 0, paused: false, selected: null, clip: null, level: null, regions: [], strokes: 0, speed: 0, travel: 0, rubbed: 0, hopped: null, canScrub: false, picked: null, nib: null, spare: null, cloneAt: null, cloneTo: null, picking: false, hover: null, acc: 0, open: false, free: null, also: [] });
@@ -783,7 +784,7 @@ export class Studio {
     this.page.markAll(); this.commit();
   }
   setPattern(name) { this.begin(true, 'page'); const d = this.page.data; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const j = (y * this.w + x) * 4; d.set(MULTI[name](x / this.u, y / this.u), j); d[j + 3] = 255; } this.page.markAll(); this.commit(); }
-  starter(level) { const { settings } = this; this.resize(this.w, this.h); this.settings = settings; this.level = level; this.regions = drawStarter(this.page, level, settings.wonk, settings.soft); this.opts.blast.reach = this.opts.mix.reach = 'all'; this.opts.blast.as = 'paint';
+  starter(level) { const { settings, u } = this; this.resize(this.w, this.h, u); this.settings = settings; this.level = level; this.regions = drawStarter(this.page, level, settings.wonk, settings.soft); this.opts.blast.reach = this.opts.mix.reach = 'all'; this.opts.blast.as = 'paint';
     const lines = makeLayer(++this.names, 'Lines', this.w, this.h, false, this.shared); liftLines(this.page, lines.page); this.layers.push(lines); this.page.begin(); this.done = 0; this.report('page', { level: Math.max(0, LEVELS.indexOf(level)) }); this.emit('change'); this.emit('edited'); }
   progress(aloud = false) {
     if (!this.regions.length) return; const n = this.regions.filter(r => isColored(r, i => pixelAt(this.layers, i))).length;

@@ -25,8 +25,10 @@ function inView() {
   if (W * H >= 420_000 && W * H <= most && W / H > .45 && W / H < 2.6) return { w: W, h: H };
   const h = Math.sqrt(Math.min(most, Math.max(PAGE_PIXELS, W * H)) / a); return { w: Math.round(h * a), h: Math.round(h) };
 }
-// The whole page: the same shape, with room past every edge. See PAGE_MARGIN.
-function shape() { const s = inView(); return { w: Math.round(s.w * PAGE_MARGIN), h: Math.round(s.h * PAGE_MARGIN) }; }
+// The whole page: the same shape, with room past every edge. The unit goes with it, measured
+// against the part in view and not the whole page, so a brush, a stamp and the physics keep
+// the size on screen they would have had without the room. See PAGE_MARGIN.
+function shape() { const s = inView(); return { w: Math.round(s.w * PAGE_MARGIN), h: Math.round(s.h * PAGE_MARGIN), u: s.h / UNIT_H }; }
 
 const g = new Studio({ ...shape(), settings: loadSettings(), services: { text: textBitmap, words: drawWords }, calm, seed: Date.now() });
 if (matchMedia('(pointer: coarse)').matches || navigator.deviceMemory < 4) g.undoBytes = 160e6;
@@ -130,7 +132,7 @@ function layout() { view.resize(innerWidth, innerHeight);
   // An untouched page (or the demo) takes the window's new shape. A picture with
   // paint on it is never cut or stretched: it only gets shown larger or smaller.
   const s = shape(), fresh = Math.abs(s.w / s.h - g.w / g.h) > .02 && (app.demo || !g.sized && !g.strokes && !g.level && !g.items.length);
-  if (fresh) { sound.quiet = true; g.resize(s.w, s.h); sound.quiet = false; if (app.demo) app.demo = new Demo(g, { calm }); }
+  if (fresh) { sound.quiet = true; g.resize(s.w, s.h, s.u); sound.quiet = false; if (app.demo) app.demo = new Demo(g, { calm }); }
   fresh ? fitStart() : fit(); }
 new ResizeObserver(layout).observe($('#stage')); addEventListener('resize', layout);
 // Leaving the window stops the clock. If something was moving, wait for a yes
