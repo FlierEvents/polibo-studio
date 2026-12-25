@@ -115,7 +115,7 @@ com.polibostudio.app.unlimited
 It needs neither the company nor the stores, so it can go online first. The phone app links to its privacy page, so it must be online before you send the app in.
 
 - [ ] Put the project on GitHub and turn on Pages (NEXT-STEPS.md, steps 1 and 2).
-- [ ] Verify polibostudio.com, point its DNS at GitHub and turn on HTTPS (NEXT-STEPS.md, steps 3 to 5).
+- [ ] Verify polibostudio.com, point its DNS at GitHub and turn on HTTPS (DOMAIN.md).
 - [ ] Open it on a phone, paint, install it, then open it in airplane mode.
 - [ ] Send yourself the link in a message and look at the preview picture.
 - [ ] Fill in the privacy page, push, and open polibostudio.com/privacy.html.
@@ -123,7 +123,7 @@ It needs neither the company nor the stores, so it can go online first. The phon
 
 ## 6. Test on real devices
 
-- [ ] `npm run check` (in `mobile`), then `eas build --profile preview --platform all`.
+- [ ] `npm run check` (in `mobile`), then `eas build --profile preview --platform all`. Build and submit steps: STORE.md.
 - [ ] iPhone: a *Sandbox* account from App Store Connect. Android: add your address under Play Console > License testing. Then nobody is charged.
 
 Go through this on at least one iPhone, one iPad and one Android phone:

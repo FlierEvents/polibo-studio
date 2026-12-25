@@ -20,11 +20,12 @@ This document is the order to do things in, plus the parts that are easy to get 
   build deliberately leaves the file out rather than publish a page with gaps, so there
   is no privacy page online until those are filled in.
 - `mobile/` is configured for EAS but has no project ID yet. `eas init` writes it.
-- The repository will live in the **Polibo-Studio** organization on GitHub, where you are
-  an admin. The `gh` command line is signed in as **dgcohen**, which has that access. The
-  organization is on the **free** plan, so Pages works only from a public repository.
-  Owning it as the organization rather than as you personally is also what section 1 of
-  `RELEASE.md` asks for, since the company is meant to hold the project.
+- The repository is at **FlierEvents/polibo-studio**, public, pushed, with `origin` set and
+  local `main` in step with it. You are an admin of FlierEvents, and the organization is on
+  the **free** plan, which is why the repository has to stay public for Pages. Note that
+  `RELEASE.md`, section 1 wants the company that sells the app to own the project, so this
+  may be a temporary home; moving a repository between organizations later is easy, but the
+  domain verification below is attached to the organization and would have to be redone.
 
 ## 1. The export fix, and the first commit
 
@@ -54,13 +55,13 @@ exactly the pixels on screen by default. The dropdown still offers every other s
 
 ## 2. Put the code on GitHub
 
-The repository has to be **public**: Pages from a private repository needs a paid plan,
-and the Polibo-Studio organization is on the free one. This settles the open question in
-`RELEASE.md`, section 2. Anyone can then read the code, which does not affect the app or
-the purchase, but is worth knowing before pushing.
+**Done.** The repository is public, which it has to be: Pages from a private repository
+needs a paid plan and FlierEvents is on the free one. This settles the open question in
+`RELEASE.md`, section 2. For the record, the repository was created and pushed with:
 
 ```
-gh repo create Polibo-Studio/polibo-studio --public --source . --remote origin --push
+git remote add origin https://github.com/FlierEvents/polibo-studio.git
+git push -u origin main
 ```
 
 Then on GitHub:
@@ -70,89 +71,25 @@ Then on GitHub:
 2. Open the **Actions** tab. If the first run failed because Pages was still off, press
    **Re-run jobs**.
 3. When it turns green the run page shows an address like
-   `https://polibo-studio.github.io/polibo-studio/`. Open it and paint something. The site is
+   `https://flierevents.github.io/polibo-studio/`. Open it and paint something. The site is
    built with relative links, so it works at that address as well as at the real domain.
 
 The workflow has a second job that bundles the phone app with `expo export`. That needs
 no EAS project ID, so it should go green on the first push too.
 
-## 3. Verify the domain, before pointing it anywhere
+## 3. The domain, and HTTPS
 
-Do this first. If polibostudio.com points at GitHub before GitHub knows the domain is
-yours, another GitHub user can publish their site on it. Verification also protects you
-later, if the repository is ever deleted or Pages is switched off while the DNS records
-still point at GitHub.
+All of it is in **[DOMAIN.md](DOMAIN.md)**: the records to remove, the nine to add, the
+order the GitHub and Namecheap screens have to be touched in, how to check it from a
+terminal, and what to do when the check or the certificate will not come good. It is kept
+in one file so there is only ever one copy of the record values.
 
-Because the repository belongs to an organization, this is in the **organization's**
-settings, not the repository's and not your personal profile:
-**github.com/organizations/Polibo-Studio/settings/pages**.
+The short shape of it: verify the domain at the organization, remove Namecheap's two
+parking records, add four A, four AAAA and one CNAME, set the custom domain on the
+repository, then tick **Enforce HTTPS** once GitHub has issued the certificate. The site
+needs HTTPS for installing, for working offline and for the microphone.
 
-1. **Settings > Pages > Add a domain**, type `polibostudio.com`, select **Add domain**.
-2. GitHub shows a TXT record to create. Add it in Namecheap as in step 4, with the host
-   field written exactly as described there.
-3. Check it has spread, replacing nothing:
-
-   ```
-   dig _github-pages-challenge-Polibo-Studio.polibostudio.com +nostats +nocomments +nocmd TXT
-   ```
-
-4. Back on GitHub, select **Continue verifying**, then **Verify**.
-
-Leave the TXT record in place afterwards. Removing it un-verifies the domain.
-
-## 4. Point the DNS at GitHub
-
-In Namecheap: **Domain List > Manage > Advanced DNS tab > Host records**. The domain's
-nameservers must be Namecheap BasicDNS for records on this tab to have any effect.
-
-**Delete the parked records first.** A new Namecheap domain comes with a URL Redirect
-Record on `@` and a CNAME on `www` pointing at `parkingpage.namecheap.com`. Both conflict
-with the records below. Leave any MX records and any other TXT records alone: those are
-for email.
-
-**Namecheap adds the domain to the host field for you.** Type only the part before the
-domain. For the verification record from step 3 the host is
-`_github-pages-challenge-Polibo-Studio`, not the full name. Typing the full name produces
-`_github-pages-challenge-Polibo-Studio.polibostudio.com.polibostudio.com`, which is the usual
-reason verification quietly never completes.
-
-Add these:
-
-| Type  | Host | Value |
-|---|---|---|
-| A     | @    | 185.199.108.153 |
-| A     | @    | 185.199.109.153 |
-| A     | @    | 185.199.110.153 |
-| A     | @    | 185.199.111.153 |
-| AAAA  | @    | 2606:50c0:8000::153 |
-| AAAA  | @    | 2606:50c0:8001::153 |
-| AAAA  | @    | 2606:50c0:8002::153 |
-| AAAA  | @    | 2606:50c0:8003::153 |
-| CNAME | www  | polibo-studio.github.io |
-| TXT   | `_github-pages-challenge-Polibo-Studio` | the value GitHub showed in step 3 |
-
-The CNAME value is the organization's address with no repository name after it, and a
-trailing dot is fine. It is the organization name in lower case, not your own user name.
-Keep the A records alongside the AAAA ones: GitHub still recommends both, because IPv6 is
-not everywhere yet.
-
-Namecheap says records normally take about 30 minutes. GitHub allows up to 24 hours.
-
-## 5. Switch the repository to the domain
-
-1. Repository **Settings > Pages > Custom domain**, type `polibostudio.com`, **Save**.
-2. Wait for GitHub's DNS check to turn green. Usually minutes, sometimes a day.
-3. Tick **Enforce HTTPS**. It can take another day to become available, and the site needs
-   it: installing the site as an app, working offline and the microphone all require HTTPS.
-
-`www.polibostudio.com` then redirects to `polibostudio.com` on its own, because both are
-set up.
-
-There is **nothing to add to the repository** for the domain. Because Pages builds from a
-workflow rather than a branch, GitHub stores the domain in its own settings and ignores any
-`CNAME` file. Do not add one.
-
-## 6. Check the live site
+## 4. Check the live site
 
 - Open it on a phone, paint, then install it from **Save > Install**.
 - Turn on airplane mode and open it again. It should work with no network.
@@ -162,46 +99,27 @@ workflow rather than a branch, GitHub stores the domain in its own settings and 
   phone app links to it, so this has to be done before submitting to Apple.
 - Turn on automatic renewal for the domain in Namecheap.
 
-## 7. TestFlight
+## 5. TestFlight, then the App Store
 
-This is the shortest path to a build testers can install. It skips the company formation
-and the store listing, which `RELEASE.md` covers and which a public release needs.
+All of it is in **[STORE.md](STORE.md)**: installing the tools, connecting the project to
+Expo, creating the app record and the purchase, building, submitting, testing a purchase
+without paying, and what each failure means. Kept in one file so the commands and IDs exist
+in only one place.
+
+Start by asking the project what is missing:
 
 ```
-npm install -g eas-cli
 cd mobile
-eas login
-eas init          # writes the project ID into app.json
+npm run ready
 ```
 
-`eas init` asks which account owns the project. As with the GitHub organization, pick an
-Expo organization rather than your personal account, so the company holds it and you are
-not the single point of failure (`RELEASE.md`, section 2). Changing the owner later is
-possible but means a new project ID.
+It changes nothing and lists exactly what is left. Six things at the last run: install the
+EAS tools, `npm ci` in `mobile`, rebuild the painter bundle, connect to Expo, fill in the
+privacy page, and Android tools if you want Android.
 
-Then:
+There is no certificate to buy for either the site or the app. EAS makes the app's signing
+certificate on the first build.
 
-1. In App Store Connect, create the app with bundle ID `com.polibostudio.app`.
-2. `eas build --profile production --platform ios`
-3. `eas submit --platform ios`
-
-**Internal testing** takes up to 100 of your own devices and needs no App Review.
-**External testing** needs a review, lighter than a full release.
-
-**Not needed for TestFlight:** the D-U-N-S number, converting the Apple account from
-Individual to Organization, screenshots, or the store listing.
-
-**Needed before a purchase works in TestFlight:** the Paid Apps Agreement showing *Active*
-and the in-app purchase created with product ID `com.polibostudio.app.unlimited`. The
-sandbox store returns no products until both are done. Everything else in the app can be
-tested before that with a development build:
-
-```
-EXPO_PUBLIC_PRETEND_STORE=1 npm run ios
-```
-
-Then work through `RELEASE.md` section 6, "Test on real devices", on at least one iPhone,
-one iPad and one Android phone.
 
 ## Still open
 
