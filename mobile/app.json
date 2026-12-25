@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Polibo Studio",
+    "slug": "polibo-studio",
+    "scheme": "polibo",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.polibostudio.app",
+      "supportsTablet": true,
+      "userInterfaceStyle": "light",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Sound Art paints with your voice, and you can record a sound for a picture. Nothing leaves your device.",
+        "NSCameraUsageDescription": "Take a photo to paint on. It stays on your device.",
+        "NSPhotoLibraryAddUsageDescription": "Save your pictures to Photos."
+      }
+    },
+    "android": {
+      "package": "com.polibostudio.app",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive.png", "monochromeImage": "./assets/mono.png", "backgroundColor": "#f7f7f4" },
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.VIBRATE"],
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "plugins": [
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 180, "backgroundColor": "#ececea" }],
+      "expo-sharing",
+      "expo-iap"
+    ]
+  }
+}

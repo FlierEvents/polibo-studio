@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polibo Studio</title>
+<meta name="claude:search" content="Polibo Studio is a paint box for everyone. Draw, paint, fill, stamp and mix, then blow the picture up in 63 ways and tap to freeze the explosion partway into the art. Layers, masks, coloring pages, stickers, sound art and a play button.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A paint box where you can freeze explosions into your picture.">
+<!-- website only: left out of the phone app and of single-file copies -->
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple.png">
+<meta name="theme-color" content="#ececea">
+<link rel="canonical" href="https://polibostudio.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://polibostudio.com/">
+<meta property="og:title" content="Polibo Studio">
+<meta property="og:description" content="A paint box where you can freeze explosions into your picture.">
+<meta property="og:image" content="https://polibostudio.com/icons/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- end -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='19' r='11'/%3E%3Cpath d='M20 10l4-5 5 1' stroke='%23000' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Your picture. Use the arrow keys to move and Space to paint."></canvas>
+<header id="top"><strong>Polibo Studio</strong><span id="status" role="status"></span><div id="picks" role="toolbar" aria-label="Ways to select" hidden></div><nav id="menu" aria-label="Picture"></nav></header>
+<nav id="tools" aria-label="Tools"></nav>
+<div id="stage"></div>
+<aside id="more" class="side" aria-label="Fine controls" hidden></aside>
+<aside id="paints" class="side" aria-label="Colors" hidden></aside>
+<aside id="layers" class="side" aria-label="Layers" hidden></aside>
+<section id="whole" role="status" hidden></section>
+<section id="bar" aria-label="Floating controls"></section>
+<footer id="tray"><div id="row"><div id="knobs" role="group" aria-label="Size and strength"></div><div id="options" aria-label="Tool options"></div><button id="moreBtn" aria-expanded="false" aria-controls="more">Controls</button></div><div id="colors" aria-label="Colors"></div></footer>
+<dialog id="title"></dialog><dialog id="library"></dialog><dialog id="files"></dialog><dialog id="export" aria-label="Size and export"></dialog><dialog id="settings"></dialog><dialog id="editor"></dialog><dialog id="words"></dialog><dialog id="paused"></dialog>
+<div id="print"></div>
+<input id="pick" type="file" hidden>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

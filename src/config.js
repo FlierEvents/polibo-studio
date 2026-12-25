@@ -1,0 +1,187 @@
+// config.js - every size, speed and slider range in one place.
+//
+// UNITS. The page is always UNIT_H = 480 units tall, whatever its size in
+// pixels. Sizes and speeds are written in those units, so a "10 unit" brush or a
+// "440 units/s^2" gravity looks the same on a phone and on a big monitor.
+// Raster code works in pixels: pixels = units * (page.h / UNIT_H).
+import { FLOWS, WHOLE } from './liquid.js';
+import { BLEND_NAMES, MEET_NAMES } from './blend.js';
+import { BLURS, BLUR_AT, LOOKS, SCREENS } from './screens.js';
+import { tipOf } from './tips.js';
+import { WEAVES } from './weaves.js';
+
+export const NAME = 'Polibo Studio';      // to rename the app, change this, index.html, package.json and README.md
+
+export const UNIT_H = 480;
+
+// The page holds about this many pixels whatever its shape. Everything that
+// touches the whole page (fill, mixers, blasts) costs time proportional to it.
+// Big sharp screens get more, or the picture would look soft when it is enlarged.
+export const PAGE_PIXELS = 1_000_000, PAGE_PIXELS_SHARP = 1_400_000;
+// THE PAGE REACHES PAST THE SCREEN. A new page is this much wider and taller than the part
+// you start on, so an explosion has real paint to throw outwards and an export can reach
+// past the edge without inventing anything. Zooming out shows the rest and stops there.
+// The counts above are for the part in view, so the whole page holds PAGE_MARGIN^2 as many
+// pixels again: the room past the edge is paid for in memory, not in sharpness.
+export const PAGE_MARGIN = 1.2;
+
+export const STEP = 1 / 120;      // fixed physics step for wacky paint, seconds
+export const MAX_FRAME = 0.1;     // longest real time one frame may simulate
+
+// The page is 480 units tall, so the biggest brush covers most of it in one touch.
+export const SIZES = [2, 4, 8, 14, 24, 40, 70, 120, 200, 340];     // brush widths, units
+export const STAMP_SIZES = [24, 40, 64, 100, 150, 230, 340, 460];  // stamp widths, units
+// Tools that read every pixel under them many times stop at 120, or they would stutter.
+export const sizesOf = tool => tool === 'stamp' ? STAMP_SIZES : ['smear', 'mix', 'spray', 'cut'].includes(tool) ? SIZES.slice(0, 8) : SIZES;
+// IN BETWEEN. The size slider may stop between two steps, say at 2.5. Each step is
+// about 1.7 times the last, so go in between by multiplying too: a (b / a)^f. Adding
+// equal amounts would make the small end jump and the big end crawl.
+export const sizeOf = (list, i) => { const n = Math.floor(i), a = list[n], b = list[n + 1]; return b ? a * (b / a) ** (i - n) : a; };
+// The two sliders that are always in sight: Size, and the one that matters most.
+export const quickOf = (g, t = g.tool) => t === 'blast' && LIQUID(g) ? 'area' : QUICK[t];
+export const QUICK = { draw: 'opacity', brush: 'amount', spray: 'amount', smear: 'strength', clone: 'opacity', stamp: 'opacity', erase: 'opacity', mix: 'strength', fill: 'tol', blast: 'force' };
+// Controls that do nothing just now stay out of the panel: [tool, control, when it works].
+const MANY = g => !['mine', 'place'].includes(g.colorMode);
+const tipNow = g => tipOf(g.opts[g.tool].tip, g.adv[g.tool]), prints = g => !!tipNow(g)?.prints, shaped = g => !!tipNow(g), real = f => g => !!REAL_KINDS.includes(g.opts.brush.kind) && f(g), tips = (f = q => q) => ({ tturn: f(shaped), follow: f(shaped), gap: f(prints), tvary: f(prints), strew: f(prints) });
+// Explosions cut along straight lines or into pointed shapes, where turning the cut shows.
+// Loose rubble and round rings look the same from every side.
+export const TURNS = ['frames', 'sunburst', 'strips', 'glass', 'bricks', 'popcorn', 'confetti', 'flip', 'melt', 'popart', 'flowers', 'splats', 'checker', 'diamonds', 'lift', 'pixelpop', 'dissolve', 'pixelrain', 'mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear', 'drips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'bleed', 'exposure', 'zoomtrail', 'liquify', 'flipdrips', 'smoke', 'marbling', 'tunnel', 'bubbles', 'funhouse', 'wetglass', 'hotwax'];
+const REAL_KINDS = ['house', 'oil', 'water', 'nib', 'dry', 'sponge', 'air'], ECHO = g => g.adv.blast.echo === 'stay', SKIN = g => g.adv.blast.skin !== 'off', kinds = (...l) => g => l.includes(g.opts.blast.mode);
+const BIG = kinds('bullseye', 'splats', 'popart', 'neon', 'flowers'), LIQUID = kinds('liquify', 'flipdrips', 'smoke', 'marbling', 'whirlpool', 'ripples', 'taffy', 'tunnel', 'bubbles', 'funhouse', 'wetglass', 'hotwax'), SOLID = g => !LIQUID(g), FLOW = g => LIQUID(g) && g.adv.blast.flow !== 'none', FLOWS_AS = (...l) => g => LIQUID(g) && l.includes(g.adv.blast.flow);
+export const NEEDS = {
+  blast: { ...Object.fromEntries(['glass', 'feather'].map(k => [k, BIG])), glassBy: g => BIG(g) && g.adv.blast.glass !== 'paint', levels: g => BIG(g) && ['cycle', 'poster', 'posterneg'].includes(g.adv.blast.glass) || FLOWS_AS('poster', 'posterneg')(g), hueBy: g => BIG(g) && ['cycle', 'shift'].includes(g.adv.blast.glass) || FLOWS_AS('shift')(g),
+    ...Object.fromEntries(['shape', 'weave', 'pieces', 'round', 'border', 'spin'].map(k => [k, SOLID])), trail: g => LIQUID(g) && g.opts.blast.mode !== 'tunnel', trailGap: g => LIQUID(g) && g.opts.blast.mode !== 'tunnel' && g.adv.blast.trail > 0, hole: g => LIQUID(g) && g.adv.blast.burst > 0, ...Object.fromEntries(['area', 'after', 'burst', 'tear', 'bend', 'cell', 'flow', 'split'].map(k => [k, LIQUID])), ...Object.fromEntries(['flowBy', 'flowStep', 'flowPaper'].map(k => [k, FLOW])), flowSoft: g => FLOW(g) && g.adv.blast.flow !== 'shift', edge: g => BIG(g) && g.adv.blast.feather > 0, featherVary: g => BIG(g) && g.adv.blast.feather > 0, turn: g => TURNS.includes(g.opts.blast.mode), swirlFar: g => g.adv.blast.swirl !== 0, by: g => g.adv.blast.meet !== 'normal', echo: g => !kinds('bullseye', 'splats', 'popart', 'neon', 'flowers')(g), echoEnd: ECHO, echoLast: ECHO, echoScreen: g => ECHO(g) && g.adv.blast.echoEnd !== 'fade', echoCell: g => ECHO(g) && g.adv.blast.echoEnd !== 'fade', skinCell: SKIN, skinSteps: SKIN, skinBy: SKIN,
+    order: kinds('dissolve', 'negative', 'dotscreen'), jerk: kinds('pixelrain', 'mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'dotscreen', 'blocksmear') },
+  clone: tips(), erase: tips(), brush: { ...tips(real), thin: real(() => true), lay: real(() => true), reach: g => ['vines', 'drips', 'sparks', 'grass'].includes(g.opts.brush.kind), cycle: MANY },
+  draw: { ...tips(), cycle: MANY, grain: g => g.opts.draw.medium !== 'marker' }, spray: { cycle: MANY }
+};
+
+export const BLAST = {
+  gravity: 440,        // units/s^2
+  speedMin: 70, speedMax: 180,  // launch speed, units/s
+  cone: 75,            // most a piece may lean from straight up, degrees
+  drag: 0.9,           // 1/s: share of speed lost to the air, see math.js
+  lifeMin: 1.0, lifeMax: 1.7,   // seconds each piece stays visible
+  wave: 620,           // how fast the shock travels across the page, units/s
+  border: 1.4          // darker rim on every piece, page pixels
+};
+
+export const UNDO_BYTES = 400e6, UNDO_STEPS = 500;     // how much undo may remember; phones get less, see main.js
+
+// Settings: [key, label, kind, default, min, max, step] or a list of choices.
+// ui.js builds the whole settings panel from this table. An eighth entry is the
+// unit to show; '%' shows 0.6 as 60%.
+export const SOUND_KEYS = ['sound', 'volume', 'scale', 'detune', 'material', 'ring', 'hard', 'body', 'fm', 'reverb', 'room'];
+export const SETTINGS = [
+  ['Solid look'],
+  ['solid', 'Solid colors: no dots, grain or dithering', 'switch', false],
+  ['Tools'],
+  ['toolScale', 'Size of brushes and tools', 'range', 1, 0.5, 2, 0.1, 'x'],
+  ['cursorSize', 'Thickness of the black outline', 'range', 1, 0.6, 2.5, 0.1, 'x'],
+  ['Coloring pages and cutters'],
+  ['wonk', 'How crude they look', 'range', 1, 0, 2, 0.1, 'x'],
+  ['soft', 'Rounded corners', 'range', 0.6, 0, 1, 0.05, '%'],
+  ['Motion'],
+  ['speed', 'Speed of moving paint and Play', 'range', 1, 0.3, 2, 0.1, 'x'],
+  ['blastSpeed', 'Explosion speed', 'range', 0.6, 0.15, 1.5, 0.05, 'x'],
+  ['Color'],
+  ['colorSet', 'Color set', 'choice', 'earthy', ['earthy', 'bright', 'pastel', 'neon', 'ocean', 'sunset', 'forest', 'candy', 'midnight']],
+  ['chroma', 'Color strength', 'range', 1, 0.3, 2, 0.1, 'x'],
+  ['light', 'Color lightness', 'range', 0, -0.15, 0.15, 0.01],
+  ['Dots everywhere'],
+  ['texStyle', 'Pattern', 'choice', 'dots', ['dots', 'checker', 'lines', 'none']],
+  ['texStrength', 'Strength', 'range', 0.3, 0, 1, 0.05, '%'],
+  ['texSize', 'Dot size', 'range', 1, 1, 4, 1],
+  ['bgDots', 'On the desk', 'range', 0.1, 0, 0.4, 0.02],
+  ['Lo-fi and blur for the whole picture'],
+  ['loScreen', 'Dithering', 'choice', 'off', { off: 'Off', ...SCREENS }],
+  ['loDither', 'Dither strength', 'range', 0.8, 0, 1, 0.05, '%'],
+  ['loLook', 'Colors', 'choice', 'full', LOOKS],
+  ['loPixel', 'Pixel size', 'range', 0, 0, 24, 1],
+  ['loScan', 'Scan lines', 'range', 0, 0, 0.6, 0.05, '%'],
+  ['loBlur', 'Blur', 'range', 0, 0, 12, 0.5],
+  ['loBlurKind', 'Kind of blur', 'choice', 'soft', BLURS],
+  ['loBlurAt', 'Blur and dithering', 'choice', 'before', BLUR_AT],
+  ['Sound'],
+  ['sound', 'Sound', 'switch', true],
+  ['volume', 'Volume', 'range', 0.6, 0, 1, 0.05, '%'],
+  ['scale', 'Scale', 'choice', 'level', { level: 'By level', pentatonic: 'Pentatonic', dorian: 'Dorian', harmonic: 'Harmonic series' }],
+  ['detune', 'Detune (cents)', 'range', 5, 0, 5, .5],
+  ['material', 'Material', 'choice', 'object', { object: 'By object', clay: 'Clay', wood: 'Wood', metal: 'Metal', glass: 'Glass' }],
+  ['ring', 'Ring length', 'range', 1, 0.3, 3, 0.05, '%'],
+  ['hard', 'Hardness', 'range', 1, 0.3, 3, 0.05, '%'],
+  ['body', 'Hollow body', 'range', 0.6, 0, 1.5, 0.05, '%'],
+  ['fm', 'FM chirps', 'range', 0.6, 0, 1.5, 0.05, '%'],
+  ['reverb', 'Reverb', 'range', 0.3, 0, 1, 0.05, '%'],
+  ['room', 'Room size', 'range', 9, 3, 30, 1, ' m'],
+  ['Special mechanics'],
+  ['freeze', 'Tap to freeze an explosion', 'switch', true],
+  ['liveBlast', 'Frozen explosions move in Play', 'switch', true],
+  ['blastItems', 'Explosions take stickers too', 'switch', true],
+  ['shake', 'Page shakes in an explosion', 'switch', true],
+  ['settle', 'Wacky paint moves before it dries', 'switch', true],
+  ['grain', 'Paper texture shows through', 'switch', true],
+  ['undoGuy', 'Undo Guy: second tap redoes', 'switch', false],
+  ['smallKids', 'Small kids mode', 'switch', false]
+];
+export const DEFAULTS = Object.fromEntries(
+  SETTINGS.filter(s => s.length > 1).map(([k, , , d]) => [k, d]));
+
+// ADVANCED CONTROLS, one list per tool. The collapsed Controls panel is built from
+// this table, and game.js reads the values as g.adv[tool][key].
+//   [key, label, default, min, max, step, unit]  a slider; 'x' shows 1.5 as 1.5x
+//   [key, label, default, { value: 'Name' }]     a list of choices
+const COPIES = ['copies', 'Copies in a circle', 1, 1, 12, 1], STEADY = ['steady', 'Steady hand', 0, 0, 40, 1], CYCLE = ['cycle', 'Color change every', 200, 30, 800, 10];
+const YES = { auto: 'As suits the shape', yes: 'Yes', no: 'No' };
+const TIP = [['tturn', 'Turn the shape', 0, -180, 180, 5, '°'], ['thin', 'Squash it', 1, .1, 1, .05, '%'], ['follow', 'Points along the stroke', 'auto', YES], ['lay', 'Leaves', 'auto', { auto: 'As suits the shape', line: 'One solid line', prints: 'Separate prints' }],
+  ['gap', 'Space between prints', 1.1, .1, 4, .05, 'x'], ['tvary', 'Mix of sizes', 0, 0, .9, .05, '%'], ['strew', 'Scatter', 0, 0, 3, .05, 'x']], TIP_KEYS = TIP.map(c => c[0]);
+const BEHIND = [['meet', 'Paint left on top', 'normal', MEET_NAMES], ['by', 'How much', 1, 0, 1, .05, '%']], PULL = ['pull', 'Drags it along', 0, 0, 1, .05, '%'];
+const TINT = ['tint', 'Colors', 'follow', { follow: 'Follow my colors', own: 'Its own colors' }];
+export const ADV = {
+  select: [['even', 'Box and circle', 'free', { free: 'Any shape', even: 'Perfect square, circle' }], ['magnet', 'Magnet strength', .85, 0, 1, .05, '%'], ['reach', 'Magnet reach', 12, 2, 40, 1], ['curve', 'Round the curves', 1, 0, 1.5, .1, 'x'], ['soft', 'Soft edge', 0, 0, 24, 1], ['tol', 'Color reach (double-click)', 40, 0, 300, 5]],
+  blast: [
+    ['color', 'Piece colors', 'picture', { picture: 'From the picture', rainbow: 'Rainbow', blend: 'My two colors', bands: 'Rings of color', set: 'Color set, mixed', heat: 'Hot to cold', shadow: 'Shadows' }],
+    ['tint', 'Color strength', .85, 0, 1, .05, '%'], ['behind', 'Paper', 'white', { white: 'White or clear', second: 'My second color', first: 'My color', black: 'Black' }],
+    ['shape', 'Shapes', 'mixed', { mixed: 'All sorts', chunks: 'Chunks', splinters: 'Splinters', wedges: 'Wedges', crumbs: 'Crumbs' }], ['weave', 'Surface', 'mixed', { mixed: 'All sorts', ...Object.fromEntries(Object.entries(WEAVES).map(([k, v]) => [k, v[0]])) }],
+    ['pieces', 'How many', 1, .3, 2.5, .1, 'x'], ['round', 'Roundness', .06, 0, .25, .01], ['border', 'Outline', 1, 0, 6, .5], ['grow', 'Shrink or grow', 0, -1, 2, .1],
+    ['force', 'Force', 1, .2, 3, .1, 'x'], ['wave', 'Spreading speed', 1, .25, 4, .05, 'x'], ['gravity', 'Falls up or down', 0, -2, 2, .1], ['wind', 'Wind', 0, -1, 1, .05], ['life', 'Lasts', 1, .5, 3, .1, 'x'],
+    ['turn', 'Turn the whole cut', 0, -180, 180, 5, '°'], ['spin', 'Tumbling', 1, 0, 4, .1, 'x'], ['roll', 'Each piece turns', 0, -2, 2, .05, ' turns'], ['swirl', 'Swirl around the tap', 0, -2, 2, .05, ' turns'], ['swirlFar', 'Far pieces swirl', 0, -1, 1, .05], ['vturn', 'Crooked pieces', 0, 0, 1, .05, '%'],
+    ['vtime', 'Uneven start', 0, 0, 1, .05, '%'], ['vspeed', 'Uneven speed', 0, 0, 1, .05, '%'], ['vsize', 'Uneven sizes', 0, 0, 1, .05, '%'], ['vshade', 'Uneven shades', 0, 0, 1, .05, '%'], ['vlife', 'Uneven endings', 0, 0, 1, .05, '%'],
+    ['glass', 'They show', 'cycle', { cycle: 'The picture, changed layer by layer', negative: 'Its negative', poster: 'It in few shades', posterneg: 'Few shades, negative', shift: 'It in new colors', trade: 'It with traded colors', tint: 'It in one tint', duo: 'It in my two colors', gray: 'It in gray', paint: 'Solid color' }],
+    ['glassBy', 'How strongly', .9, 0, 1, .05, '%'], ['levels', 'Number of shades', 3, 2, 12, 1], ['hueBy', 'Color turn per change', 75, 0, 360, 5, '°'], ['feather', 'Soft edge', .2, 0, 1, .05, '%'], ['edge', 'Kind of edge', 'fade', { fade: 'Feathered', blur: 'Blurred both ways', steps: 'Stepped', dots: 'Dithered' }], ['featherVary', 'Edges differ by layer', .5, 0, 1, .05, '%'],
+    ['area', 'Area', 260, 40, WHOLE, 10], ['after', 'At the end', 'stay', { stay: 'Stays as paint', go: 'Fades away' }], ['burst', 'Hole at the tap', 0, 0, 2.5, .1, 'x'], ['hole', 'Shape of the hole', 'round', { round: 'Round', splash: 'Splash', slit: 'Slit' }], ['tear', 'Breaks into drops', 0, 0, 1, .05, '%'], ['trail', 'Prints it leaves', 0, 0, 8, 1], ['trailGap', 'Time between prints', .13, .04, .5, .01, ' s'], ['bend', 'How far it bends', 1, 0, 3, .1, 'x'], ['cell', 'Size of the waves', 1, .4, 2.5, .1, 'x'], ['flow', 'Colors along the way', 'none', FLOWS], ['flowBy', 'How strongly', 1, 0, 1, .05, '%'], ['flowStep', 'Distance per change', 60, 15, 240, 5], ['flowSoft', 'Soft change', .3, 0, 1, .05, '%'], ['flowPaper', 'White paper', 'clean', { clean: 'Stays white', change: 'Changes too' }], ['split', 'Colors pull apart', 0, 0, 1, .05, '%'],
+    ['pixel', 'Pixel size', 0, 0, 32, 1], ['when', 'Pixels appear', 'always', { always: 'All at once', grow: 'Grow over time', shrink: 'Get sharp over time' }],
+    ['look', 'Few colors', 'full', LOOKS],
+    ['screen', 'Dither pattern', 'usual', SCREENS], ['dither', 'Dither strength', .6, 0, 1, .05, '%'], ['blur', 'Blur', 0, 0, 12, .5], ['blurKind', 'Kind of blur', 'soft', BLURS], ['blurAt', 'Blur with dither', 'before', BLUR_AT], ['chunk', 'Blocks in pieces', 0, 0, 40, 1], ['fps', 'Choppy motion', 0, 0, 15, 1], ['scan', 'Scan lines', 0, 0, .6, .05, '%'], ...BEHIND,
+    ['echo', 'Picture stays behind', 'no', { no: 'No', stay: 'Yes' }], ['echoEnd', 'Then it', 'dissolve', { dissolve: 'Dissolves in dots', fade: 'Fades away' }], ['echoLast', 'How long it stays', .85, .2, 1, .05, '%'], ['echoScreen', 'Dissolves as', 'usual', SCREENS], ['echoCell', 'Size of its pixels', 10, 6, 40, 1],
+    ['skin', 'Dither pattern', 'off', { off: 'Off', each: 'All sorts', ...SCREENS }], ['skinCell', 'Dither size', 2, 1, 8, .5], ['skinSteps', 'Shades per color', 4, 2, 8, 1], ['skinBy', 'Dither blend', 1, 0, 1, .05, '%'],
+    ['order', 'Order they leave in', 'usual', SCREENS], ['jerk', 'Jerkiness', 1, .25, 4, .05, 'x']],
+  smear: [['strength', 'Strength', .85, .1, 1, .05, '%'], ['carry', 'Carries paint', .5, 0, .97, .01], ['hard', 'Hard edge', .3, 0, 1, .05, '%'], ['load', 'My color (Wet paint)', .3, 0, 1, .05, '%'],
+    ['mix', 'How colors mix', 'light', { light: 'Like light (clean)', screen: 'Plain average', paint: 'Like paint (deep)' }], ['paper', 'White paper', 'drag', { drag: 'Gets smeared too', skip: 'Leave it out' }], STEADY, COPIES, ...BEHIND, PULL],
+  clone: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', .3, 0, 1, .05, '%'], ['blend', 'Blend mode', 'normal', BLEND_NAMES], ['scale', 'Copy size', 1, .25, 4, .05, 'x'], ['angle', 'Turn the copy', 0, -180, 180, 5, '°'], ['flip', 'Mirror the copy', 'no', { no: 'No', yes: 'Yes' }], STEADY, COPIES, ...TIP],
+  draw: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], ['grain', 'Paper grain', 1, 0, 2, .1, 'x'], STEADY, COPIES, CYCLE, ...TIP],
+  brush: [['amount', 'Paint amount', 1, .3, 2.5, .1, 'x'], ['reach', 'Drips and vines', 1, .2, 3, .1, 'x'], STEADY, COPIES, CYCLE, ...TIP],
+  spray: [['spread', 'Spread', 1, .2, 4, .1, 'x'], ['amount', 'Amount', 1, .2, 3, .1, 'x'], ['vary', 'Mix of sizes', .5, 0, .9, .05], ['turn', 'Random turn', 1, 0, 3, .1], COPIES, CYCLE],
+  sound: [['sense', 'Sensitivity', 1, .2, 5, .1, 'x'], ['calm', 'Smoothing', 0, 0, .98, .02], ['wander', 'Hands-free speed', 1, .2, 4, .1, 'x'], ['pitch', 'Shift the colors', 0, 0, 11, 1]],
+  fill: [['tol', 'Threshold', 40, 0, 400, 10], ['where', 'Fills', 'touching', { touching: 'The area you tap', every: 'That color everywhere' }], ['gap', 'Close gaps', 0, 0, 40, 1], ['grow', 'Shrink or grow', 0, -12, 24, 1], ['soft', 'Soft edge', 0, 0, 24, 1], ['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['scale', 'Pattern size', 1, .3, 6, .1, 'x'], ['angle', 'Pattern turn', 0, 0, 180, 5, '°'], ['bands', 'Repeat the blend', 1, 1, 12, 1]],
+  mix: [['strength', 'Strength', 1, .2, 4, .1, 'x'], ['detail', 'Size', 1, .3, 4, .1, 'x'], ...BEHIND, PULL],
+  stamp: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['angle', 'Turn', 0, -180, 180, 5, '°'], ['turn', 'Random turn', 0, 0, 1, .05], ['vary', 'Random size', 0, 0, .9, .05], ['gap', 'Spacing', 1, .3, 3, .1, 'x'], COPIES, TINT],
+  text: [['spacing', 'Letter space', 0, -.1, .8, .02], ['leading', 'Line space', 1.22, .8, 2.5, .02], ['outline', 'Outline', 0, 0, .3, .01], ['shadow', 'Shadow', 0, 0, .3, .01], ['tall', 'Squash or stretch', 1, .2, 2.5, .05, 'x']],
+  grab: [['alpha', 'Opacity', 1, .1, 1, .05, '%'], ['mspeed', 'Move speed in Play', 1, .1, 4, .1, 'x'], ['msize', 'Move size in Play', 1, 0, 3, .1, 'x'], TINT],
+  cut: [['feather', 'Soft edge', 0, 0, 24, 1], ['angle', 'Turn the cutter', 0, -180, 180, 5, '°'], ...BEHIND],
+  erase: [['opacity', 'Strength', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], STEADY, COPIES, ...BEHIND, ...TIP]
+};
+// How the panel sorts them: [title, keys, starts folded]. Keys not named here go in
+// the first group. LOFI controls are left alone by "Randomize" for the whole panel
+// and start fresh on every visit, so pixels only appear when you ask for them.
+const BACK = ['The layer behind', ['meet', 'by', 'pull']], BACK2 = ['The layer behind', ['meet', 'by']];
+const HAND = ['Hand', ['steady', 'copies', 'cycle']], SHAPE = ['Brush shape', TIP_KEYS], PLAIN_HAND = ['Hand', ['steady', 'copies']];
+export const LOFI = ['pixel', 'when', 'look', 'screen', 'dither', 'chunk', 'fps', 'scan', 'blur', 'blurKind', 'blurAt', 'echo', 'echoEnd', 'echoLast', 'echoScreen', 'echoCell', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk'];
+export const SECTIONS = {
+  blast: [['Color', ['color', 'tint', 'behind']], ['Pieces', ['shape', 'weave', 'pieces', 'round', 'border', 'grow']], ['Changed colors', ['glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary']], ['Liquid', ['area', 'after', 'burst', 'hole', 'tear', 'trail', 'trailGap', 'bend', 'cell', 'flow', 'flowBy', 'flowStep', 'flowSoft', 'flowPaper', 'split']], ['Movement', ['force', 'wave', 'gravity', 'wind', 'life']], ['Rotation', ['turn', 'spin', 'roll', 'swirl', 'swirlFar', 'vturn']], ['Variation', ['vtime', 'vspeed', 'vsize', 'vshade', 'vlife']], ['Blending', ['meet', 'by', 'echo', 'echoEnd', 'echoLast', 'echoScreen', 'echoCell']], ['Dithered pieces', ['skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk']], ['Lo-fi and blur', LOFI.slice(0, 11), true]],
+  smear: [['Paint', []], BACK, PLAIN_HAND], clone: [['Paint', []], ['The copy', ['scale', 'angle', 'flip']], PLAIN_HAND, SHAPE], draw: [['Line', []], HAND, SHAPE], brush: [['Paint', []], HAND, SHAPE], erase: [['Eraser', []], BACK2, PLAIN_HAND, SHAPE],
+  spray: [['Spray', []], ['Hand', ['copies', 'cycle']]], stamp: [['Stamp', []], ['A row of stamps', ['turn', 'vary', 'gap', 'copies']]], fill: [['Where it stops', []], ['Paint', ['opacity']], ['Pattern and blend', ['scale', 'angle', 'bands']]],
+  sound: [['Sound', []]], mix: [['Mixer', []], BACK], text: [['Words', []]], grab: [['Sticker', []]], cut: [['Scissors', []], BACK2], select: [['Magnetic lasso', []], ['Curves and edges', ['curve', 'soft']], ['Picking by color', ['tol']]]
+};
+export const advDefaults = () => Object.fromEntries(Object.entries(ADV).map(([t, l]) => [t, Object.fromEntries(l.map(c => [c[0], c[2]]))]));
+export const BLAST_DEFAULTS = advDefaults().blast;

@@ -1,0 +1,26 @@
+// Plays the painter as the phone app runs it: one file, no network, and a stand-in for the
+// native side that writes down every message. `npm run check:app` (after npm run build).
+import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { resolve } from 'node:path';
+const root = resolve(import.meta.dirname, '..'), file = root + '/.check/app.html', bad = []; mkdirSync(root + '/.check', { recursive: true }); execFileSync('node', [root + '/scripts/single.mjs', file], { stdio: 'inherit' });
+const args = ['--enable-unsafe-swiftshader', '--no-sandbox'], browser = await chromium.launch({ args }).catch(() => chromium.launch({ channel: 'chrome', args })), html = (await import('node:fs')).readFileSync(file, 'utf8');
+for (const [name, viewport] of [['iphone', { width: 393, height: 760 }], ['ipad', { width: 1024, height: 1290 }]]) {
+  const ok = (v, what) => { if (!v) bad.push(`${name}: ${what}`); }, page = await (await browser.newContext({ viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(); page.on('pageerror', e => bad.push(`${name}: ${e.message}`));
+  await page.route('**/*', r => r.request().url() === 'https://app.polibostudio.com/' ? r.fulfill({ contentType: 'text/html', body: html }) : r.request().url().startsWith('blob:') || r.request().url().startsWith('data:') ? r.continue() : (bad.push(`${name}: asked the network for ${r.request().url()}`), r.abort()));
+  await page.addInitScript(() => { globalThis.sent = []; globalThis.ReactNativeWebView = { postMessage: s => sent.push(JSON.parse(s)) }; });
+  await page.goto('https://app.polibostudio.com/'); await page.waitForFunction(() => sent.some(m => m.type === 'ready')); ok(!await page.locator('dialog[open]').count(), 'the title covers the gallery');
+  const last = t => page.evaluate(t => sent.findLast(m => m.type === t), t), run = (f, d) => page.evaluate(([f, d]) => polibo[f](d), [f, d]);
+  await run('start', { id: 'one', json: null }); const box = await page.locator('#stage').boundingBox(), draw = async y => { await page.mouse.move(box.x + 60, box.y + box.height * y); await page.mouse.down(); await page.mouse.move(box.x + box.width - 60, box.y + box.height * (y + .2), { steps: 8 }); await page.mouse.up(); };
+  ok(await page.locator('#m-home').isVisible() && !await page.locator('#m-full').count(), 'the menu is not the app one'); await page.waitForTimeout(2800); ok(!await last('picture'), 'an untouched picture was saved');
+  await draw(.3); await page.waitForFunction(() => sent.some(m => m.type === 'picture'), null, { timeout: 15000 }); const p = await last('picture'); ok(p.id === 'one' && p.json.length > 500 && p.thumb.length > 500, 'the picture was not saved'); await page.screenshot({ path: `${root}/.check/app-${name}.png` });
+  // Back does one thing at a time; the last one goes home and saves on the way.
+  await page.click('#m-settings'); await run('back'); ok(!await page.locator('dialog[open]').count() && !await last('home'), 'Back did not only close Settings'); await page.click('#pair'); await run('back'); ok(await page.locator('#paints').isHidden() && !await last('home'), 'Back did not only close the colors');
+  await draw(.5); await page.click('#m-home'); const order = await page.evaluate(() => sent.map(m => m.type)); ok(order.at(-1) === 'home' && order.at(-2) === 'picture', 'going home did not save first'); const saved = await last('picture'); ok(saved.json !== p.json, 'the last stroke was not saved');
+  // Another picture, then the first again: they must not mix, and it must come back exactly.
+  const look = () => page.evaluate(() => { let h = 0; for (const v of paintbox.g.page.data) h = (h * 31 + v) | 0; return h; }), was = await look(); await run('sleep'); await run('start', { id: 'two', json: null }); ok(await look() !== was, 'a new picture is not empty'); await run('start', { id: 'one', json: saved.json }); ok(await look() === was, 'the picture did not come back as it was');
+  // Files go to the share sheet, taps buzz, and the movie really records.
+  await page.click('#m-files'); await page.click('#files >> text=PNG picture'); await page.waitForFunction(() => sent.some(m => m.type === 'file')); const f = await last('file'); ok(f.name === 'picture.png' && f.mime === 'image/png' && f.data.startsWith('iVBOR'), 'the PNG did not reach the app');
+  await page.click('#t-blast'); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); ok((await last('tap'))?.kind === 'heavy', 'no buzz for an explosion'); await page.waitForFunction(() => paintbox.g.blast?.t > .3); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); ok((await last('tap')).kind === 'medium', 'no buzz for a freeze');
+  if (name === 'iphone') { await page.click('#m-files'); await page.click('#files >> text=Movie of Play'); await page.waitForFunction(() => sent.some(m => m.type === 'file' && /^video/.test(m.mime)), null, { timeout: 60000 }).catch(() => {}); ok(/^picture\.(webm|mp4)$/.test((await last('file')).name) && (await last('file')).data.length > 5000, 'no movie was made'); }
+  await page.close();
+}
+await browser.close(); if (bad.length) { console.error('Problems:\n' + bad.join('\n')); process.exit(1); } console.log('App check passed: phone and tablet, without a network.');

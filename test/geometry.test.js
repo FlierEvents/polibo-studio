@@ -1,0 +1,31 @@
+import { describe, expect, test } from 'vitest';
+import { ART, artBitmap, geoOf, isAnimal, outlines } from '../src/art.js';
+import { Studio } from '../src/game.js';
+import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO, roundCorners } from '../src/geometry.js';
+import { rng } from '../src/math.js';
+import { cleanShapes, pack, unpack } from '../src/storage.js';
+
+const make = () => new Studio({ w: 240, h: 160 }), flat = o => JSON.stringify(o);
+const far = (p, poly) => Math.min(...poly.map((a, i) => { const b = poly[(i + 1) % poly.length], l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l)); return Math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1])); }));
+
+describe('round corners', () => {
+  test('a square gets four quarter circles of the radius asked for', () => { const q = roundCorners([[0, 0], [10, 0], [10, 10], [0, 10]], 3); for (const [x, y] of q) { const cx = Math.min(7, Math.max(3, x)), cy = Math.min(7, Math.max(3, y)); expect(Math.hypot(x - cx, y - cy)).toBeCloseTo(3, 6); } });
+  test('as round as it goes, a square is a circle', () => { for (const [x, y] of roundCorners([[0, 0], [10, 0], [10, 10], [0, 10]], 99)) expect(Math.hypot(x - 5, y - 5)).toBeCloseTo(5, 6); });
+  test('random polygons: no bad numbers, no overlap past a side, no corner farther out than before', () => { const r = rng(4); for (let k = 0; k < 400; k++) { const n = 3 + (r() * 9 | 0), pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, d = 3 + 9 * r(); return [d * Math.cos(a), d * Math.sin(a)]; }), q = roundCorners(pts, r() * 6), X = Math.max(...pts.map(p => p[0])) + 1e-6; for (const p of q) { expect(Number.isFinite(p[0] + p[1])).toBe(true); expect(p[0]).toBeLessThanOrEqual(X); } expect(roundCorners(pts, 0)).toBe(pts); } });
+  test('an open line keeps its ends', () => { const q = roundCorners([[0, 0], [5, 8], [10, 0]], 2, false); expect(q[0]).toEqual([0, 0]); expect(q.at(-1)).toEqual([10, 0]); expect(q.length).toBeGreaterThan(4); });
+  test('straight sides stay where they were', () => { const p = [[0, 0], [20, 0], [20, 12], [0, 12]], q = roundCorners(p, 2); expect(q.filter(a => a[1] < 1e-9).length).toBeGreaterThanOrEqual(2); for (const a of q) expect(far(a, p)).toBeLessThan(1); });
+});
+describe('the shape controls', () => {
+  test('every shape at both ends of every control stays in its box and leaves something to see', () => { for (const n in ART) for (const [k, , , a, b] of GEO) for (const v of typeof a === 'object' ? Object.keys(a) : [a, b]) { const o = outlines(n, { [k]: v }); expect(o.length, n + k).toBeGreaterThan(0); for (const p of o) for (const [x, y] of p.pts) { expect(Number.isFinite(x + y)).toBe(true); expect(Math.min(x, y), n + k + v).toBeGreaterThan(-.01); expect(Math.max(x, y), n + k + v).toBeLessThan(32.01); } } });
+  test('every control offered for a shape changes it, and the others do not', () => { for (const n in ART) { if (n === 'bubble') continue; const is = flat(outlines(n)), offered = geoOf(n); for (const [k, , d, a, b] of GEO) { const all = typeof a === 'object' ? Object.keys(a) : [a, b], moved = all.some(v => v !== d && flat(outlines(n, { [k]: v })) !== is); expect(moved, n + ' ' + k).toBe(offered.includes(k)); } } });
+  test('equal halves stay equal in every ready-made look', () => { for (const [k, [, v]] of Object.entries(GEO_LOOKS)) { const o = outlines('frog', v), c = i => { const X = o[i].corners.map(p => p[0]), Y = o[i].corners.map(p => p[1]); return [(Math.min(...X) + Math.max(...X)) / 2, (Math.min(...Y) + Math.max(...Y)) / 2]; }; for (const [a, b] of [[0, 1], [3, 4], [5, 6], [7, 8]]) { expect(c(a)[0] + c(b)[0], k).toBeCloseTo(32, 1); expect(c(a)[1], k).toBeCloseTo(c(b)[1], 1); } } });
+  test('small parts leave, eyes stay', () => { const o = outlines('frog', { detail: 0 }); expect(o.length).toBe(5); expect(isAnimal('frog')).toBe(true); });
+  test('one animal can differ from the rest', () => { const g = make(); g.setShape('fish', 'corners', 3); expect(g.shapeOf('fish').corners).toBe(3); expect(g.shapeOf('bird').corners).toBe(NORMAL_GEO.corners); g.setShape(null, 'round', 0); expect(g.shapeOf('fish').round).toBe(0); expect(g.shapeOf('bird').round).toBe(0); g.setShape('fish', 'corners', NORMAL_GEO.corners); expect(g.shapes.each).toEqual({}); });
+  test('what is stamped stays as it is, the next one is new', () => { const g = make(); g.setTool('stamp'); g.down(60, 80); g.up(); const was = g.page.data.slice(); g.setShape('fish', 'corners', 3); g.settle(); expect(g.page.data).toEqual(was); g.down(180, 80); g.up(); const half = x0 => { const o = []; for (let y = 40; y < 120; y++) for (let x = 0; x < 110; x++) o.push(g.page.data[(y * 240 + x + x0) * 4]); return o; }; expect(half(5)).not.toEqual(half(125)); });
+  test('a placed sticker can be reshaped, undone, bent and saved', () => { const g = make(), it = g.addSticker('fish'), a = g.itemBitmap(it); g.edit(i => g.reshape(i, 'corners', 4)); expect(g.itemBitmap(g.sel).data).not.toEqual(a.data); g.undo(); expect(g.itemBitmap(g.items[0]).data).toEqual(a.data);
+    const s = g.items[0], q = [[80, 40], [170, 50], [160, 120], [70, 110]]; g.bendItem(s, q); const bent = s.bmp; g.reshape(s, 'round', 0); expect(s.bmp).not.toBe(bent); g.quadOf(s).forEach((p, i) => { expect(p[0]).toBeCloseTo(q[i][0], 3); expect(p[1]).toBeCloseTo(q[i][1], 3); });
+    const h = make(); unpack(h, pack(g)); expect(h.items[0].geo).toEqual(s.geo); });
+  test('stickers from before these controls look as they did', () => { const g = make(), it = g.addSticker('fish'); delete it.geo; const b = g.itemBitmap(it); expect(b).toBe(artBitmap('fish', b.w, it.look, OLD_GEO)); });
+  test('saved shape controls: nonsense is dropped', () => { expect(cleanShapes({ all: { round: 9, corners: 4, eyes: 'constructor', x: 1 }, each: { fish: { eyes: 'square' }, nobody: { round: 1 }, constructor: { round: 1 }, bird: { round: 'a' } } })).toEqual({ all: { corners: 4 }, each: { fish: { eyes: 'square' } } }); expect(cleanShapes(undefined)).toEqual({ all: {}, each: {} }); });
+  test('no name is used twice in the panels', () => { const g = make(); for (const t of ['stamp', 'grab']) for (const k of GEO_KEYS) expect(k in g.adv[t]).toBe(false); });
+});
