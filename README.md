@@ -91,6 +91,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | Matching colors | The six swatches beside them, or the little wheel | 1 to 6, H for the next, J for a matching second color |
 | Random colors, palette | Dice | U, Shift+U. Z goes back |
 | Swap the two, pick from the picture | Buttons beside them | Shift+J, I |
+| Randomize the whole tool | The dice above or beside the sliders | Shift+C. Shift+Z goes back |
 | Layers | Layers button | L opens the panel, `,` and `.` go one layer down or up |
 | Size | Size slider beside the brushes, or scroll the wheel over the picture | `[` and `]` |
 | Explode | Pick Explode, tap the picture | K, then Space |
@@ -118,6 +119,7 @@ After a freeze, a slider lets you nudge the explosion earlier or later, or let i
 - **Size and strength** sit beside the brushes for every painting tool and never scroll away. The outline appears on the picture at its true size while you slide. The second slider is the tool's main control: opacity, amount, strength or force.
 - **Brush and Spray** come in two families, one shown at a time. The strip scrolls with an ordinary mouse wheel.
 - **Controls** (button at the right of the options, or the C key) opens fine controls for the tool you hold. It starts closed. It is sorted into groups that fold. The small dice **randomizes** one group and leaves the rest alone. **Reset** works on the whole panel, on one group (the small arrow), or on one control (press its number). **Go back** undoes the last of those. For Draw, Brush and Spray a sample stroke on top shows every change, and controls that would do nothing for the chosen brush are left out.
+- **Dice and presets for the whole tool** are always in sight, above or beside the sliders. The dice picks another kind and new controls (Shift+C). The arrow takes that back, up to 20 steps (Shift+Z). The bookmark saves the tool as it is now, and each saved preset is one button. A preset keeps the kind, the size and the fine controls, not the colors or the layer. Update or delete one under **My presets** in Controls, where **Randomize** changes all the controls but keeps the kind. Select, Grab and Text have no presets.
 - **Controls only affect what you do next.** Nothing already on the page changes. With an explosion frozen, **Use new controls** gives it the present ones, as a step Undo takes back.
 
 To add a control, add one line to `ADV` in `src/config.js`, and its name to a group in `SECTIONS`. The panel, saving, reset and randomize come for free. Then read it as `g.adv.tool.key` where the tool does its work.

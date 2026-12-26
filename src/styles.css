@@ -69,6 +69,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 /* Size and strength: two sliders that never scroll away. */
 #knobs { flex: none; display: grid; align-content: center; gap: 1px; width: 232px; padding: 4px 12px 2px 14px; border-right: 1px solid var(--line); } #knobs[hidden] { display: none; }
 .knob { display: grid; grid-template-columns: 56px minmax(0, 1fr) 36px; gap: 8px; align-items: center; font-size: 13px; } .knob output { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* The whole tool: dice, back, save, and your presets. Two rows beside the sliders where there
+   is room, else a strip of its own. */
+#setups { flex: none; display: grid; align-content: center; gap: 4px; width: 172px; padding: 5px 10px; border-right: 1px solid var(--line); } #setups[hidden] { display: none; }
+#setups .do { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } #setups .do .line { display: grid; place-items: center; padding: 4px; height: 30px; } #setups svg { width: 19px; height: 19px; }
+#setups .saved { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; min-height: 30px; } #setups .saved .line { height: 30px; padding: 2px 9px; font-size: 13px; white-space: nowrap; } #setups .saved span { font-size: 12px; color: var(--soft); white-space: nowrap; }
+.preset { display: flex; gap: 6px; align-items: center; min-height: 38px; font-size: 14px; } .preset span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .side .preset .line { padding: 5px 9px; font-size: 13px; }
+@media (max-width: 1000px) { #row { flex-wrap: wrap; } #options { flex: 1 1 0; } #setups { order: -1; flex: 1 0 100%; width: 100%; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 4px 10px; border: 0; border-bottom: 1px solid var(--line); } #setups[hidden] { display: grid; visibility: hidden; min-height: 39px; } #setups .do { grid-template-columns: repeat(3, 42px); } }
 .seg { display: grid; gap: 3px; } .seg button, .seg .line { padding: 3px 9px; font-size: 13px; border-color: var(--line); background-color: #fff; white-space: nowrap; } .seg button.on { background-color: var(--hot); border-color: var(--hot); }
 .opt.tiny { width: 44px; padding: 6px 2px; } .opt.tiny canvas { width: 36px; height: 24px; border: 0; background: none; } .opt.tiny span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The brush shapes: solid black on light cells, six in a row. */

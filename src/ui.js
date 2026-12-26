@@ -25,7 +25,8 @@ import { bitmap, cloneBitmap } from './raster.js';
 import { BLEND_NAMES } from './blend.js';
 import { MOST_LAYERS, WAYS } from './layers.js';
 import { TUNES } from './sound.js';
-import { loadMine, saveMine, toCanvas } from './storage.js';
+import { half, hasPresets, nameOf, put as putSetup, roll, same, take, tame } from './presets.js';
+import { loadMine, loadPresets, saveMine, savePresets, toCanvas } from './storage.js';
 
 export const $ = s => document.querySelector(s);
 // Small helper to make an element: el('button.on', { onclick }, child, child)
@@ -43,6 +44,7 @@ export const I = {
   select: '<path stroke-dasharray="3.500 2.800" d="M5 5l9-2 6 6-2 9-8 3-6-6z"/><path class="f" d="M12 11l8 4-3.500 1L15 20z"/>',
   grab: '<path d="M7 12V6a1.5 1.5 0 0 1 3 0V4a1.500 1.500 0 0 1 3 0v1a1.500 1.500 0 0 1 3 0v3a1.500 1.500 0 0 1 3 0v6c0 4-2 7-6 7s-5-2-7-5l-2-4a1.500 1.500 0 0 1 3-1z"/>', cut: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16L17 3 M16 16L7 3"/>', erase: '<path d="M3 16l9-11 8 6-8 10H7z M8 10l8 7"/>', blast: '<circle class="f" cx="10" cy="15" r="7"/><path d="M14 9l3-4 3 1 M20 2v1 M23 4h-1 M22 8l-1-1"/>',
   home: '<rect x="3" y="4" width="8" height="7" rx="1.500"/><rect x="14" y="4" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="8" height="6" rx="1.500"/><rect x="14" y="14" width="7" height="6" rx="1.500"/>',
+  keep: '<path d="M6 4h12v16l-6-5-6 5z"/>',
   match: '<circle cx="12" cy="12" r="8.500"/><circle class="f" cx="12" cy="3.500" r="3"/><circle class="f" cx="12" cy="20.500" r="3"/><path d="M12 8v8"/>',
   undo: '<path d="M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="M15 5l5 5-5 5 M20 10H10a6 6 0 0 0 0 12h3"/>', library: '<path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.500 13v7 M13 16.500h7"/>', files: '<path d="M5 3h10l4 4v14H5z M8 3v6h7V3 M8 21v-7h8v7"/>', play: '<path class="f" d="M7 4l13 8-13 8z"/>', stop: '<path class="f" d="M6 6h12v12H6z"/>', pause: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>', full: '<path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/>', layers: '<path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle class="f" cx="12" cy="12" r="3"/>', shut: '<path d="M2 11c4 6 16 6 20 0 M6 15l-2 3 M12 16v3 M18 15l2 3"/>', drop: '<path d="M13 7l4 4 M11 9l4 4-8 8H3v-4z M14 6l2-2a2.500 2.500 0 0 1 4 4l-2 2"/>', swap: '<path d="M4 8h13l-3-3 M20 16H7l3 3"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle class="f" cx="9" cy="9" r="1.6"/><circle class="f" cx="15" cy="15" r="1.6"/><circle class="f" cx="15" cy="9" r="1.6"/><circle class="f" cx="9" cy="15" r="1.6"/>', reset: '<path d="M5 12a7 7 0 1 0 2.500-5.400 M4 4v4.500h4.500"/>', back: '<path d="M10 6l-6 6 6 6 M4 12h16"/>', close: '<path d="M6 6l12 12 M18 6L6 18"/>', plus: '<path d="M12 5v14 M5 12h14"/>', settings: '<path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
@@ -80,12 +82,12 @@ export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
   constructor(g, app) {
     this.lastOf = {}; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
-    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.lastOf = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = [];
+    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.lastOf = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn();
     for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k); } }, icon(I[k] ?? I['p_' + k]), label));
     // An ordinary mouse wheel only turns up and down. Over the two long strips it goes sideways.
-    for (const id of ['#options', '#colors']) $(id).addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $(id).scrollLeft += e.deltaY; }, { passive: true });
+    for (const id of ['#options', '#colors', '#setups']) $(id).addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $(id).scrollLeft += e.deltaY; }, { passive: true });
     // Watched on the window: the row may be redrawn under a finger that is holding a swatch.
     // A timer notices the hold, but on a busy phone it can run late, after the finger is up
     // again. So the lift is judged too, by the times of the two touches themselves.
@@ -108,7 +110,7 @@ export class UI {
     const picked = Object.values(PICK_TOOLS).includes(g.opts.select.how);
     for (const k in TOOL) { const b = $('#t-' + k), on = PICK_TOOLS[k] ? g.tool === 'select' && g.opts.select.how === PICK_TOOLS[k] : k === 'select' ? g.tool === 'select' && !picked : g.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     $('#m-undo').disabled = !g.undoStack.length; $('#m-redo').disabled = !g.redoStack.length; $('#m-play').replaceChildren(icon(g.playing ? I.stop : I.play)); $('#m-play').title = g.playing ? 'Stop' : 'Play the picture (Y)';
-    this.knobs(); this.tray(); this.colors(); this.picks(); this.whole(); this.status(); this.floating(); this.more(); this.layers(); this.paints();
+    this.knobs(); this.setups(); this.tray(); this.colors(); this.picks(); this.whole(); this.status(); this.floating(); this.more(); this.layers(); this.paints();
   }
   // ONLY PART OF THE LAYER? As long as something limits where paint can go, a button at the
   // top of the picture says so and takes the limit away. It also explains paint that missed.
@@ -211,14 +213,8 @@ export class UI {
     // The way back covers every control, also those that are hidden just now: changing one can
     // bring others in or out of the panel.
     const whole = [...ADV[t], ...shape], place = [t, it?.id, t === 'blast' && g.opts.blast.mode, art, every].join(), keep = () => { this.wasBefore = { place, v: Object.fromEntries(whole.map(c => [c[0], value(c)])) }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
-    // Randomize: a random spot between the slider's ends, averaged with its normal
-    // value so results stay playable, then snapped to the slider's step.
-    const wild = ([, , def, a, b, st]) => typeof a === 'object' ? pickOne(Object.keys(a)) : +(Math.round((def + a + Math.random() * (b - a)) / 2 / st) * st).toFixed(3), 
-      // A few exceptions keep explosions readable: mostly clean paper, no huge outlines, no specks.
-      tame = c => c[0] === 'behind' && Math.random() < .6 ? c[2] : c[0] === 'border' ? Math.min(2, wild(c)) : c[0] === 'grow' ? Math.max(-.1, wild(c)) : geo(c[0]) && c[0] === 'lean' ? 0 : geo(c[0]) && c[0] === 'detail' ? 1 : wild(c);
-    const shuffle = list => {
-      keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, tame);
-    };
+    // Randomize one group, or everything in the panel. The kind of brush or explosion stays.
+    const any = c => geo(c[0]) && c[0] === 'lean' ? 0 : geo(c[0]) && c[0] === 'detail' ? 1 : tame(c), shuffle = (list, f = any) => { keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, f); };
     const make = c => {
       const [k, label, , a, b, st, unit] = c, id = 'a-' + k, choice = typeof a === 'object';
       const pill = el('button.pill', { title: 'Back to normal', ariaLabel: 'Reset ' + label, onclick: () => { reset([c]); $('#' + id)?.focus({ preventScroll: true }); } });
@@ -245,7 +241,7 @@ export class UI {
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
     box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
-      el('div.acts', {}, resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
+      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(all, c => half(c, any))), resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...hasPresets(t) && this.presets[t].length ? [this.presetCard()] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
   // A word layer's own controls. Built once for each layer; after that only the values are
@@ -305,9 +301,37 @@ export class UI {
     this.knobText();
   }
   knobText() {
+    this.setups();
     const g = this.g, t = g.tool, put = (i, v) => { if (i && document.activeElement !== i) i.value = v; if (i) fillRange(i); };
     if (this.sizeIn) { const v = g.size[t]; put(this.sizeIn, v); this.sizeOut.textContent = Math.round(sizeOf(sizesOf(t), v)); }
     for (const [c, s, out] of this.quicks) { put(s, g.adv[t][c[0]]); out.textContent = c[0] === 'area' && g.adv[t].area >= WHOLE ? 'Page' : say(g.adv[t][c[0]], c[6]); }
+  }
+  // THE WHOLE TOOL AT ONCE, always in sight: dice, the way back, save, and one button for
+  // each setup you saved. The one that matches the tool as it is now is marked.
+  setups() {
+    const g = this.g, t = g.tool, box = $('#setups'), has = hasPresets(t); box.hidden = !has; if (!has) return;
+    const list = this.presets[t], now = take(g), on = list.findIndex(p => same(p, now)), back = this.tries[t]?.length, key = [t, on, !!back, ...list.map(p => nameOf(t, p))].join('|'); if (key === this.setupKey) return;
+    const moved = this.setupKey?.split('|')[0] !== t || on >= 0, x = box.querySelector('.saved')?.scrollLeft || 0, name = TOOL[t][0], b = (id, pic, title, f, off) => el('button.line', { id, title, ariaLabel: title, disabled: !!off, onclick: f }, icon(I[pic])); this.setupKey = key;
+    box.replaceChildren(el('div.do', {}, b('roll', 'dice', `Randomize ${name}: another kind and new controls (Shift+C)`, () => this.rollTool()), b('unroll', 'back', `Back to ${name} as it was (Shift+Z)`, () => this.lastSetup(), !back), b('keep', 'keep', `Save ${name} as it is now`, () => this.savePreset(), on >= 0)),
+      el('div.saved', { role: 'group', ariaLabel: name + ' presets' }, ...list.length ? list.map((p, i) => el('button.line' + (i === on ? '.on' : ''), { id: 'preset-' + i, title: `Use preset ${i + 1}: ${nameOf(t, p)}`, ariaPressed: i === on, onclick: () => this.usePreset(i) }, `${i + 1} ${nameOf(t, p)}`)) : [el('span', {}, 'Saved presets go here')]));
+    const row = box.querySelector('.saved'), mark = row.querySelector('.on'); row.scrollLeft = x; if (moved && mark) row.scrollLeft = Math.max(0, mark.offsetLeft - row.offsetLeft - 30);
+  }
+  // Every jump to another setup can be taken back, or a good one would be lost to the next roll.
+  jump(f) {
+    const g = this.g, t = g.tool; (this.tries[t] ??= []).push(take(g)); this.tries[t] = this.tries[t].slice(-20); f(); this.jumped();
+  }
+  jumped() { this.wasBefore = null; this.moreKey = null; this.showOn = true; const g = this.g, o = g.opts; if (g.tool === 'blast') this.kind = 'all'; if (g.tool === 'mix') this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
+  rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => roll(g)); g.report('corner', { i: Math.random() * 7 | 0 }); }
+  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); this.jumped(); g.report('switch', { on: false }); }
+  usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
+  // i: overwrite that one. Without it, add one.
+  savePreset(i = this.presets[this.g.tool].length) { const g = this.g; this.presets[g.tool][i] = take(g); this.presetsChanged(); g.report('door', { open: true }); }
+  dropPreset(i) { this.presets[this.g.tool].splice(i, 1); this.presetsChanged(); }
+  presetsChanged() { savePresets(this.presets); this.setupKey = this.moreKey = null; this.g.emit('change'); }
+  presetCard() {
+    const t = this.g.tool, id = t + 'Presets', b = (text, title, f) => el('button.line', { title, ariaLabel: title, onclick: f }, text);
+    return el('details.card', { id: 'presetCard', open: !!this.unfolded[id], ontoggle: e => this.unfolded[id] = e.target.open }, el('summary', {}, el('span.name', {}, 'My presets'), el('span.count', {}, this.presets[t].length + ' saved')),
+      ...this.presets[t].map((p, i) => { const n = `${i + 1} ${nameOf(t, p)}`; return el('div.preset', {}, el('span', {}, n), b('Update', 'Replace preset ' + n + ' with the tool as it is now', () => this.savePreset(i)), b('Delete', 'Delete preset ' + n, () => this.dropPreset(i))); }));
   }
   // A stroke with every present setting, shown on top of the Controls panel.
   stroke() {
@@ -417,7 +441,7 @@ export class UI {
     // Rebuilding would lose the caret while someone types ABC words.
     if (box.contains(document.activeElement) && document.activeElement.type === 'text' && this.trayTool === t + o.brush.kind) return;
     const x = this.trayTool === t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : '') ? box.scrollLeft : 0; this.trayTool = t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : ''); box.replaceChildren(...out); box.scrollLeft = x;
-    if (!x && t !== 'select' && t !== 'fill' && !box.querySelector('#tipBtn')) { const on = [...box.querySelectorAll('.opt.on')][0]; if (on && on.offsetLeft + on.offsetWidth > box.offsetLeft + box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - 60; }      // the chosen brush is never off the edge
+    const show = this.showOn; this.showOn = false; if (show || !x && t !== 'select' && t !== 'fill' && !box.querySelector('#tipBtn')) { const on = [...box.querySelectorAll('.opt.on')][0]; if (on && (show || on.offsetLeft + on.offsetWidth > box.offsetLeft + box.clientWidth)) box.scrollLeft = on.offsetLeft - box.offsetLeft - 60; }      // the chosen brush is never off the edge
   }
   // Two families of brushes share the strip, one at a time, so none hides off its end.
   pickFamily(t, on, names, first) { return el('div.seg', { role: 'group', ariaLabel: 'Family' }, ...names.map((n, i) => el('button' + (!!i === on ? '.on' : ''), { ariaPressed: !!i === on, onclick: () => { if (!!i === on) return; this.lastOf[t + on] = this.g.opts[t].kind; const was = this.lastOf[t + !!i]; if (was) this.g.opts[t].kind = was; else first(i); this.g.emit('change'); } }, n))); }
@@ -619,5 +643,4 @@ export class UI {
   pausedBox() { this.open('#paused', 'Paused', el('p', {}, 'Everything is holding still.'), el('button.big', { onclick: () => this.close('#paused') }, 'Carry on')); }
   note(text) { this.g.report('nothing', { x: .5 }); this.open('#files', 'One moment', el('p', {}, text), el('div.row.end', {}, el('button.big', { onclick: () => this.close('#files') }, 'OK'))); }
 }
-const pickOne = a => a[Math.random() * a.length | 0];
 const cap = s => s[0].toUpperCase() + s.slice(1);

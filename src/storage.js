@@ -6,6 +6,7 @@ import { byId, makeLayer } from './layers.js';
 import { advDefaults, LOFI } from './config.js';
 import { ART, EDITED } from './art.js';
 import { GEO } from './geometry.js';
+import { cleanPresets } from './presets.js';
 
 // What saved things are filed under. It is not the app's name, so a new name never
 // loses anybody's pictures. OLD is what the first versions used: still read, never written.
@@ -85,6 +86,9 @@ export function cleanShapes(s) {
   const ok = o => Object.fromEntries(GEO.filter(([k, , , a, b]) => typeof a === 'object' ? typeof o?.[k] === 'string' && Object.hasOwn(a, o[k]) : Number.isFinite(o?.[k]) && o[k] >= a && o[k] <= b).map(([k]) => [k, o[k]]));
   return { all: ok(s?.all), each: Object.fromEntries(Object.entries(s?.each || {}).filter(([n]) => Object.hasOwn(ART, n)).map(([n, o]) => [n, ok(o)]).filter(([, o]) => Object.keys(o).length)) };
 }
+// Setups you saved, a list for each tool.
+export const loadPresets = () => { try { return cleanPresets(JSON.parse(read('presets'))); } catch { return cleanPresets(); } };
+export const savePresets = p => { try { localStorage.setItem(APP + '-presets', JSON.stringify(p)); } catch { /* not allowed here */ } };
 // Colors you kept.
 export const loadMine = () => { try { return (JSON.parse(read('colors')) || []).filter(c => /^#[0-9a-f]{6}$/.test(c)); } catch { return []; } };
 export const saveMine = l => { try { localStorage.setItem(APP + '-colors', JSON.stringify(l)); } catch { /* not allowed here */ } };

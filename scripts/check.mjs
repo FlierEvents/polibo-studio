@@ -27,6 +27,14 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
   await page.click('#moreBtn'); ok(await page.locator('#more .field').count() > 5, 'the Controls panel is empty');
   const wild = () => page.evaluate(() => JSON.stringify(paintbox.g.adv.blast)), plain = await wild();
   await page.click('#more [aria-label="Randomize Pieces"]'); ok(await wild() !== plain, 'Randomize did nothing'); ok(await page.evaluate(was => Object.entries(paintbox.g.adv.blast).every(([k, v]) => v === was[k] || ['shape', 'weave', 'pieces', 'round', 'border', 'grow'].includes(k)), JSON.parse(plain)), 'Randomize reached another group'); await page.click('#moreReset'); ok(await wild() === plain, 'Reset did not bring the controls back');
+  await page.click('#more .acts >> text=Randomize'); ok(await wild() !== plain && await page.evaluate(() => paintbox.g.opts.blast.mode) === 'firecracker', 'Randomize in the panel did nothing, or changed the explosion'); await page.click('#more .acts >> text=Go back'); ok(await wild() === plain, 'Go back did not undo Randomize');
+  { // The whole tool: dice, the way back, save, recall, delete, and still there after a reload.
+    const setup = () => page.evaluate(() => { const { g } = paintbox; return JSON.stringify([g.opts.blast.mode, g.adv.blast]); }), calm = await setup(), colors = await page.evaluate(() => paintbox.g.color.join());
+    await page.click('#roll'); const rolled = await setup(); ok(rolled !== calm, 'the tool dice did nothing'); await page.click('#keep'); ok(await page.waitForSelector('#preset-0.on', { timeout: 3000 }).catch(() => null), 'the preset was not saved');
+    await page.click('#unroll'); ok(await setup() === calm, 'Back did not bring the tool back'); await page.click('#preset-0'); ok(await setup() === rolled, 'the preset was not recalled'); ok(await page.evaluate(() => paintbox.g.color.join()) === colors, 'a preset changed the color');
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('paint-box-presets')).blast.length) === 1, 'the preset was not kept for the next visit');
+    await page.click('#presetCard summary'); await page.screenshot({ path: `.check/${name}-presets.png` }); await page.click('#presetCard >> text=Delete'); ok(await page.waitForSelector('#preset-0', { state: 'detached', timeout: 3000 }).then(() => true, () => false), 'the preset was not deleted'); await page.click('#unroll'); ok(await setup() === calm, 'Back did not work after a recall'); await page.evaluate(() => { paintbox.ui.lastOf = {}; });   // the dice may have used another kind of drips
+  }
   await page.selectOption('#a-color', 'rainbow');  await page.selectOption('#colorMode', 'rainbow'); await page.click('#moreBtn');
   ok(await page.locator('#more').isHidden(), 'the Controls panel did not close');
   // A lo-fi blend: its own controls show, switch groups, and can be changed after a freeze.
