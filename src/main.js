@@ -209,7 +209,7 @@ addEventListener('keydown', e => {
   if (k === '[' || k === ']') return app.step(k === ']' ? 1 : -1);
   if (k === '+' || k === '=') return app.zoomBy(1.25); if (k === '-') return app.zoomBy(.8); if (k === '0') return app.unzoom();
   if (k === 'v' && g.tool === 'select') return ui.nextPick(e.shiftKey ? -1 : 1);
-  if (KEYS[k]) g.setTool(KEYS[k]);
+  if (KEYS[k]) ui.pickTool(KEYS[k]);
 });
 addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ' && penDown) { penDown = false; g.up(); } });
 function keyMove(dt) {

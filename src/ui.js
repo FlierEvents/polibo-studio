@@ -45,9 +45,12 @@ export const I = {
   match: '<circle cx="12" cy="12" r="8.500"/><circle class="f" cx="12" cy="3.500" r="3"/><circle class="f" cx="12" cy="20.500" r="3"/><path d="M12 8v8"/>',
   undo: '<path d="M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="M15 5l5 5-5 5 M20 10H10a6 6 0 0 0 0 12h3"/>', library: '<path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.500 13v7 M13 16.500h7"/>', files: '<path d="M5 3h10l4 4v14H5z M8 3v6h7V3 M8 21v-7h8v7"/>', play: '<path class="f" d="M7 4l13 8-13 8z"/>', stop: '<path class="f" d="M6 6h12v12H6z"/>', pause: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>', full: '<path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/>', layers: '<path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle class="f" cx="12" cy="12" r="3"/>', shut: '<path d="M2 11c4 6 16 6 20 0 M6 15l-2 3 M12 16v3 M18 15l2 3"/>', drop: '<path d="M13 7l4 4 M11 9l4 4-8 8H3v-4z M14 6l2-2a2.500 2.500 0 0 1 4 4l-2 2"/>', swap: '<path d="M4 8h13l-3-3 M20 16H7l3 3"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle class="f" cx="9" cy="9" r="1.6"/><circle class="f" cx="15" cy="15" r="1.6"/><circle class="f" cx="15" cy="9" r="1.6"/><circle class="f" cx="9" cy="15" r="1.6"/>', reset: '<path d="M5 12a7 7 0 1 0 2.500-5.400 M4 4v4.500h4.500"/>', back: '<path d="M10 6l-6 6 6 6 M4 12h16"/>', close: '<path d="M6 6l12 12 M18 6L6 18"/>', plus: '<path d="M12 5v14 M5 12h14"/>', settings: '<path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
-const TOOL = { draw: ['Draw', 'D'], brush: ['Brush', 'B'], spray: ['Spray', 'S'], sound: ['Sound', 'A'], fill: ['Fill', 'F'], mix: ['Mixer', 'M'], smear: ['Smear', 'W'], stamp: ['Stamp', 'R'], clone: ['Clone', 'N'], text: ['Text', 'T'], select: ['Select', 'V'], grab: ['Grab', 'G'], cut: ['Cut', 'X'], erase: ['Erase', 'E'], blast: ['Explode', 'K'] };
-export const KEYS = Object.fromEntries(Object.entries(TOOL).map(([k, v]) => [v[1].toLowerCase(), k]));
+const TOOL = { draw: ['Draw', 'D'], brush: ['Brush', 'B'], spray: ['Spray', 'S'], sound: ['Sound', 'A'], fill: ['Fill', 'F'], mix: ['Mixer', 'M'], smear: ['Smear', 'W'], stamp: ['Stamp', 'R'], clone: ['Clone', 'N'], text: ['Text', 'T'], select: ['Select', 'V'], wand: ['Wand', null, 'Magic wand: select everything of one color'], grab: ['Grab', 'G'], cut: ['Cut', 'X'], erase: ['Erase', 'E'], blast: ['Explode', 'K'] };
+export const KEYS = Object.fromEntries(Object.entries(TOOL).filter(([, v]) => v[1]).map(([k, v]) => [v[1].toLowerCase(), k]));
 // Quickest first. V walks through them.
+// Buttons that are really one way of selecting, given a place of their own in the toolbar.
+// They put the Select tool into that mode, and light up for as long as it is in it.
+const PICK_TOOLS = { wand: 'wand' };
 const PICKS = { rect: 'Box', oval: 'Circle', poly: 'Polygon', free: 'Lasso', magnet: 'Magnetic', pen: 'Curve', wand: 'By color' }, JOIN = { new: 'New selection', more: 'Add to it (Shift)', less: 'Take away (Alt)' };
 const HINT = { select: { poly: 'Tap corners. Tap the first one, or double-click, to close', wand: 'Tap a color to select that patch. Ctrl and double-click takes it everywhere', magnet: 'Drag along an edge, or double-click a color', free: 'Draw around something, or double-click a color', rect: 'Drag a box, or double-click a color', oval: 'Drag an oval', pen: 'Tap to add points, drag one to bend. Tap the first to close' }, draw: { free: 'Drag to draw', line: 'Drag out a line', curve: 'Drag a line, let go, then bend it', rect: 'Drag a rectangle', oval: 'Drag an oval', poly: 'Tap corners. Tap the first one again to close' }, brush: 'Drag to paint', spray: 'Hold and drag to spray', sound: 'Make some noise', fill: 'Tap an area. With Blend, keep dragging', mix: 'Drag over the part to change', stamp: 'Tap to stamp, or drag for a row', smear: 'Drag through wet paint', text: 'Tap where the words go', grab: { things: 'Drag stickers and words. Double-click for free corners', layer: 'Drag the layer or its grab points', view: 'Drag to look around, scroll or pinch to zoom' }, cut: 'Cut around something, then move it', erase: 'Drag to rub out', blast: { any: 'Tap the picture to light the fuse. Tap again to freeze it' } };
 // A slider whose dark part starts at its resting place: at the left for "how much",
@@ -78,7 +81,7 @@ export class UI {
     this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.lastOf = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = [];
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn();
-    for (const [k, [label, key]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: `${label} (${key})`, onclick: () => { app.sound.wake(); g.setTool(k); } }, icon(I[k]), label));
+    for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k); } }, icon(I[k] ?? I['p_' + k]), label));
     // An ordinary mouse wheel only turns up and down. Over the two long strips it goes sideways.
     for (const id of ['#options', '#colors']) $(id).addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $(id).scrollLeft += e.deltaY; }, { passive: true });
     // Watched on the window: the row may be redrawn under a finger that is holding a swatch.
@@ -100,7 +103,8 @@ export class UI {
   // --- the parts that follow the state ---
   refresh() {
     const g = this.g;
-    for (const k in TOOL) { const b = $('#t-' + k); b.classList.toggle('on', g.tool === k); b.setAttribute('aria-pressed', g.tool === k); }
+    const picked = Object.values(PICK_TOOLS).includes(g.opts.select.how);
+    for (const k in TOOL) { const b = $('#t-' + k), on = PICK_TOOLS[k] ? g.tool === 'select' && g.opts.select.how === PICK_TOOLS[k] : k === 'select' ? g.tool === 'select' && !picked : g.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     $('#m-undo').disabled = !g.undoStack.length; $('#m-redo').disabled = !g.redoStack.length; $('#m-play').replaceChildren(icon(g.playing ? I.stop : I.play)); $('#m-play').title = g.playing ? 'Stop' : 'Play the picture (Y)'; $('#m-files').hidden = $('#m-layers').hidden = g.settings.smallKids;
     this.knobs(); this.tray(); this.colors(); this.picks(); this.whole(); this.status(); this.floating(); this.more(); this.layers(); this.paints();
   }
@@ -116,6 +120,8 @@ export class UI {
   }
   missed(m) { this.miss = { ...m, n: (this.missN = (this.missN || 0) + 1) }; clearTimeout(this.missT); this.missT = setTimeout(() => { this.miss = null; this.queue(); }, 7000); }
   // The ways to select, always in sight at the top while Select is the tool.
+  // Choosing a tool, whether from the toolbar or a key. A pick tool switches Select instead.
+  pickTool(k) { const m = PICK_TOOLS[k]; if (m) this.setPick(m); else this.g.setTool(k); }
   setPick(k) { const g = this.g; g.cancel(); if (k !== g.opts.select.how) g.nib = null; g.opts.select.how = k; if (g.tool !== 'select') g.setTool('select'); g.report('switch', { on: true }); g.emit('change'); }
   nextPick(by) { const all = Object.keys(PICKS), i = all.indexOf(this.g.opts.select.how); this.setPick(all[(i + by + all.length) % all.length]); }
   picks() {
