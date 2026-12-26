@@ -393,9 +393,9 @@ export class Studio {
     this.poly.push([x, y]); this.report('corner', { i: this.poly.length % 12 });
   }
   closePoly() {
-    const pts = this.poly; this.poly = null; if (!pts || pts.length < 3) return;
+    const pts = this.poly; this.poly = null; this.shut = true; if (!pts || pts.length < 3) return;      // shut: the double-click that closed it is not a double-click on a color
     if (this.tool === 'cut') return this.cutOut(pts);
-    if (this.tool === 'select') { this.shut = true; this.nib = null; this.pickLoop(pts); return this.emit('change'); }     // shut: the double-click that closed it is not a double-click on a color
+    if (this.tool === 'select') { this.nib = null; this.pickLoop(pts); return this.emit('change'); }
     this.report('door', { open: false }); this.begin(); if (this.opts.draw.filled) this.area(pts); this.line(pts, this.radius, true); this.commit();
   }
 

@@ -153,7 +153,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !ap
 
 // --- pointer (mouse, pen and touch are the same event) ---
 let active = null, pen = false; const cursor = { cursor: false, picking: false };
-const keysOf = e => ({ shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }), fingers = new Map(); let sliding = null, pinch = null, tapped = null;
+const keysOf = e => ({ shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }), fingers = new Map(); let sliding = null, pinch = null, tapped = null, from = null;
 addEventListener('keydown', e => g.keys = keysOf(e), true); addEventListener('keyup', e => g.keys = keysOf(e), true);
 const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
 // BACK TO REST. A touch the system swallows (the Dock, the app switcher, a swipe from the
@@ -175,7 +175,7 @@ canvas.addEventListener('pointerdown', e => {
     if (fingers.size > 2 || pinch) return;
   }
   if (active !== null || e.button && e.button !== 1) return; e.preventDefault(); canvas.focus({ preventScroll: true }); sound.wake(); if (app.demo) return; if (g.paused && !$('#paused').open) g.paused = false;
-  const p = view.toPage(e.clientX, e.clientY); active = e.pointerId; pen = e.pointerType === 'pen'; canvas.setPointerCapture(active); cursor.cursor = true; g.keys = keysOf(e);
+  const p = view.toPage(e.clientX, e.clientY); active = e.pointerId; g.shut = false; from = [e.clientX, e.clientY]; pen = e.pointerType === 'pen'; canvas.setPointerCapture(active); cursor.cursor = true; g.keys = keysOf(e);
   if (e.button === 1 || !ui.picking && !g.blast && g.pans(...p)) { sliding = [e.clientX, e.clientY]; if (e.button !== 1) { g.selected = null; g.also = []; g.emit('change'); } return; }
   // A tap on the desk beside a cropped canvas would land on paint nobody can see.
   if (g.win && !g.blast && (p[0] < g.win.x || p[1] < g.win.y || p[0] > g.win.x + g.win.w || p[1] > g.win.y + g.win.h) && ['fill', 'stamp', 'blast', 'text', 'mix'].includes(g.tool)) { active = null; return; }
@@ -191,7 +191,8 @@ canvas.addEventListener('pointermove', e => {
 });
 const lift = e => {
   fingers.delete(e.pointerId); if (pinch) { if (!fingers.size) { pinch = null; tapped = null; view.lens.held = false; view.look(g); ui.lensText(); } return; }
-  if (e.pointerId !== active) return; active = null; const still = tapped && Date.now() - tapped.at < 380 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 14, was = tapped; tapped = { at: Date.now(), x: e.clientX, y: e.clientY };
+  // A drag is not a tap, even when it ends where the last one did.
+  if (e.pointerId !== active) return; active = null; const tap = Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 14, still = tap && tapped && Date.now() - tapped.at < 380 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 14, was = tapped; tapped = tap ? { at: Date.now(), x: e.clientX, y: e.clientY } : null;
   if (sliding) sliding = null; else g.up(); if (e.pointerType === 'touch') cursor.cursor = false;
   if (still && was && e.type === 'pointerup' && !app.demo) { tapped = null; app.double(...view.toPage(e.clientX, e.clientY), keysOf(e)); }
 };
