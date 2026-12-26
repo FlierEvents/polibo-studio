@@ -10,7 +10,7 @@ import { fontsReady, TEXT_STYLES } from './textstyles.js';
 import { DIALS, fresh, LOOKS, WORD_STYLES } from './wordart.js';
 import { drawWords } from './words.js';
 import { FINISHES } from './lofi.js';
-import { ADV, DEFAULTS, LOFI, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf, STAMP_SIZES } from './config.js';
+import { ADV, DEFAULTS, detailOf, LOFI, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf, STAMP_SIZES } from './config.js';
 import { C, COLOR_MODES, fromPick, hex, mainColors, MATCHES, matches, MOODS, PALETTE, paletteName, paletteOf, rollColor, SETS, shade, toPick, tune, unhex } from './colors.js';
 import { ART, artBitmap, clearArt, editGrid, EDITED, FOLDERS, geoOf, saveGrid } from './art.js';
 import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO } from './geometry.js';
@@ -73,7 +73,7 @@ export function textBitmap(o) {
 }
 
 // The explosion controls that change how a mode's little picture looks.
-const LOOK_KEYS = ['color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'echoCell', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
+const LOOK_KEYS = ['detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'echoCell', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
 
 export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
@@ -241,7 +241,7 @@ export class UI {
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
     box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
-      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(main)), resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(all, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { const c = all.find(q => q[0] === quickOf(g)), i = c && $('#a-' + c[0]); if (i) { i.value = value(c); fillRange(i); } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
+      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(main)), resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(all, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
   // A word layer's own controls. Built once for each layer; after that only the values are
@@ -292,18 +292,18 @@ export class UI {
   // the same value as in the Controls panel, so moving one moves the other.
   knobs() {
     const g = this.g, t = g.tool, box = $('#knobs'), stamp = t === 'stamp' || t === 'text' && g.settings.smallKids, k = stamp ? 'stamp' : t, list = sizesOf(stamp ? 'stamp' : t);
-    const sized = g.size[k] !== undefined && (t !== 'text' || stamp) && !(t === 'mix' && g.opts.mix.mode === 'mega') && !(t === 'cut' && !COOKIES[g.opts.cut.shape]), c = !g.settings.smallKids && ADV[t]?.find(q => q[0] === quickOf(g)), key = [t, k, sized, c?.[0]].join();
+    const sized = g.size[k] !== undefined && (t !== 'text' || stamp) && !(t === 'mix' && g.opts.mix.mode === 'mega') && !(t === 'cut' && !COOKIES[g.opts.cut.shape]), find = q => !g.settings.smallKids && ADV[t]?.find(c => c[0] === q), quick = [['k-detail', find(detailOf(g))], ['k-quick', find(quickOf(g))]].filter(q => q[1]), key = [t, k, sized, ...quick.map(q => q[1][0])].join();
     if (key !== this.knobKey) {
-      this.knobKey = key; box.hidden = !sized && !c; this.sizeIn = this.quickIn = null; const row = (name, input, out) => el('label.knob', {}, el('span', {}, name), input, out);
+      this.knobKey = key; box.hidden = !sized && !quick.length; this.sizeIn = null; this.quicks = []; const row = (name, input, out) => el('label.knob', {}, el('span', {}, name), input, out);
       box.replaceChildren(...sized ? [row('Size', this.sizeIn = slider({ id: 'k-size', min: 0, max: list.length - 1, step: .1, value: g.size[k], title: 'Size ([ and ])', oninput: () => { g.size[k] = +this.sizeIn.value; this.app.peek(); this.knobText(); this.preview(); } }), this.sizeOut = el('output', {}))] : [],
-        ...c ? [row(c[1].length < 10 ? c[1] : 'Amount', this.quickIn = slider({ id: 'k-quick', min: c[3], max: c[4], step: c[5], value: g.adv[t][c[0]], title: c[1], oninput: () => { g.adv[t][c[0]] = +this.quickIn.value; this.app.keepControls(); this.knobText(); this.follow?.(); }, onchange: () => { this.moreKey = null; this.more(); this.queue(); } }), this.quickOut = el('output', {}))] : []);
+        ...quick.map(([id, c]) => { const out = el('output', {}), s = slider({ id, min: c[3], max: c[4], step: c[5], value: g.adv[t][c[0]], title: c[1], oninput: () => { g.adv[t][c[0]] = +s.value; this.app.keepControls(); this.knobText(); this.follow?.(); }, onchange: () => { this.moreKey = null; this.more(); this.queue(); } }); this.quicks.push([c, s, out]); return row(c[1].length < 10 ? c[1] : 'Amount', s, out); }));
     }
     this.knobText();
   }
   knobText() {
-    const g = this.g, t = g.tool, stamp = t === 'stamp' || t === 'text', c = ADV[t]?.find(q => q[0] === quickOf(g)), put = (i, v) => { if (i && document.activeElement !== i) i.value = v; if (i) fillRange(i); };
+    const g = this.g, t = g.tool, stamp = t === 'stamp' || t === 'text', put = (i, v) => { if (i && document.activeElement !== i) i.value = v; if (i) fillRange(i); };
     if (this.sizeIn) { const v = g.size[stamp ? 'stamp' : t]; put(this.sizeIn, v); this.sizeOut.textContent = Math.round(sizeOf(sizesOf(stamp ? 'stamp' : t), v)); }
-    if (this.quickIn && c) { put(this.quickIn, g.adv[t][c[0]]); this.quickOut.textContent = c[0] === 'area' && g.adv[t].area >= WHOLE ? 'Page' : say(g.adv[t][c[0]], c[6]); }
+    for (const [c, s, out] of this.quicks) { put(s, g.adv[t][c[0]]); out.textContent = c[0] === 'area' && g.adv[t].area >= WHOLE ? 'Page' : say(g.adv[t][c[0]], c[6]); }
   }
   // A stroke with every present setting, shown on top of the Controls panel.
   stroke() {

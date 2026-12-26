@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { backOf, buildBlast, dither, GROUPS, MODES, normalOf, pose, refit, SKINS } from '../src/blast.js';
-import { BLAST_DEFAULTS, LOFI, SECTIONS, ADV } from '../src/config.js';
+import { BLAST_DEFAULTS, FINE_CUT, LOFI, NEEDS, SECTIONS, ADV } from '../src/config.js';
 import { Studio } from '../src/game.js';
 
 const make = (o = {}) => new Studio({ w: 240, h: 160, settings: { texStyle: 'none' }, seed: 3, ...o });
@@ -28,6 +28,20 @@ describe('lo-fi blends', () => {
   test('the picture that stays behind only ever thins out, and is gone at the end', () => { const b = buildBlast({ mode: 'bricks', w: 240, h: 160, x: 120, y: 80, ctl: { echo: 'stay', echoLast: 1 } }), n = t => b.pieces.filter(p => p.echo && pose(b, p, t)).length; let last = Infinity; expect(n(0)).toBe(b.pieces.filter(p => p.echo).length); for (let i = 0; i <= 40; i++) { const k = n(b.end * i / 40); expect(k).toBeLessThanOrEqual(last); last = k; } expect(last).toBe(0); });
   test('Negative wave never blinks: a square turns once', () => { const b = buildBlast({ mode: 'negative', w: 240, h: 160, x: 120, y: 80, ctl: normalOf('negative') }); for (const p of b.pieces.filter(q => !q.echo).slice(0, 40)) { let was = 2, turns = 0, on = false; for (let t = 0; t < b.end; t += .01) { const s = pose(b, p, t); if (!s) break; if (s.moved !== on) { turns++; on = s.moved; } expect(s.sx).toBeLessThanOrEqual(was); was = s.sx; } expect(turns).toBeLessThanOrEqual(1); } });
   test('on clear film the stay-behind picture is blended as solid color', () => { const g = make(); g.setPattern('quilt'); g.addLayer(); const src = { w: 2, h: 1, see: true, under: new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]), data: new Uint8ClampedArray([200, 0, 0, 255, 9, 9, 9, 0]) }; const b = buildBlast({ mode: 'bricks', w: 240, h: 160, x: 1, y: 1, ctl: { echo: 'stay' } }); expect([...backOf(b, src, true)]).toEqual([200, 0, 0, 255, 40, 50, 60, 255]); });
+});
+describe('size and color of pixels and drips', () => {
+  const built = (mode, ctl, o = {}) => buildBlast({ mode, w: 600, h: 480, x: 300, y: 200, seed: 5, ctl: { ...normalOf(mode), ...ctl }, ...o }), own = b => b.pieces.filter(p => !p.echo && !p.extra && !p.star), area = p => { let a = 0; p.pts.forEach((q, i) => { const r = p.pts[(i + 1) % p.pts.length]; a += q[0] * r[1] - q[1] * r[0]; }); return Math.abs(a) / 2; };
+  const even = FINE_CUT.filter(m => { const g = make(); g.setTool('blast'); g.setBlast(m); return NEEDS.blast.mixed(g); });
+  test('every pixel and drip explosion has the detail control, unless it is one whole sheet or loose rubble', () => { for (const k of ['lofi', 'blends', 'melts']) for (const m of GROUPS[k][1]) expect(FINE_CUT.includes(m), m).toBe(!['stir', 'lava', 'exposure', 'zoomtrail'].includes(m)); });
+  test.each(FINE_CUT)('%s: more detail means more and smaller pieces, still covering the page once', m => {
+    const n = [.25, 1, 4].map(detail => own(built(m, { detail }))); expect(n[0].length).toBeLessThan(n[1].length); expect(n[1].length).toBeLessThan(n[2].length); const copies = m === 'trails' ? 3 : 1;
+    for (const l of n) expect(l.reduce((s, p) => s + area(p), 0) / (600 * 480 * copies)).toBeCloseTo(1, 2);
+  });
+  test.each(even)('%s: mixed sizes differ, and still cover the page once', m => {
+    const l = own(built(m, { mixed: 1 })), a = l.map(area), copies = m === 'trails' ? 3 : 1; expect(a.reduce((s, v) => s + v, 0) / (600 * 480 * copies)).toBeCloseTo(1, 2); a.sort((p, q) => p - q); expect(a.at(-2) / a[a.length >> 2]).toBeGreaterThan(3);
+  });
+  test('the finest cut of the biggest page stays drawable', () => { for (const m of FINE_CUT) expect(own(buildBlast({ mode: m, w: 3440, h: 1440, x: 900, y: 700, ctl: { ...normalOf(m), detail: 4, mixed: 1, pieces: 2.5 } })).length, m).toBeLessThan(24000); });
+  test.each(['pixelpop', 'drips', 'acid', 'plates', 'firecracker'])('%s: each change of color shows, and none of it at 0%', m => { const plain = frozen(m).page.data; for (const k of Object.keys(ADV.blast.find(c => c[0] === 'recolor')[3]).slice(1)) { expect(same(plain, frozen(m, { recolor: k }).page.data), k).toBe(false); expect(same(plain, frozen(m, { recolor: k, recolorBy: 0 }).page.data), k).toBe(true); } });
 });
 describe('controls that know the mode', () => {
   test('resting controls follow the mode, moved ones stay', () => { const g = make(); g.adv.blast.meet = 'screen'; g.setBlast('plates'); expect(g.adv.blast).toMatchObject({ meet: 'screen', skin: 'dots', echo: 'stay' }); g.setBlast('firecracker'); expect(g.adv.blast).toEqual({ ...BLAST_DEFAULTS, meet: 'screen' }); });

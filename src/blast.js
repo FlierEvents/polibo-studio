@@ -10,7 +10,7 @@
 //   paintBlast()  draws that moment into the page's pixels (used on freeze)
 //   view.js draws the same pose() with the graphics card while it moves.
 import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
-import { BLAST, BLAST_DEFAULTS, TURNS, UNIT_H } from './config.js';
+import { BLAST, BLAST_DEFAULTS, FINE_CUT, TURNS, UNIT_H } from './config.js';
 import { C, goldenColor, HEAT, oklch, pick, ramp } from './colors.js';
 import { centroid, clamp, clipHalf, golden, hash2, inPoly, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
 import { capsuleCover, over, polyCover, sample } from './raster.js';
@@ -32,13 +32,29 @@ const ringBlocks = (o, size, n, wide, turn = 0) => {
   return out;
 };
 const ringDelay = (o, d) => 1.35 * (1 - Math.min(1, Math.round(d / o.step) * o.step / farCorner(o)));
-const tilesOf = (o, size) => { const s = o.tile = Math.max(3, Math.round(size * o.u * o.q)), out = []; for (let y = 0; y < o.h; y += s) for (let x = 0; x < o.w; x += s) out.push(inPage(rect(x, y, s, s), o.w, o.h)); return out; };
+// Every tile is moved and drawn again in every frame, so there are at most MOST_TILES of them.
+// MIX OF SIZES: start from blocks two tiles wide. By a throw of the dice a block stays whole
+// or falls into four tiles, and each of those stays whole or falls into four again.
+const MOST_TILES = 16000;
+const tilesOf = (o, size, copies = 1) => {
+  const s = o.tile = Math.max(3, Math.round(size * o.u * o.q), Math.ceil(Math.sqrt(o.w * o.h * copies / MOST_TILES))), out = [], keep = o.ctl.mixed, put = (x, y, w, h) => { if (x < o.w && y < o.h) out.push(inPage(rect(x, y, w, h), o.w, o.h)); };
+  if (!keep) { for (let y = 0; y < o.h; y += s) for (let x = 0; x < o.w; x += s) put(x, y, s, s); return out; }
+  const a = s >> 1, small = s >= 6 && o.w * o.h * copies / s / s < MOST_TILES / 3;
+  for (let y = 0, j = 0; y < o.h; y += 2 * s, j++) for (let x = 0, i = 0; x < o.w; x += 2 * s, i++) {
+    if (hash2(i, j) < .4 * keep) { put(x, y, 2 * s, 2 * s); continue; }
+    for (let k = 0; k < 4; k++) { const X = x + (k & 1) * s, Y = y + (k >> 1) * s; if (small && hash2(i * 4 + k, j + .5) < .6 * keep) for (let n = 0; n < 4; n++) put(X + (n & 1) * a, Y + (n >> 1) * a, n & 1 ? s - a : a, n >> 1 ? s - a : a); else put(X, Y, s, s); }
+  }
+  return out;
+};
 // When a tile leaves, by its place in the chosen dither pattern: 0 = first, 1 = last.
 // Whatever moment you freeze, the tiles still there are evenly spread.
 const turnOf = (o, c) => tableOf(o.ctl.order)[(Math.floor(c[1] / o.tile) % SIDE) * SIDE + Math.floor(c[0] / o.tile) % SIDE] / 255;
 // Columns of one width, and slow noise so that neighbours run at nearly the same speed.
-const columns = (o, wide) => { const s = Math.max(2, Math.round(wide * o.u * o.q)), out = []; for (let x = 0; x < o.w; x += s) out.push(inPage(rect(x, 0, s, o.h), o.w, o.h)); return out; };
+// Mixed, most get thinner and a few get up to four times as wide.
+const columns = (o, wide) => { const s = Math.max(2, Math.round(wide * o.u * o.q)), out = []; for (let x = 0, i = 0, w; x < o.w; x += w, i++) { w = Math.max(2, Math.round(s * (1 + o.ctl.mixed * (3.6 * hash2(i, 3) ** 4 - .6)))); out.push(inPage(rect(x, 0, w, o.h), o.w, o.h)); } return out; };
 const noise = v => noise2(v, 7.3);
+// Pieces are drawn in order, so whatever leaves first must come last, or its neighbours would hide it.
+const LATE_FIRST = (a, b) => b.delay - a.delay;
 // JERKY MOTION. Rounding a smooth trip to whole steps makes it hop like an old game.
 const hop = (v, step) => Math.round(v / step) * step;
 // The three printing inks, and three directions 120 degrees apart.
@@ -302,7 +318,7 @@ export const MODES = {
     // QUADTREE: cut a square into four, and each of those into four, but only where
     // detail is wanted. Here "wanted" means close to the tap.
     shapes: o => { const out = [], cut = (x, y, s) => { if (x >= o.w || y >= o.h) return; const d = Math.hypot(x + s / 2 - o.x, y + s / 2 - o.y);
-      if (s > 9 * o.u * o.q && s > d * .32 + 6 * o.u) { const q = s / 2; cut(x, y, q); cut(x + q, y, q); cut(x, y + q, q); cut(x + q, y + q, q); } else out.push(inPage(rect(x, y, s, s), o.w, o.h)); };
+      if (s > Math.max(9 * o.u * o.q, o.fine < 1 ? 6 : 0) && s > (d * .32 + 6 * o.u) * o.fine) { const q = s / 2; cut(x, y, q); cut(x + q, y, q); cut(x, y + q, q); cut(x + q, y + q, q); } else out.push(inPage(rect(x, y, s, s), o.w, o.h)); };
       const big = 128 * Math.max(1, Math.round(o.u)); for (let y = 0; y < o.h; y += big) for (let x = 0; x < o.w; x += big) cut(x, y, big); return out; },
     delay: (o, d) => d / (BLAST.wave * .9 * o.u), round: 0, life: 1.7, hard: true, chunk: 1, own: { skin: 'diamond', skinSteps: 3 },
     move: (p, a, s) => { const q = 6 * p.u * p.jerk, k = 1 - Math.exp(-1.6 * a); s.x += Math.round((p.cx - p.ox) * k * 1.1 / q) * q; s.y += Math.round((p.cy - p.oy) * k * 1.1 / q) * q; }
@@ -334,7 +350,7 @@ export const MODES = {
     label: 'Echo blocks', about: 'Every block drags two late copies of itself', peek: .8,
     // Three copies of each tile on the same path, each leaving a moment after the last.
     // The path is a formula of time, so "the same, but later" is all a trail needs.
-    shapes: o => tilesOf(o, 27).flatMap(q => [q, q, q]), delay: (o, d) => d / (BLAST.wave * o.u), round: 0, life: 1.35, even: true, hard: true, own: { meet: 'multiply', echo: 'stay', skin: 'even', skinSteps: 3 },
+    shapes: o => tilesOf(o, 27, 3).flatMap(q => [q, q, q]), delay: (o, d) => d / (BLAST.wave * o.u), round: 0, life: 1.35, even: true, hard: true, own: { meet: 'multiply', echo: 'stay', skin: 'even', skinSteps: 3 },
     init: (p, o, d, i) => { const k = 2 - i % 3, n = i / 3 | 0; p.copy = k; p.delay += k * .13; p.color = goldenColor(n * 2 + 1); const v = (150 + 130 * hash2(n, 3)) * o.u; p.dx = d ? (p.cx - p.ox) / d * v : 0; p.dy = (d ? (p.cy - p.oy) / d : -1) * v; },
     move: (p, a, s) => { const q = 7 * p.u * p.jerk; s.x += hop(thrown(p.dx, 0, .8, a), q); s.y += hop(thrown(p.dy - 60 * p.u, BLAST.gravity * .8 * p.u, .8, a), q); s.mix = p.copy * .38; s.sx = s.sy = 1 - p.copy * .2; }
   },
@@ -489,7 +505,7 @@ export function splitUp(cells, shape, u, rand) {
 export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / UNIT_H, ctl = {} }) {
   ctl = { ...BLAST_DEFAULTS, c1: C.clay, c2: C.teal, ...ctl };
   const paper = { white: [255, 255, 255], black: [20, 20, 22], first: ctl.c1, second: ctl.c2 }[ctl.behind];
-  const m = MODES[mode], rand = rng(seed), o = { w, h, x, y, u, rand, paper, ctl, n: ctl.pieces, q: 1 / Math.sqrt(ctl.pieces) }, pieces = [];
+  const m = MODES[mode], rand = rng(seed), o = { w, h, x, y, u, rand, paper, ctl, n: ctl.pieces, fine: FINE_CUT.includes(mode) ? 1 / ctl.detail : 1 }, pieces = []; o.q = o.fine / Math.sqrt(ctl.pieces);
   // TURNING THE CUT. Rather than teach forty modes about angles, turn the page under them.
   // The mode works in its own upright frame, which is just big enough to hold the turned
   // page, and cuts and moves there as always. Afterwards every point is turned back:
@@ -609,6 +625,11 @@ export function glassy(kind, c, own, layer, ctl) {
   if (kind === 5) return [c[1], c[2], c[0]]; if (kind === 6) return [0, 1, 2].map(k => tintOf(l, own, k));
   if (kind === 7) { const [d, e] = lumOf(ctl.c1) < lumOf(ctl.c2) ? [ctl.c1, ctl.c2] : [ctl.c2, ctl.c1]; return [0, 1, 2].map(k => (d[k] + (e[k] - d[k]) * l) / 255); } return [l, l, l];
 }
+// CHANGED PIECES. The same rules for ordinary pieces: which one, or 0 for none.
+// ALONG THE WAY. The change can also grow with the distance a spot has come from its own place in
+// the picture. Hues keep turning, one step in every ALONG units; the others reach full strength there.
+export const ALONG = 60;
+export const recolorOf = ctl => ctl.recolorBy > 0 ? Math.max(0, GLASS.indexOf(ctl.recolor)) : 0;
 // THE RIM. t = 1 in the middle, 0 on the outline. Fade over the outer `soft` part of it.
 export function rimOf(ctl, soft, t, x, y, u) {
   if (soft <= .004) return t > 0 ? 1 : 0; let a = smooth(t / soft); if (ctl.edge === 'steps') a = Math.round(a * 4) / 4;
@@ -736,7 +757,7 @@ export function paintBlast(dst, b, t, src, film = false) {
   const mixIn = (c, i) => { if (M) for (let k = 0; k < 3; k++) c[k] += (M(under ? under[i + k] : b.paper[k], c[k]) - c[k]) * by; return c; };
   // Skip whatever a page-sized circle or starburst has already hidden: its
   // narrowest point (.6 of its size) reaches past the farthest corner.
-  const spot = {};
+  const spot = {}, change = recolorOf(b.ctl), few = b.ctl.recolorBy, along = b.ctl.along === 'yes' ? ALONG * b.u : 0;
   const from = thin < 1 ? 0 : Math.max(0, b.pieces.findLastIndex(p => p.star && !p.pop && !p.window && (pose(b, p, t)?.sx ?? 0) * .6 * (1 - (p.soft || 0)) > p.far));
   for (const p of b.pieces.slice(from)) {
     const s = pose(b, p, t);
@@ -795,10 +816,11 @@ export function paintBlast(dst, b, t, src, film = false) {
         const dx = X - s.x, dy = Y - s.y;                       // undo the move,
         let lx = (dx * co + dy * si) / s.sx, ly = (-dx * si + dy * co) / s.sy;  // the turn and the scale
         if (tilt) { const z = lx * ct - ly * st; ly = lx * st + ly * ct; lx = z; }
-        gx = lx; gy = ly; mark = p.weave ? clamp(weaveAt[p.weave](lx / b.u, ly / b.u) * b.u + .5) : 0;
+        const ux = lx, uy = ly; gx = lx; gy = ly; mark = p.weave ? clamp(weaveAt[p.weave](lx / b.u, ly / b.u) * b.u + .5) : 0;
         if (p.chunk >= 1) { lx = Math.floor(lx / p.chunk + .5) * p.chunk; ly = Math.floor(ly / p.chunk + .5) * p.chunk; }
         if (L) whole = liquidPixel(L, src, lx + p.cx, ly + p.cy, px, spot, b.ctl);
         else sample(src, clamp(lx + p.cx, .5, w - .5), clamp(ly + p.cy, .5, h - .5), px);
+        if (change && !p.sheet && !p.extra) { const far = along ? Math.hypot(X - ux - p.cx, Y - uy - p.cy) / along : 1, q = glassy(change, [px[0] / 255, px[1] / 255, px[2] / 255], null, far - 1, b.ctl), by = change === 4 ? few : few * Math.min(1, far); for (let k = 0; k < 3; k++) px[k] += (q[k] * 255 - px[k]) * by; }
       }
       if (s.mix) for (let q = 0; q < 3; q++) px[q] = (s.mix < 1 ? px[q] * (1 - s.mix) : 0) + s.color[q] * s.mix;
       if (mark) weaveMark(px, mark);

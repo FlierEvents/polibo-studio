@@ -7,7 +7,7 @@
 import { LIQUID_GLSL, liquidUniforms, sendLiquid } from './liquid.js';
 import * as THREE from 'three';
 import { BLEND_GLSL, BLEND_ORDER } from './blend.js';
-import { EDGES, SKINS } from './blast.js';
+import { ALONG, EDGES, recolorOf, SKINS } from './blast.js';
 import { SIDE, tableOf } from './screens.js';
 import { WEAVE_GLSL } from './weaves.js';
 
@@ -128,10 +128,10 @@ function skinSheet() { const d = new Uint8Array(SIDE * SIDE * SKINS.length); SKI
 // graphics card fills in a triangle, so the dark border costs nothing extra.
 export class Shards {
   constructor(parent, order, clip) {
-    this.cap = 0; this.mat = new THREE.ShaderMaterial({ ...base, ...premul, uniforms: { map: { value: null }, uClip: clip, uBorder: { value: 1.4 }, uSee: { value: 0 }, uFilm: { value: 0 }, uUnit: { value: 1 }, uUnder: { value: null }, uDeep: { value: 0 }, uBack: { value: new THREE.Vector3(1, 1, 1) }, uMeet: { value: 0 }, uBy: { value: 0 }, uThin: { value: 1 }, uSkins: { value: skinSheet() }, uSkin: { value: new THREE.Vector3(1, 1, 0) }, uGlass: { value: new THREE.Vector4(1, 3, 0, 0) }, uDuoA: { value: new THREE.Vector3() }, uDuoB: { value: new THREE.Vector3(1, 1, 1) }, ...liquidUniforms({ 2: THREE.Vector2, 3: THREE.Vector3, 4: THREE.Vector4 }), ...texUniforms },
+    this.cap = 0; this.mat = new THREE.ShaderMaterial({ ...base, ...premul, uniforms: { map: { value: null }, uClip: clip, uBorder: { value: 1.4 }, uSee: { value: 0 }, uFilm: { value: 0 }, uUnit: { value: 1 }, uUnder: { value: null }, uDeep: { value: 0 }, uBack: { value: new THREE.Vector3(1, 1, 1) }, uMeet: { value: 0 }, uBy: { value: 0 }, uThin: { value: 1 }, uSkins: { value: skinSheet() }, uSkin: { value: new THREE.Vector3(1, 1, 0) }, uGlass: { value: new THREE.Vector4(1, 3, 0, 0) }, uChange: { value: new THREE.Vector3() }, uDuoA: { value: new THREE.Vector3() }, uDuoB: { value: new THREE.Vector3(1, 1, 1) }, ...liquidUniforms({ 2: THREE.Vector2, 3: THREE.Vector3, 4: THREE.Vector4 }), ...texUniforms },
       vertexShader: /* glsl */`attribute vec4 aAt, aLook, aCol, aBit; varying vec4 vAt, vLook, vCol, vBit;
         void main() { vAt = aAt; vLook = aLook; vCol = aCol; vBit = aBit; gl_Position = projectionMatrix * modelViewMatrix * vec4(aAt.xy, 0.0, 1.0); }`,
-      fragmentShader: DITHER + WEAVE_GLSL + BLEND_GLSL + LIQUID_GLSL + /* glsl */`uniform sampler2D uUnder, uSkins; uniform vec3 uSkin, uDuoA, uDuoB; uniform vec4 uGlass; uniform float uDeep, uBy, uThin; uniform vec3 uBack; uniform int uMeet; uniform sampler2D map; uniform vec2 uClip; uniform float uBorder, uSee, uFilm, uUnit; varying vec4 vAt, vLook, vCol, vBit;
+      fragmentShader: DITHER + WEAVE_GLSL + BLEND_GLSL + LIQUID_GLSL + /* glsl */`uniform sampler2D uUnder, uSkins; uniform vec3 uSkin, uDuoA, uDuoB; uniform vec4 uGlass; uniform vec3 uChange; uniform float uDeep, uBy, uThin; uniform vec3 uBack; uniform int uMeet; uniform sampler2D map; uniform vec2 uClip; uniform float uBorder, uSee, uFilm, uUnit; varying vec4 vAt, vLook, vCol, vBit;
         // The same rules as glassy() in blast.js. uGlass: strength, shades, hue turn, kind of edge.
         vec3 glassy(int k, vec3 c, vec3 own, float layer) {
           float n = uGlass.y - 1.0, l = dot(c, vec3(.3, .59, .11)); vec3 q = min(vec3(n), floor(c * uGlass.y)) / n;
@@ -163,6 +163,7 @@ export class Shards {
           vec4 p = texture2D(map, uv); float a = 1.0; if (big) p = texture2D(map, vAt.xy / uClip); if (uSee > .5) { p.rgb = p.a > 0.0 ? p.rgb / p.a : vec3(0.0); if (sort < .5 || big && vBit.x > .5) a = p.a; }
           if (sheet && vLook.z > .5) { a = 1.0; p = liquid(uv * uClip, a); }
           if (uFilm > .5 && sort > 1.5) { gl_FragColor = vec4(0.0); return; }
+          if (uChange.x > .5 && !sheet && star < .5 && sort < .5 && vLook.z > .5) { float far = uChange.z > 0.0 ? length(vAt.xy - vAt.zw * uClip) / uChange.z : 1.0; bool hue = uChange.x > 3.5 && uChange.x < 4.5; p.rgb = mix(p.rgb, glassy(int(uChange.x + .5), p.rgb, vec3(0.0), far - 1.0), uChange.y * (hue ? 1.0 : min(1.0, far))); }
           vec3 c = mix(p.rgb, vCol.rgb, vCol.a); if (big && vBit.x > .5) c = mix(vCol.rgb, glassy(int(vBit.x + .5), p.rgb, vCol.rgb, vBit.y), uGlass.x);
           if (big && vBit.z > .004) {
             float r = clamp(vLook.x / vBit.z, 0.0, 1.0); r = r * r * (3.0 - 2.0 * r); if (uGlass.w > 1.5 && uGlass.w < 2.5) r = floor(r * 4.0 + .5) / 4.0;
@@ -194,7 +195,7 @@ export class Shards {
   }
   liquid(b, L) { sendLiquid(this.mat.uniforms, L); }
   // How this explosion mixes with what is behind it.
-  mixing(b, under) { const u = this.mat.uniforms, { meet, by } = b.ctl; u.uMeet.value = Math.max(0, BLEND_ORDER.indexOf(meet)); u.uBy.value = meet === 'normal' || meet === 'show' ? 0 : by; u.uThin.value = meet === 'show' ? 1 - by : 1; u.uBack.value.set(...b.paper.map(v => v / 255)); u.uUnder.value = under; u.uDeep.value = under ? 1 : 0; u.uSkin.value.set(b.ctl.skinCell * b.u, b.ctl.skinSteps - 1, b.ctl.skinBy); const { c1, c2 } = b.ctl, l = c => .3 * c[0] + .59 * c[1] + .11 * c[2], [d, e] = l(c1) < l(c2) ? [c1, c2] : [c2, c1]; u.uGlass.value.set(b.ctl.glassBy, b.ctl.levels, b.ctl.hueBy * Math.PI / 180, EDGES.indexOf(b.ctl.edge)); u.uDuoA.value.set(...d.map(v => v / 255)); u.uDuoB.value.set(...e.map(v => v / 255)); }
+  mixing(b, under) { const u = this.mat.uniforms, { meet, by } = b.ctl; u.uMeet.value = Math.max(0, BLEND_ORDER.indexOf(meet)); u.uBy.value = meet === 'normal' || meet === 'show' ? 0 : by; u.uThin.value = meet === 'show' ? 1 - by : 1; u.uBack.value.set(...b.paper.map(v => v / 255)); u.uUnder.value = under; u.uDeep.value = under ? 1 : 0; u.uChange.value.set(recolorOf(b.ctl), b.ctl.recolorBy, b.ctl.along === 'yes' ? ALONG * b.u : 0); u.uSkin.value.set(b.ctl.skinCell * b.u, b.ctl.skinSteps - 1, b.ctl.skinBy); const { c1, c2 } = b.ctl, l = c => .3 * c[0] + .59 * c[1] + .11 * c[2], [d, e] = l(c1) < l(c2) ? [c1, c2] : [c2, c1]; u.uGlass.value.set(b.ctl.glassBy, b.ctl.levels, b.ctl.hueBy * Math.PI / 180, EDGES.indexOf(b.ctl.edge)); u.uDuoA.value.set(...d.map(v => v / 255)); u.uDuoB.value.set(...e.map(v => v / 255)); }
   end() { this.g.setDrawRange(0, this.n); this.g.clearGroups(); this.runs.forEach((r, i) => this.g.addGroup(r.from, (this.runs[i + 1]?.from ?? this.n) - r.from, r.swap ? 1 : 0)); for (const k of ['aAt', 'aLook', 'aCol', 'aBit']) this.g.attributes[k].needsUpdate = true; }
 }
 
