@@ -69,15 +69,14 @@ checks it because a stale bundle is invisible until you open the app.
 
 ## 2. Connect the project to Expo
 
-```
-eas login
-eas init            # writes the project ID into app.json
-```
+**Done.** The project is `@flierevents/polibo-studio`, owner `flierevents`, and its ID is in
+`mobile/app.json` under `extra.eas.projectId`. Nothing to repeat.
 
-`eas init` asks which account owns the project. Pick an **Expo organization**, not your
-personal account, so the company holds it and you are not the single point of failure
-(`RELEASE.md`, section 2). Changing the owner afterwards is possible but means a new project
-ID.
+One thing to settle: `flierevents` was the only account available at the time, so if it is a
+personal account rather than an Expo **organization**, move it to one so the company holds
+the project and you are not the single point of failure (`RELEASE.md`, section 2). Changing
+the owner is possible afterwards but means a new project ID, so it is cheaper to do before
+the first build than after.
 
 ## 3. Create the app record in App Store Connect
 
