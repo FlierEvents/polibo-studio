@@ -1,9 +1,10 @@
-// App Store screenshots: paints a picture, captures at Apple's required pixel sizes.
+// App Store screenshots: paints pictures, captures at Apple's required pixel sizes.
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
 const OUT = process.argv[2] || '.shots';
+const ONLY = process.env.SHOT_ONLY;   // part of one device name, to iterate on a scene quickly
 const args = ['--enable-unsafe-swiftshader'];
 let browser;
 for (const o of [{}, { channel: 'chrome' }, { channel: 'msedge' }]) { try { browser = await chromium.launch({ ...o, args }); break; } catch {} }
@@ -17,12 +18,16 @@ const DEVICES = [
 ];
 
 for (const [name, viewport, dpr] of DEVICES) {
+  if (ONLY && !name.includes(ONLY)) continue;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: true });
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(e.message));
-  await page.goto(url); await page.click('text=New picture');
-  const box = await page.locator('#stage').boundingBox();
+
+  // The stage moves between pictures, so every fresh one re-measures before using at().
+  let box;
+  const stage = async () => { box = await page.locator('#stage').boundingBox(); };
   const at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
+  const shot = n => page.screenshot({ path: `${OUT}/${name}-${n}.png` });
   // Park the pointer off the picture so no hover ring or bomb cursor is left on it.
   // pointerleave only hides the cursor flag; g.hover keeps its last point and still draws.
   const park = async () => { await page.mouse.move(box.x + box.width / 2, box.y - 12); await page.evaluate(() => { paintbox.g.hover = null; }); await page.waitForTimeout(350); };
@@ -33,6 +38,8 @@ for (const [name, viewport, dpr] of DEVICES) {
     await page.mouse.up();
   };
 
+  await page.goto(url); await page.click('text=New picture'); await stage();
+
   // 1. Broad colourful strokes, spread over the whole picture.
   await page.click('#t-brush');
   await page.evaluate(() => { paintbox.g.size.brush = 6; });
@@ -41,7 +48,7 @@ for (const [name, viewport, dpr] of DEVICES) {
   await arc(.10, .54, .90, .58, [46, 142, 196]);
   await arc(.10, .74, .90, .78, [86, 164, 96]);
   await park();
-  await page.screenshot({ path: `${OUT}/${name}-1-paint.png` });
+  await shot('1-paint');
 
   // 2. An explosion, frozen and committed so no transient bar sits over it.
   await page.click('#t-blast');
@@ -51,7 +58,26 @@ for (const [name, viewport, dpr] of DEVICES) {
   await page.waitForTimeout(250);
   await page.locator('#bar >> text=Done').click({ timeout: 4000 }).catch(() => {});
   await park();
-  await page.screenshot({ path: `${OUT}/${name}-2-blast.png` });
+  await shot('2-blast');
+
+  // 4. The layers panel over that picture: what the app looks like for serious work.
+  await page.evaluate(() => { paintbox.g.addLayer(); });   // a stack of one says little
+  await page.click('#m-layers');
+  await page.waitForTimeout(400);
+  await shot('4-layers');
+
+  // 3. A coloring page, part filled in. The title screen opens the library on Starters,
+  // and picking a card starts the page and selects Fill.
+  await page.goto(url); await page.click('text=Coloring pages');
+  await page.locator('#library >> text=Round fish').click({ timeout: 5000 });
+  await page.waitForTimeout(500); await stage();
+  for (const [x, y, c] of [[.50, .13, [120, 190, 225]], [.35, .57, [240, 150, 60]], [.50, .49, [250, 205, 90]], [.92, .51, [222, 86, 72]], [.50, .89, [86, 164, 96]]]) {
+    await page.evaluate(c => { paintbox.g.color = c; }, c);
+    await page.mouse.click(...at(x, y));
+    await page.waitForTimeout(200);
+  }
+  await park();
+  await shot('3-coloring');
 
   if (errs.length) console.log(`${name}: PAGE ERRORS: ${errs.join(' | ')}`);
   console.log(`${name}: done`);
