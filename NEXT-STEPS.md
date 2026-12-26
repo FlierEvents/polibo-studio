@@ -70,24 +70,33 @@ Then on GitHub:
    `.github/workflows/deploy.yml` is already there and runs on every push to `main`.
 2. Open the **Actions** tab. If the first run failed because Pages was still off, press
    **Re-run jobs**.
-3. When it turns green the run page shows an address like
-   `https://flierevents.github.io/polibo-studio/`. Open it and paint something. The site is
-   built with relative links, so it works at that address as well as at the real domain.
+3. When it turns green the run page shows the address. Open it and paint something. The
+   site is built with relative links, so it works at `polibostudio.com` and at the
+   `github.io` address alike.
 
 The workflow has a second job that bundles the phone app with `expo export`. That needs
 no EAS project ID, so it should go green on the first push too.
 
 ## 3. The domain, and HTTPS
 
-All of it is in **[DOMAIN.md](DOMAIN.md)**: the records to remove, the nine to add, the
-order the GitHub and Namecheap screens have to be touched in, how to check it from a
-terminal, and what to do when the check or the certificate will not come good. It is kept
-in one file so there is only ever one copy of the record values.
+**The DNS is done.** The apex and `www` both point at GitHub, the domain is verified to the
+organization, and email forwarding came through untouched.
 
-The short shape of it: verify the domain at the organization, remove Namecheap's two
-parking records, add four A, four AAAA and one CNAME, set the custom domain on the
-repository, then tick **Enforce HTTPS** once GitHub has issued the certificate. The site
-needs HTTPS for installing, for working offline and for the microphone.
+Two things are left, and they are both on GitHub rather than at the registrar:
+
+1. **Settings > Pages > Custom domain**, type `polibostudio.com` and **Save**. Until this is
+   set the domain returns GitHub's *Site not found* page however correct the DNS is, because
+   nothing tells GitHub which site answers for the name. Setting it also starts the
+   certificate request, so nothing below can happen first.
+2. Tick **Enforce HTTPS** once that certificate has been issued, which can take up to 24
+   hours. The site needs HTTPS for installing, for working offline and for the microphone.
+
+Expect the `github.io` address to start redirecting to the domain once step 1 is saved. That
+is normal: the site is built with relative links and works at either address.
+
+**[DOMAIN.md](DOMAIN.md)** has how the domain is put together, what not to touch, and what to
+do if it stops working. The records themselves are not copied into it, so there is nothing
+there to go stale.
 
 ## 4. Check the live site
 
