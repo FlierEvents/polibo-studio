@@ -73,8 +73,14 @@ checks it because a stale bundle is invisible until you open the app.
 `mobile/app.json` under `extra.eas.projectId`. Nothing to repeat.
 
 `flierevents` is an Expo **organization**, not a personal account, so the company holds the
-project and no one person is the single point of failure (`RELEASE.md`, section 2). Leave it
-that way: changing the owner later means a new project ID.
+project rather than an individual. Leave it that way: changing the owner later means a new
+project ID.
+
+The org currently has a single Owner. That is the right structure but not yet the whole
+safeguard: if that one login is lost, so is the ability to ship an update. Add a second
+Owner or Admin to the Expo organization, and do the same for the Apple Developer team
+(`RELEASE.md`, section 2). Adding members does not change the project ID, so this can be
+done at any time.
 
 ## 3. Create the app record in App Store Connect
 
