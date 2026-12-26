@@ -28,6 +28,8 @@
       ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 180, "backgroundColor": "#ececea" }],
       "expo-sharing",
       "expo-iap"
-    ]
+    ],
+    "extra": { "eas": { "projectId": "3cc82600-244c-44f8-9556-8a88a5221920" } },
+    "owner": "flierevents"
   }
 }
