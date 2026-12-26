@@ -208,7 +208,9 @@ export class UI {
     const rest = t === 'blast' ? normalOf(g.opts.blast.mode) : null, shape = art ? GEO.filter(c => every || geoOf(art).includes(c[0])).map(c => every || it ? c : c.with(2, g.shapes.all[c[0]] ?? c[2])) : [], all = ADV[t].map(c => rest ? c.with(2, rest[c[0]]) : c).filter(c => NEEDS[t]?.[c[0]]?.(g) ?? true), parts = SECTIONS[t].map(([title, keys, fold], i) => [title, all.filter(c => i ? keys.includes(c[0]) : !SECTIONS[t].slice(1).some(q => q[1].includes(c[0]))), fold]), syncs = []; if (art) { parts.unshift(['Shape', shape]); all.push(...shape); }
     // Change many at once. The last one says "done", so it is a single step.
     const put = (list, f) => { list.forEach((c, i) => set(c[0], f(c), i === list.length - 1)); this.moreKey = null; this.more(); };
-    const keep = () => { this.wasBefore = { key, v: Object.fromEntries(all.map(c => [c[0], value(c)])) }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
+    // The way back covers every control, also those that are hidden just now: changing one can
+    // bring others in or out of the panel.
+    const whole = [...ADV[t], ...shape], place = [t, it?.id, t === 'blast' && g.opts.blast.mode, art, every].join(), keep = () => { this.wasBefore = { place, v: Object.fromEntries(whole.map(c => [c[0], value(c)])) }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
     // Randomize: a random spot between the slider's ends, averaged with its normal
     // value so results stay playable, then snapped to the slider's step.
     const wild = ([, , def, a, b, st]) => typeof a === 'object' ? pickOne(Object.keys(a)) : +(Math.round((def + a + Math.random() * (b - a)) / 2 / st) * st).toFixed(3), 
@@ -239,11 +241,11 @@ export class UI {
     });
     // The shape comes first: it is what you will look for most.
     const at = parts.filter(q => q[1].length || q[0] === 'Brush shape' && this.hasTip()).findIndex(q => q[0] === 'Brush shape'); if (at > 0) cards.unshift(...cards.splice(at, 1));
-    const before = this.wasBefore?.key === key ? this.wasBefore.v : null, wide = (pic, text, f, off) => el('button.line', { onclick: f, disabled: !!off }, icon(I[pic]), text), resetAll = wide('reset', 'Reset', () => reset(all)); resetAll.id = 'moreReset';
+    const before = this.wasBefore?.place === place ? this.wasBefore.v : null, wide = (pic, text, f, off) => el('button.line', { onclick: f, disabled: !!off }, icon(I[pic]), text), resetAll = wide('reset', 'Reset', () => reset(all)); resetAll.id = 'moreReset';
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
     box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
-      el('div.acts', {}, resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(all, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
+      el('div.acts', {}, resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
   // A word layer's own controls. Built once for each layer; after that only the values are
