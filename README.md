@@ -142,6 +142,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 - **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Pixel drips, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
 - In a blend, the picture **stays behind** while a copy breaks up on top, and a blend mode mixes the two. The one behind thins out in a dither pattern of its own until nothing is left.
+- Close relatives share one button, and a **Style** menu beside it picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots) and *Sliding strips* (Left and right, Up and down, Torn video). The lists here use their full names.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long, its pattern and pixel size) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
 - Pixel and drip explosions have **Detail** (a few big pieces, or very many small ones) beside Force, and most have **Mix of sizes**. **Color change** works on everything but the circles and liquids, which have their own. It can also grow with the distance a piece has moved.
 - Choosing an explosion sets the controls it likes. Any control you have moved yourself stays where you put it. **Reset** goes back to what that explosion likes.
@@ -274,7 +275,7 @@ The words become paint on a layer of their own. Brushes, mixers, smears, explosi
 
 ## Mixing with the layer behind
 
-Smear, Mixer, Erase, Cut and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. **Drags it along** makes smears and mixers pick up the layers below too.
+Smear, Mixer, Erase, Cut and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. The Mixer works with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and mixers pick up the layers below too.
 
 ## The dots
 
@@ -333,6 +334,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/blast.js` | The 65 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | Electric Mixers |
+| `src/menus.js` | Which explosions and mixers share a button |
 | `src/blend.js` | Blend modes and ways to mix two colors |
 | `src/layers.js` | The layer list, masks, and looking down through the stack |
 | `src/stack.js` | The same on the graphics card, for moving pictures |

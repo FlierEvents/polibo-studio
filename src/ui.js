@@ -16,6 +16,7 @@ import { ART, artBitmap, clearArt, editGrid, EDITED, FOLDERS, geoOf, saveGrid } 
 import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO } from './geometry.js';
 import { clearSolids, MEDIA, MOVING, REAL, SMEAR, SOUNDART, SPRAY, STYLES, WACKY } from './brushes.js';
 import { FAMILIES, MEGA, mega, mini, MINI } from './mixers.js';
+import { across, BRUSHED, familyOf, folded, BLAST_KIN, BRUSH_KIN, PAGED, PAGE_KIN } from './menus.js';
 import { MONO, MULTI, PAPERS } from './patterns.js';
 import { buildBlast, GROUPS, MODES, normalOf, paintBlast } from './blast.js';
 import { COOKIES, MOTIONS, SHAPES, Studio } from './game.js';
@@ -78,6 +79,7 @@ const LOOK_KEYS = ['detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 
 export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
   constructor(g, app) {
+    this.lastOf = {}; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
     this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.lastOf = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = [];
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn();
@@ -323,6 +325,8 @@ export class UI {
     const group = (...k) => { k = k.flat().filter(Boolean); if (k.length) out.push(el('div.group', {}, ...k)); };
     const opt = (label, on, act, key, make, cls = '') => el('button.opt' + cls, { title: label, ariaPressed: on, className: 'opt' + cls.replace('.', ' ') + (on ? ' on' : ''), onclick: () => { act(); g.emit('change'); } }, make ? this.thumb(key, make) : null, el('span', {}, label));
     const named = (label, e) => el('label.named', {}, label, e), plain = (label, act, on) => el('button.line' + (on ? '.on' : ''), { onclick: () => { act(); g.emit('change'); } }, label);
+    // Which relative of a family is in use. Stands beside the button, so a phone shows both.
+    const relative = (title, families, now, pick) => { const f = familyOf(families, now); if (!f) return null; this.lastOf[f] = now; return named(title, el('select', { id: 'relative', ariaLabel: title, onchange: e => { pick(e.target.value); g.emit('change'); } }, ...Object.entries(families[f][1]).map(([k, l]) => el('option', { value: k, selected: k === now }, l)))); };
     const from = (defs, sel, set, pre, make, label = v => v.label) => Object.entries(defs).map(([k, v]) => opt(label(v, k), sel === k, () => set(k), pre + k + g.paper, () => make(k)));
     if (t === 'select') {
       const c = o.select;
@@ -367,11 +371,12 @@ export class UI {
       group(Object.keys(MONO).map(k => opt(cap(k), f.kind === 'mono' && f.pattern === k, () => { f.kind = 'mono'; f.pattern = k; }, 'fm' + k, () => make({ kind: 'mono', pattern: k })))); group(Object.keys(MULTI).map(k => opt(cap(k), f.kind === 'multi' && f.pattern === k, () => { f.kind = 'multi'; f.pattern = k; }, 'fu' + k, () => make({ kind: 'multi', pattern: k }))));
     }
     if (t === 'mix') {
-      const m = o.mix, isM = m.mode === 'mega'; group(plain('Mini: drag', () => { m.mode = 'mini'; m.kind = 'twirl'; }, !isM), plain('Mega: whole page', () => { m.mode = 'mega'; m.kind = 'mirror'; }, isM));
+      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => m.kind = k), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
+      group(plain('Brush', () => go('mini'), !isM), plain('Whole page', () => go('mega'), isM));
       if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
       if (isM) group(named('Kind', el('select', { ariaLabel: 'Kind of mixer', onchange: e => { this.mixKind = e.target.value; g.emit('change'); } }, ...Object.entries(FAMILIES).map(([k, v]) => el('option', { value: k, selected: k === (this.mixKind || 'all') }, v[0])))));
-      if (isM) group(FAMILIES[this.mixKind || 'all'][1].map(k => [k, MEGA[k]]).map(([k, v]) => opt(v[0], m.kind === k, () => m.kind = k, 'xg' + k, () => this.sampleWith(p => mega(p, k, .8)))));
-      else { group(Object.entries(MINI).map(([k, v]) => opt(v[0], m.kind === k, () => m.kind = k, 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, k === 'smear' ? 6 : 0, 0, .8); })))); }
+      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => m.kind = k, 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way()]));
+      else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => m.kind = k, 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way()]));
     }
     if (t === 'smear') { group(Object.entries(SMEAR).map(([k, v]) => opt(v.label, o.smear.kind === k, () => o.smear.kind = k, 'sm' + k, () => { const s = new Studio({ w: 248, h: 152 }); s.page.data.set(this.sample().data); s.u = .8; s.tool = 'smear'; s.color = g.color; s.opts.smear.kind = k; s.size.smear = 5; s.settings.toolScale = 1.6; for (const y of [40, 76, 112]) { s.down(70, y); for (let i = 1; i <= 12; i++) s.move(70 + i * 11, y + 12 * Math.sin(i / 2)); s.up(); } return s.page; }))); }
     if (t === 'clone') {
@@ -411,7 +416,7 @@ export class UI {
     }
     if (t === 'blast' && g.picked) group(named('In the selection', el('select', { id: 'b-in', ariaLabel: 'In the selection', onchange: e => { o.blast.within = e.target.value; g.emit('change'); } }, ...[['in', 'Stays inside'], ['out', 'Pieces fly out']].map(([v, l]) => el('option', { value: v, selected: v === o.blast.within }, l)))));
     if (t === 'blast') group(named('Kind', el('select', { ariaLabel: 'Kind of explosion', onchange: e => { this.kind = e.target.value; g.emit('change'); } }, ...Object.entries(GROUPS).map(([k, v]) => el('option', { value: k, selected: k === (this.kind || 'all') }, v[0])))));
-    if (t === 'blast') group(GROUPS[this.kind || 'all'][1].map(k => [k, MODES[k]]).map(([k, v]) => opt(v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); }))));
+    if (t === 'blast') group(folded(GROUPS[this.kind || 'all'][1], BLAST_KIN, o.blast.mode, this.lastOf).map(q => [q.key, MODES[q.key], q.label]).flatMap(([k, v, label]) => [opt(label || v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); })), o.blast.mode === k && relative('Style', BLAST_KIN, k, q => g.setBlast(q))]));
     // Rebuilding would lose the caret while someone types ABC words.
     if (box.contains(document.activeElement) && document.activeElement.type === 'text' && this.trayTool === t + o.brush.kind) return;
     const x = this.trayTool === t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : '') ? box.scrollLeft : 0; this.trayTool = t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : ''); box.replaceChildren(...out); box.scrollLeft = x;

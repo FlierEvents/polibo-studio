@@ -60,12 +60,12 @@ export const MEGA = {
     a += .5; o[0] = p.w / 2 + Math.abs(mod(r * Math.cos(a) + p.w / 2, p.w) - p.w / 2); o[1] = p.h / 2 + Math.abs(mod(r * Math.sin(a) + p.h / 2, p.h) - p.h / 2); })],
   many: ['Many copies', (p, u) => warp(p, u, (x, y, o) => { const n = Math.max(2, Math.round(3 * p.strength)); o[0] = mod(x * n, p.w); o[1] = mod(y * n, p.h); })],
   ripple: ['Ripple', (p, u) => warp(p, u, (x, y, o) => { const f = .06 / p.detail, m = 9 * u * p.strength; o[0] = x + m * Math.sin(y / u * f); o[1] = y + m * Math.sin(x / u * f); })],
-  twist: ['Twist', (p, u) => warp(p, u, (x, y, o) => {
+  twist: ['Twirl', (p, u) => warp(p, u, (x, y, o) => {
     const dx = x - p.w / 2, dy = y - p.h / 2, r = Math.hypot(dx, dy) / (Math.min(p.w, p.h) * .55 * p.detail), a = 3 * p.strength * smooth(1 - r), c = Math.cos(a), s = Math.sin(a);
     o[0] = p.w / 2 + dx * c - dy * s; o[1] = p.h / 2 + dx * s + dy * c; })],
   frosted: ['Frosted glass', (p, u) => warp(p, u, (x, y, o) => { const m = 14 * u * p.strength; o[0] = x + (hash2(x, y) - .5) * m; o[1] = y + (hash2(y, x) - .5) * m; })],
   wobble: ['Wobble', (p, u) => warp(p, u, (x, y, o) => { const m = 40 * u * p.strength, d = u * 50 * p.detail; o[0] = x + m * (noise2(x / d, y / d) - .5); o[1] = y + m * (noise2(x / d + 90, y / d) - .5); })],
-  blocks: ['Big blocks', (p, u) => warp(p, u, (x, y, o) => { const s = Math.max(2, 10 * u * p.detail); o[0] = (Math.floor(x / s) + .5) * s; o[1] = (Math.floor(y / s) + .5) * s; })],
+  blocks: ['Blocks', (p, u) => warp(p, u, (x, y, o) => { const s = Math.max(2, 10 * u * p.detail); o[0] = (Math.floor(x / s) + .5) * s; o[1] = (Math.floor(y / s) + .5) * s; })],
   opposite: ['Opposites', (p, u) => recolor(p, u, invert)],
   hue: ['New colors', (p, u) => recolor(p, u, hue)],
   sketch: ['Sketch', (p, u) => recolor(p, u, (o, x, y, i) => { o[0] = o[1] = o[2] = sketch(p.base, p.w, i, p.strength); })],
@@ -90,7 +90,7 @@ export const MEGA = {
   unroll: ['Unrolled', (p, u) => warp(p, u, (x, y, o) => { const a = x / p.w * TAU - TAU / 4, r = (1 - y / p.h) * p.h * .5 * p.detail; o[0] = p.w / 2 + r * Math.cos(a) * p.w / p.h; o[1] = p.h / 2 + r * Math.sin(a); }), 'bends'],
   rings: ['Water rings', (p, u) => warp(p, u, (x, y, o) => { const dx = x - p.w / 2, dy = y - p.h / 2, r = Math.hypot(dx, dy) || 1, k = 1 + 11 * u * p.strength * Math.sin(r / u / (9 * p.detail)) / r; o[0] = p.w / 2 + dx * k; o[1] = p.h / 2 + dy * k; }), 'bends'],
   lean: ['Lean over', (p, u) => warp(p, u, (x, y, o) => { o[0] = mod(x + (y - p.h / 2) * .5 * p.strength, p.w); o[1] = y; }), 'bends'],
-  drip: ['Dripping', (p, u) => warp(p, u, (x, y, o) => { const m = 110 * u * p.strength * noise2(x / (9 * u * p.detail), 3) ** 2; o[0] = x; o[1] = y - m * smooth(y / p.h * 1.6); }), 'bends'],
+  drip: ['Drip down', (p, u) => warp(p, u, (x, y, o) => { const m = 110 * u * p.strength * noise2(x / (9 * u * p.detail), 3) ** 2; o[0] = x; o[1] = y - m * smooth(y / p.h * 1.6); }), 'bends'],
   // --- cut into pieces ---
   shuffle: ['Shuffled tiles', (p, u) => { const n = Math.max(2, Math.round(7 / p.detail)), m = Math.max(2, Math.round(n * p.h / p.w)), order = shuffled(n * m, Math.round(p.strength * 10)); warp(p, u, (x, y, o) => { const a = x * n / p.w, b = y * m / p.h, i = Math.min(n - 1, a | 0), j = Math.min(m - 1, b | 0), t = order[j * n + i]; o[0] = (t % n + a - i) * p.w / n; o[1] = ((t / n | 0) + b - j) * p.h / m; }); }, 'pieces'],
   slices: ['Slipped slices', (p, u) => warp(p, u, (x, y, o) => { const s = Math.max(2, 26 * u * p.detail), k = Math.floor(x / s); o[0] = x; o[1] = mod(y + (hash2(k, 3) - .5) * 150 * u * p.strength, p.h); }), 'pieces'],

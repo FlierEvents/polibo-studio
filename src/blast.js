@@ -488,7 +488,7 @@ export const GROUPS = {
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
-  slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip', 'melt']],
+  slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],
   color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
 };
 
