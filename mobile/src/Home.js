@@ -1,5 +1,6 @@
 // Home.js - the gallery of your pictures. All native.
 import { FlatList, Image, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK } from './look';
 
 const when = at => { const d = new Date(at), today = new Date(); return d.toDateString() === today.toDateString() ? 'Today, ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' }); };
@@ -7,9 +8,11 @@ const Small = ({ label, about, onPress }) => <Pressable onPress={onPress} access
 
 export default function Home({ pictures, allowance: a, onOffer, onNew, onOpen, onShare, onCopy, onDelete }) {
   // As many columns as fit when each is at least 170 wide: 2 on a phone, 4 or more on a tablet.
-  const { width } = useWindowDimensions(), columns = Math.max(2, Math.floor((width - 16) / 186)), size = (width - 32 - (columns - 1) * 12) / columns;
+  const { width } = useWindowDimensions(), insets = useSafeAreaInsets(), columns = Math.max(2, Math.floor((width - 16) / 186)), size = (width - 32 - (columns - 1) * 12) / columns;
   return (
-    <View style={styles.page}>
+    // An absolute overlay covers the padding SafeAreaView adds, so the insets are applied here
+    // instead. Bottom is left to the list below, which should scroll under the home indicator.
+    <View style={[styles.page, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.head}>
         <Text style={styles.title} accessibilityRole="header">Polibo Studio</Text>
         <Pressable onPress={onNew} accessibilityRole="button" style={({ pressed }) => [styles.big, pressed && styles.bigDown]}><Text style={styles.bigText}>New picture</Text></Pressable>
@@ -18,7 +21,7 @@ export default function Home({ pictures, allowance: a, onOffer, onNew, onOpen, o
         <Text style={styles.monthText}>{a.left ? `${Math.min(a.used, a.free)} of ${a.free} free pictures used this month` : `All ${a.free} free pictures used this month`}</Text>
         <Pressable onPress={onOffer} accessibilityRole="button" accessibilityLabel="About unlimited pictures" hitSlop={8} style={({ pressed }) => pressed && styles.down}><Text style={styles.more}>Unlimited</Text></Pressable>
       </View>}
-      <FlatList key={columns} data={pictures} numColumns={columns} keyExtractor={p => p.id} contentContainerStyle={styles.list} columnWrapperStyle={styles.row}
+      <FlatList key={columns} data={pictures} numColumns={columns} keyExtractor={p => p.id} contentContainerStyle={[styles.list, { paddingBottom: 24 + insets.bottom }]} columnWrapperStyle={styles.row}
         ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>No pictures yet</Text><Text style={styles.emptyText}>Paint something, blow it up, and freeze the explosion halfway. Everything you make is kept here, on this device.</Text></View>}
         ListFooterComponent={<View style={styles.foot}>{[['Privacy', 'privacy.html'], ['Licenses', 'licenses.txt']].map(([name, page]) => <Pressable key={name} accessibilityRole="link" onPress={() => Linking.openURL('https://polibostudio.com/' + page).catch(() => {})} style={({ pressed }) => pressed && styles.down}><Text style={styles.link}>{name}</Text></Pressable>)}</View>}
         renderItem={({ item }) => (
