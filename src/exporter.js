@@ -12,10 +12,14 @@ import { SCREENS } from './screens.js';
 const touchy = matchMedia('(pointer: coarse)').matches;
 // Phones refuse canvases beyond about 16 million pixels, and pages this big paint slowly.
 const MOST_OUT = touchy ? 16e6 : 64e6, MOST_PAGE = touchy ? 4.2e6 : 8.4e6, MOST_EDGE = 4096, TILES = 24;
+// Start around the whole canvas, cutting nothing off, and never smaller than the picture
+// being saved. Then the saved pixels are the ones on screen, at the same sharpness, with
+// more of the page around them instead of a crop of the middle blown up.
+const startFrame = (c, w, h) => { const fit = frameIn(c, w / h, 'fit'); return zoomed(fit, Math.max(1, w / fit.w)); };
 const REST = { kind: 'hd', w: 1920, h: 1080, times: 2, outside: 'mirror', enlarge: 'smooth', look: 'screen', pixel: 2, screen: 'usual', dither: .8, scan: 0, paper: true, type: 'png', quality: 92, name: 'polibo' };
 
 export class Exporter {
-  constructor(g, app) { this.g = g; this.app = app; this.o = { ...REST }; }
+  constructor(g, app) { this.g = g; this.app = app; this.o = { ...REST }; this.chose = false; }
   get ratio() { return this.o.kind === 'free' ? 0 : this.o.w / this.o.h; }
   get out() { const f = this.f, o = this.o; return o.kind === 'free' ? [size(f.w * o.times), size(f.h * o.times)] : [o.w, o.h]; }
 
@@ -23,16 +27,24 @@ export class Exporter {
     const g = this.g, c = g.canvas; g.cancel(); if (g.blast) g.freeze(); if (g.playing) g.stop(); g.settle(); this.whole = null; this.at = null;
     // The frame is remembered as long as page and canvas are the same ones.
     const key = JSON.stringify([g.w, g.h, c]); if (this.for !== key) { this.for = key; this.f = null; }
-    if (!this.f) this.pick(this.o.kind); else this.build();
+    if (!this.f) this.pick(this.suits()); else this.build();
   }
   // Choose a size. The frame takes its shape and goes around the canvas.
   pick(kind) {
     const o = this.o, c = this.g.canvas, was = this.f; o.kind = kind; if (kind === 'canvas') { o.w = size(c.w); o.h = size(c.h); } else if (SIZES[kind].length > 1) [, o.w, o.h] = SIZES[kind];
-    // Start around the whole canvas, cutting nothing off, and never smaller than the picture
-    // being saved. Then the saved pixels are the ones on screen, at the same sharpness, with
-    // more of the page around them instead of a crop of the middle blown up.
-    if (kind !== 'free' || !was) { const own = kind === 'canvas' || kind === 'free', fit = frameIn(c, own ? c.w / c.h : o.w / o.h, 'fit'); this.f = { ...own ? fit : zoomed(fit, Math.max(1, o.w / fit.w)), rot: was?.rot || 0 }; }
+    if (kind !== 'free' || !was) { const own = kind === 'canvas' || kind === 'free'; this.f = { ...own ? frameIn(c, c.w / c.h, 'fit') : startFrame(c, o.w, o.h), rot: was?.rot || 0 }; }
     this.build();
+  }
+  // THE SIZE TO START FROM. An HD wallpaper is landscape, so over an upright phone canvas its
+  // frame reaches far past the picture on both sides and is then shrunk to reach 1920: the
+  // drawing arrives a third of the width it was painted at, ringed by mirrored copies. When
+  // the remembered size leaves too little picture under the frame, start instead from the one
+  // that keeps the most of it at the size it was painted: coverage times scale, so neither a
+  // frame full of filler nor a shrunken one can win. A size you choose yourself is kept.
+  suits() {
+    const g = this.g, c = g.canvas, o = this.o; if (this.chose || covered(startFrame(c, o.w, o.h), g.w, g.h) >= .7) return o.kind;
+    const score = ([, w, h]) => { const f = startFrame(c, w, h); return covered(f, g.w, g.h) * Math.min(1, w / f.w); };
+    return Object.entries(SIZES).filter(([, s]) => s.length > 1).reduce((a, b) => score(b[1]) > score(a[1]) ? b : a)[0];
   }
 
   // --- the picture that will be saved ---
@@ -81,12 +93,12 @@ export class Exporter {
     const choice = (id, list, v, f) => el('select', { id, onchange: e => { f(e.target.value); } }, ...list.map(([k, l]) => el('option', { value: k, selected: k === v }, l))), number = (id, v, f, label) => el('input', { id, type: 'number', min: LEAST, max: 8192, value: v, ariaLabel: label, onchange: e => { f(size(e.target.value)); } }), check = (id, v, f) => el('input', { id, type: 'checkbox', checked: v, onchange: e => again(() => f(e.target.checked)) }), line = (t, f, id) => el('button.line', { id, onclick: f }, t);
     const range = (id, label, min, max, step, value, f, show) => { const out = el('output', {}, show(value)), s = slider({ id, min, max, step, value, ariaLabel: label, oninput: () => { f(+s.value); out.textContent = show(+s.value); this.draw(); } }); return el('div.field', {}, el('label', { htmlFor: id }, label), s, out); };
     this.board = el('canvas', { id: 'ex-board', tabIndex: 0 }); this.board.setAttribute('aria-label', 'The whole picture with the frame. Arrow keys move the frame, plus and minus resize it.'); this.wire(this.board);
-    const wh = (i, v) => { const n = [o.w, o.h]; n[i] = v; o.kind = 'own'; [o.w, o.h] = n; this.f = { ...reshape(this.f, o.w / o.h) }; this.build(); };
+    const wh = (i, v) => { const n = [o.w, o.h]; n[i] = v; o.kind = 'own'; this.chose = true; [o.w, o.h] = n; this.f = { ...reshape(this.f, o.w / o.h) }; this.build(); };
     const canSee = o.type !== 'jpeg', d = $('#export'); this.dlg = d;
     d.replaceChildren(el('div.exhead', {}, el('h2', {}, 'Size and export'), el('button.icon', { title: 'Close', ariaLabel: 'Close', onclick: () => d.close() }, icon(I.close))), el('div.exgrid', {},
-      el('div', {}, this.board, el('p', { id: 'ex-info' }), el('div.row', {}, line('Fill', () => { this.f = frameIn(g.canvas, this.f.w / this.f.h); this.build(); }, 'ex-fill'), line('Show all', () => { this.f = frameIn({ x: 0, y: 0, w: g.w, h: g.h }, this.f.w / this.f.h, 'fit'); this.build(); }, 'ex-fit'), line('Turn it on its side', () => { if (o.kind === 'free') this.f = { ...this.f, w: this.f.h, h: this.f.w }; else { [o.w, o.h] = [o.h, o.w]; o.kind = 'own'; this.f = { ...frameIn(g.canvas, o.w / o.h), rot: this.f.rot }; } this.build(); }, 'ex-side'))),
+      el('div', {}, this.board, el('p', { id: 'ex-info' }), el('div.row', {}, line('Fill', () => { this.f = frameIn(g.canvas, this.f.w / this.f.h); this.build(); }, 'ex-fill'), line('Show all', () => { this.f = frameIn({ x: 0, y: 0, w: g.w, h: g.h }, this.f.w / this.f.h, 'fit'); this.build(); }, 'ex-fit'), line('Turn it on its side', () => { this.chose = true; if (o.kind === 'free') this.f = { ...this.f, w: this.f.h, h: this.f.w }; else { [o.w, o.h] = [o.h, o.w]; o.kind = 'own'; this.f = { ...frameIn(g.canvas, o.w / o.h), rot: this.f.rot }; } this.build(); }, 'ex-side'))),
       el('div', {},
-        field('Size', choice('ex-size', Object.entries(SIZES).map(([k, [l, w, h]]) => [k, w ? `${l}, ${w} × ${h}` : l]), o.kind, k => this.pick(k)), '.choice'),
+        field('Size', choice('ex-size', Object.entries(SIZES).map(([k, [l, w, h]]) => [k, w ? `${l}, ${w} × ${h}` : l]), o.kind, k => { this.chose = true; this.pick(k); }), '.choice'),
         o.kind === 'free' ? range('ex-times', 'Enlarge', .5, 6, .5, o.times, v => o.times = v, v => v + '×') : el('div.field.wh', {}, el('span', {}, 'Pixels'), el('div.row', {}, number('ex-w', o.w, v => wh(0, v), 'Width in pixels'), '×', number('ex-h', o.h, v => wh(1, v), 'Height in pixels'))),
         range('ex-turn', 'Straighten', -45, 45, .5, this.f.rot * 180 / Math.PI, v => { this.f = { ...this.f, rot: v * Math.PI / 180 }; }, v => (+v).toFixed(1) + '°'),
         field('Look', choice('ex-look', Object.entries(FINISHES).map(([k, [l]]) => [k, l]), o.look, k => { this.setLook(k); this.build(); }), '.choice'),

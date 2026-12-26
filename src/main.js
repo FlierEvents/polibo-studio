@@ -19,7 +19,7 @@ const canvas = $('#view'), calm = matchMedia('(prefers-reduced-motion: reduce)')
 const area = () => $('#stage').getBoundingClientRect();
 // The part you start on: the shape of the free space, with about PAGE_PIXELS pixels in it.
 function inView() {
-  const r = area(), a = Math.min(2.6, Math.max(.45, r.width / Math.max(1, r.height))), most = matchMedia('(pointer: coarse)').matches ? PAGE_PIXELS : PAGE_PIXELS_SHARP, d = devicePixelRatio || 1, W = Math.floor(r.width * d), H = Math.floor(r.height * d);
+  const r = area(), a = Math.min(2.6, Math.max(.45, r.width / Math.max(1, r.height))), most = PAGE_PIXELS_SHARP, d = devicePixelRatio || 1, W = Math.floor(r.width * d), H = Math.floor(r.height * d);
   // Best of all is one paint pixel for each screen pixel: dither dots then stay perfectly
   // even. Take that whenever the space is neither tiny nor too big to paint on quickly.
   if (W * H >= 420_000 && W * H <= most && W / H > .45 && W / H < 2.6) return { w: W, h: H };
@@ -93,11 +93,17 @@ const app = {
     if (kind === 'project') { blob = new Blob([toJson(pack(g))], { type: 'application/json' }); name = `picture.polibo.json`; } else { blob = await canvasBlob(toCanvas(app.finished(false)), 'image/' + kind); name = 'picture.' + (kind === 'jpeg' ? 'jpg' : 'png'); }
     try { await saveFile(name, blob); } catch { ui.note('The file was not saved.'); }
   },
+  // HOW BIG A MOVIE COMES OUT. It is filmed from the screen, not from the stored page: the
+  // canvas at the size it is shown, in whole screen pixels. So it has nothing to do with how
+  // many pixels the picture holds, and comes out smaller on a phone but larger on a sharp
+  // screen with room to spare. Filming zooms back out first, so measure from the fitted scale
+  // and not from whatever the lens is on now. The recorder wants an even width and height.
+  movieSize() { const v = g.canvas, k = view.base.k, d = view.renderer.getPixelRatio(); return [v.w * k * d & ~1, v.h * k * d & ~1]; },
   // Film the page while it plays: copy each finished frame onto a canvas and
   // hand that canvas to the browser's recorder.
   async movie() {
     if (!globalThis.MediaRecorder || !canvas.captureStream) return ui.note('This browser cannot record movies.'); this.unzoom();
-    const { k } = view.at, v = g.canvas, [X, Y] = view.toScreen(v.x, v.y), d = view.renderer.getPixelRatio(), c = el('canvas', { width: v.w * k * d & ~1, height: v.h * k * d & ~1 }), x = c.getContext('2d'), s = c.captureStream(30); if (sound.tap && g.pageSound) s.addTrack(sound.tap.stream.getAudioTracks()[0]);
+    const [W, H] = this.movieSize(), v = g.canvas, [X, Y] = view.toScreen(v.x, v.y), d = view.renderer.getPixelRatio(), c = el('canvas', { width: W, height: H }), x = c.getContext('2d'), s = c.captureStream(30); if (sound.tap && g.pageSound) s.addTrack(sound.tap.stream.getAudioTracks()[0]);
     const type = ['video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(s, { mimeType: type, videoBitsPerSecond: 6e6 }), parts = [];
     r.ondataavailable = e => parts.push(e.data); r.onstop = async () => { this.film = null; g.stop(); try { await saveFile('picture.' + (type.includes('mp4') ? 'mp4' : 'webm'), new Blob(parts, { type: type.split(';')[0] })); } catch { ui.note('The movie was not saved.'); } };
     this.film = () => x.drawImage(canvas, Math.round(X * d), Math.round(Y * d), c.width, c.height, 0, 0, c.width, c.height);       // pixel for pixel, so the dots stay sharp
