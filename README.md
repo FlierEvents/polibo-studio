@@ -37,14 +37,13 @@ account and domain details filled in. The short version:
 
 ### Your own address: polibostudio.com
 
-The domain, the records it needs and the order to do them in are in
-[NEXT-STEPS.md](NEXT-STEPS.md). Verify the domain with GitHub **before** pointing it at
-GitHub: until you do, someone else could publish a site on it.
+The site has its own address. How it is put together, and what not to touch, is in
+[DOMAIN.md](DOMAIN.md); what is still left to do is in [NEXT-STEPS.md](NEXT-STEPS.md).
 
-Once both the apex and `www` are set up, `www.polibostudio.com` leads to
-`polibostudio.com` by itself. If you own another name too, use your registrar's
-*forwarding* to send it there. Tick **Enforce HTTPS** when GitHub offers it: installing
-the site as an app, working offline and the microphone all need it.
+`www.polibostudio.com` leads to `polibostudio.com` by itself, and one certificate covers
+both. If you own another name too, use your registrar's *forwarding* to send it there. Tick
+**Enforce HTTPS** when GitHub offers it: installing the site as an app, working offline and
+the microphone all need it.
 
 GitHub Pages is free from a public repository, where anyone can read the code. A private one needs a paid GitHub plan. GitHub does not allow Pages for sites that are mainly there to sell things; this site gives the web version away, but move to another host before selling on it. Any host for static files works: it only needs the `dist` folder.
 
@@ -52,7 +51,8 @@ GitHub Pages is free from a public repository, where anyone can read the code. A
 
 The site can be installed on a phone or computer, and it opens without a network after the first visit. In the app, **Save > Install** shows how. `public/app.webmanifest` holds its name and icons, `src/offline.js` the installing, and `scripts/sw.js` the offline copy, with notes on how a new version still gets through. `npm run check:web` plays all of it.
 
-`public/privacy.html` stays offline until the gaps in it are filled in.
+`public/privacy.html` is filled in and published. If its `[GAPS]` ever come back, the
+build leaves the file out rather than publish a page with holes in it.
 
 ## The phone and tablet app
 

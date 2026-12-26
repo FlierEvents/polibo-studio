@@ -114,11 +114,13 @@ com.polibostudio.app.unlimited
 
 It needs neither the company nor the stores, so it can go online first. The phone app links to its privacy page, so it must be online before you send the app in.
 
-- [ ] Put the project on GitHub and turn on Pages (NEXT-STEPS.md, steps 1 and 2).
-- [ ] Verify polibostudio.com, point its DNS at GitHub and turn on HTTPS (DOMAIN.md).
+- [x] Put the project on GitHub and turn on Pages (NEXT-STEPS.md, steps 1 and 2).
+- [x] Verify polibostudio.com and point its DNS at GitHub (DOMAIN.md).
+- [x] Set the custom domain under Settings > Pages and turn on Enforce HTTPS (DOMAIN.md).
 - [ ] Open it on a phone, paint, install it, then open it in airplane mode.
 - [ ] Send yourself the link in a message and look at the preview picture.
-- [ ] Fill in the privacy page, push, and open polibostudio.com/privacy.html.
+- [x] Fill in the privacy page and push it.
+- [x] Open polibostudio.com/privacy.html.
 - [ ] Turn on automatic renewal for the domain.
 
 ## 6. Test on real devices
