@@ -143,17 +143,26 @@ function layout() { view.resize(innerWidth, innerHeight);
 new ResizeObserver(layout).observe($('#stage')); addEventListener('resize', layout);
 // Leaving the window stops the clock. If something was moving, wait for a yes
 // before going on; otherwise coming back is enough.
-addEventListener('blur', () => { if (app.demo || app.film) return; if (g.busy || g.playing) app.pause(true); else { g.up(); g.paused = true; } });
+addEventListener('blur', () => { if (app.demo || app.film) return; rest(); if (g.busy || g.playing) app.pause(true); else g.paused = true; });
 addEventListener('focus', () => { if (!$('#paused').open) g.paused = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !app.demo && (g.busy || g.playing)) app.pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !app.demo) { rest(); if (g.busy || g.playing) app.pause(true); } });
 
 // --- pointer (mouse, pen and touch are the same event) ---
-let active = null; const cursor = { cursor: false, picking: false };
+let active = null, pen = false; const cursor = { cursor: false, picking: false };
 const keysOf = e => ({ shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }), fingers = new Map(); let sliding = null, pinch = null, tapped = null;
 addEventListener('keydown', e => g.keys = keysOf(e), true); addEventListener('keyup', e => g.keys = keysOf(e), true);
 const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+// BACK TO REST. A touch the system swallows (the Dock, the app switcher, a swipe from the
+// edge) may never report that it ended, and one finger left behind makes the next single
+// touch look like the second of two: the page is then pushed about instead of painted on,
+// whatever tool is in hand, and no tool change gets out of it. So forget every finger when
+// the window goes away, and again when a first finger lands, which the browser reports only
+// while no other finger is held down. A palm beside a working pen is no first finger: skip it.
+const rest = () => { if (g.stroke) g.up(); fingers.clear(); pinch = null; sliding = null; active = null; view.lens.held = false; };
 canvas.addEventListener('contextmenu', e => e.preventDefault());      // Ctrl and click is ours
 canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && pen && active !== null) return;
+  if (e.isPrimary && !app.demo) rest();
   if (e.pointerType === 'touch' && !app.demo) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     // TWO FINGERS zoom and push the page, whatever tool is in hand. The first finger has
@@ -162,7 +171,7 @@ canvas.addEventListener('pointerdown', e => {
     if (fingers.size > 2 || pinch) return;
   }
   if (active !== null || e.button && e.button !== 1) return; e.preventDefault(); canvas.focus({ preventScroll: true }); sound.wake(); if (app.demo) return; if (g.paused && !$('#paused').open) g.paused = false;
-  const p = view.toPage(e.clientX, e.clientY); active = e.pointerId; canvas.setPointerCapture(active); cursor.cursor = true; g.keys = keysOf(e);
+  const p = view.toPage(e.clientX, e.clientY); active = e.pointerId; pen = e.pointerType === 'pen'; canvas.setPointerCapture(active); cursor.cursor = true; g.keys = keysOf(e);
   if (e.button === 1 || !ui.picking && !g.blast && g.pans(...p)) { sliding = [e.clientX, e.clientY]; if (e.button !== 1) { g.selected = null; g.also = []; g.emit('change'); } return; }
   // A tap on the desk beside a cropped canvas would land on paint nobody can see.
   if (g.win && !g.blast && (p[0] < g.win.x || p[1] < g.win.y || p[0] > g.win.x + g.win.w || p[1] > g.win.y + g.win.h) && ['fill', 'stamp', 'blast', 'text', 'mix'].includes(g.tool)) { active = null; return; }

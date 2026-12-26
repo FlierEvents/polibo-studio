@@ -82,6 +82,36 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
   // Double-click picks a patch by color.
   await page.click('#t-select'); await page.click('#options >> text=Box'); await page.evaluate(() => paintbox.g.unpick()); await page.mouse.dblclick(...at(.1, .1)); ok(await page.evaluate(() => !!paintbox.g.picked), 'double-click selected nothing');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+  // TOUCH THAT GETS AWAY. The system may swallow a finger's lift: the Dock, the app switcher,
+  // a swipe from the edge, or a gesture it takes over halfway. A finger left behind used to
+  // make the next single touch look like the second of two, so the page was pushed about
+  // instead of painted on and no tool change got out of it. Withhold a lift and check the
+  // paint box comes back to rest. Synthetic events, because a swallowed touch has no gesture.
+  if (options.hasTouch) {
+    await page.evaluate(() => { paintbox.app.newPicture(); paintbox.g.setTool('draw'); });
+    const touch = await page.evaluate(() => {
+      const { g, app } = paintbox, c = document.querySelector('#view'), r = c.getBoundingClientRect();
+      c.setPointerCapture = () => {}; c.releasePointerCapture = () => {};      // no real gesture to capture
+      const ev = (t, id, fx, fy, primary = false) => c.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1 }));
+      const ink = () => g.page.data.reduce((n, v, i) => i % 4 === 0 && v < 200 ? n + 1 : n, 0);
+      const draws = (id, primary) => { const was = g.strokes, z = g.zoom; ev('pointerdown', id, .3, .3, primary); for (let i = 1; i <= 8; i++) ev('pointermove', id, .3 + .04 * i, .3 + .03 * i); ev('pointerup', id, .62, .54); return g.strokes > was && g.zoom === z; };
+      const pinch = (a, b) => { const z = g.zoom; ev('pointerdown', a, .35, .4, true); ev('pointerdown', b, .65, .6); for (let i = 1; i <= 6; i++) { ev('pointermove', a, .35 - .02 * i, .4 - .02 * i); ev('pointermove', b, .65 + .02 * i, .6 + .02 * i); } return g.zoom !== z; };
+      const o = {};
+      o.draws = draws(1, true); o.pinches = pinch(2, 3); ev('pointerup', 2, .2, .3); ev('pointerup', 3, .8, .7); app.unzoom();
+      // One finger lifts and the other's lift never comes. The next touch is a first finger again.
+      pinch(10, 11); ev('pointerup', 11, .8, .7); app.unzoom(); o.afterLostLift = draws(12, true);
+      // One finger lifts and comes back while the other stays: still zooming, no stray paint.
+      pinch(40, 41); ev('pointerup', 41, .8, .7); const wet = ink(); ev('pointerdown', 42, .6, .6); ev('pointermove', 42, .7, .75); o.regrips = ink() === wet; ev('pointerup', 40, .2, .3); ev('pointerup', 42, .7, .75); app.unzoom();
+      // A palm lands while the pen is drawing: the stroke goes on.
+      const nib = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { pointerId: 50, pointerType: 'pen', isPrimary: true, clientX: r.left + r.width * x, clientY: r.top + r.height * y, bubbles: true, cancelable: true }));
+      nib('pointerdown', .3, .7); nib('pointermove', .4, .7); ev('pointerdown', 51, .8, .8, true); o.palm = !!g.stroke; const half = ink(); nib('pointermove', .6, .7); nib('pointerup', .6, .7); o.palm &&= ink() > half; ev('pointerup', 51, .8, .8);
+      // Both still down when the app goes to the background.
+      pinch(20, 21); dispatchEvent(new Event('blur')); app.unzoom(); o.afterBackground = draws(22, true);
+      app.unzoom(); o.pinchesStill = pinch(30, 31); ev('pointerup', 30, .2, .3); ev('pointerup', 31, .8, .7); app.unzoom();
+      return o;
+    });
+    for (const [k, why] of [['draws', 'a touch did not paint'], ['pinches', 'two fingers did not zoom'], ['afterLostLift', 'a swallowed lift left it pushing the page instead of painting'], ['afterBackground', 'going to the background left it pushing the page instead of painting'], ['regrips', 'putting a finger back during a zoom painted'], ['palm', 'a palm cut off the pen'], ['pinchesStill', 'two fingers stopped zooming']]) ok(touch[k], why);
+  }
 }
 await browser.close(); await server.close();
 if (problems.length) { console.error('Problems:\n' + problems.join('\n')); process.exit(1); }
