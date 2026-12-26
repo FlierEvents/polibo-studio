@@ -90,6 +90,14 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
   // Double-click picks a patch by color.
   await page.click('#t-select'); await page.click('#options >> text=Box'); await page.evaluate(() => paintbox.g.unpick()); await page.mouse.dblclick(...at(.1, .1)); ok(await page.evaluate(() => !!paintbox.g.picked), 'double-click selected nothing');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+  // Choosing a color is what the tool paints with next, whatever was set before.
+  {
+    const swatch = i => page.locator('#colors > .swatches').first().locator('button').nth(i), state = () => page.evaluate(() => { const g = paintbox.g; return { c: g.color.join(), mode: g.colorMode, ink: g.ink }; }), tone = i => swatch(i).evaluate(e => getComputedStyle(e).backgroundColor.match(/\d+/g).join()), calm = () => page.waitForTimeout(500);
+    await page.evaluate(() => { const g = paintbox.g; paintbox.ui.openSide(null); g.setTool('brush'); g.addLayer(); g.colorMode = 'rainbow'; g.paintWith(1); }); await calm();
+    const want = await tone(3); await swatch(3).click(); const now = await state(); ok(now.c === want && now.mode === 'mine' && !now.ink, 'a chosen color was not what the tool paints with'); await calm();
+    await swatch(8).scrollIntoViewIfNeeded(); const next = await tone(8), at = await swatch(8).boundingBox(); await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.evaluate(() => paintbox.g.emit('change')); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(80); ok((await state()).c === next, 'a redraw under the finger lost the tap'); await calm();
+    await page.evaluate(() => { paintbox.g.color2 = [40, 40, 40]; paintbox.g.emit('change'); }); await page.click('#pair'); await page.click('#pc-2'); await page.waitForTimeout(80); ok(await page.locator('#pc-2').getAttribute('aria-pressed') === 'true', 'a gray second color stopped the panel'); await page.evaluate(() => { paintbox.g.color = [40, 40, 40]; paintbox.ui.openSide(null); });
+  }
   // A new picture takes the shape chosen for it, all of it in view, and a window that changes leaves it alone.
   await page.evaluate(() => paintbox.ui.files()); await page.selectOption('#files [aria-label="Shape of a new picture"]', 'wide'); await page.click('#files >> text=New picture'); await page.setViewportSize({ width: options.viewport.width, height: options.viewport.height - 60 }); await page.waitForTimeout(200);
   ok(await page.evaluate(() => paintbox.g.w === 1920 && paintbox.g.h === 1080 && paintbox.view.lens.z === 1), 'a new picture did not take the chosen shape'); await page.screenshot({ path: `.check/${name}-wide.png` }); await page.setViewportSize(options.viewport); await page.evaluate(() => paintbox.app.set('pageShape', 'fit'));

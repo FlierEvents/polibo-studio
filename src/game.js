@@ -5,7 +5,7 @@
 // Positions are in page pixels. That split is why the tests can paint in Node.
 import { advDefaults, BLAST, DEFAULTS, MAX_FRAME, SIZES, sizeOf, SLOW_GAP, STAMP_SIZES, STEP, UNDO_BYTES, UNDO_STEPS, UNIT_H } from './config.js';
 import { bendThrough, bezier, clamp, inPoly, mod, noise2, rng, rotate, smooth, TAU } from './math.js';
-import { modeLoop, PALETTE, pick, ramp } from './colors.js';
+import { modeLoop, OWN_COLORS, PALETTE, pick, ramp } from './colors.js';
 import { MONO, MULTI } from './patterns.js';
 import { fewer, nudge, seedOf } from './crude.js';
 import { fuse } from './blend.js';
@@ -461,7 +461,10 @@ export class Studio {
     if (own && adv.opacity < 1) for (let py = box.y0; py <= box.y1; py++) for (let px = box.x0; px <= box.x1; px++) { const j = (py * w + px) * 4; if (mask[j >> 2]) for (let k = 0; k < 3; k++) d[j + k] = b[j + k] + (d[j + k] - b[j + k]) * adv.opacity; }
     this.page.mark(box.x0, box.y0, box.x1, box.y1);
   }
-  dropper(x, y, slot = 1) { const i = (clamp(y | 0, 0, this.h - 1) * this.w + clamp(x | 0, 0, this.w - 1)) * 4, c = this.composite(), got = [c.data[i], c.data[i + 1], c.data[i + 2]]; if (slot === 2) this.color2 = got; else this.color = got; this.report('color', { color: got }); this.emit('change'); }
+  // YOU CHOSE A COLOR, so that is what comes out of the tool next: no more rainbow, and no
+  // more paint taken from another layer.
+  ownColor() { if (OWN_COLORS.includes(this.colorMode)) this.colorMode = 'mine'; this.ink = null; }
+  dropper(x, y, slot = 1) { const i = (clamp(y | 0, 0, this.h - 1) * this.w + clamp(x | 0, 0, this.w - 1)) * 4, c = this.composite(), got = [c.data[i], c.data[i + 1], c.data[i + 2]]; if (slot === 2) this.color2 = got; else { this.color = got; this.ownColor(); } this.report('color', { color: got }); this.emit('change'); }
 
   // --- stamps, sprites and workers ---
   stampBmp(bmp, x, y, w, h, rot = 0, flip = false, alpha = 1) {

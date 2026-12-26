@@ -89,7 +89,7 @@ export class UI {
     // Watched on the window: the row may be redrawn under a finger that is holding a swatch.
     // A timer notices the hold, but on a busy phone it can run late, after the finger is up
     // again. So the lift is judged too, by the times of the two touches themselves.
-    const drop = () => { clearTimeout(this.holding); this.holdNow = null; };
+    const drop = () => { clearTimeout(this.holding); if (this.holdNow) this.queue(); this.holdNow = null; };
     addEventListener('pointerup', e => { if (this.holdNow && e.timeStamp - this.heldFrom >= 480) this.holdNow(); drop(); }, true); addEventListener('pointercancel', drop, true); addEventListener('pointermove', e => { if (this.holdNow && Math.hypot(e.clientX - this.holdAt[0], e.clientY - this.holdAt[1]) > 8) drop(); }, true);
     for (const d of document.querySelectorAll('dialog')) if (d.id !== 'title') d.addEventListener('click', e => { if (e.target === d) d.close(); });
     $('#title').addEventListener('cancel', e => { e.preventDefault(); app.start(); });
@@ -433,7 +433,7 @@ export class UI {
     this.picking = false; g.report('color', { color: c, x: .5 }); if (slot === 1) this.wearIt(); else if (g.tool === 'text' && g.words) g.setWords({ c2: g.color2 }); this.used(c); g.emit('change');
   }
   // Selected words and stickers put on the new color.
-  wearIt() { const g = this.g; if (g.tool === 'text' && g.words) g.setWords({ c1: g.color, c2: g.color2 }); if (g.sel?.type === 'text') g.edit(i => { i.color = g.color; g.layoutText(i); }); g.relook(); }
+  wearIt() { const g = this.g; g.ownColor(); this.app.keepControls(); if (g.tool === 'text' && g.words) g.setWords({ c1: g.color, c2: g.color2 }); if (g.sel?.type === 'text') g.edit(i => { i.color = g.color; g.layoutText(i); }); g.relook(); }
   used(c) {
     if (![...PALETTE.colors, ...PALETTE.grays, ...PALETTE.skin].some(q => hex(q) === hex(c))) this.recent = [c, ...this.recent.filter(q => hex(q) !== hex(c))].slice(0, 9);
   }
@@ -476,7 +476,10 @@ export class UI {
   swapColors() { const g = this.g; this.remember(); this.pick = null; [g.color, g.color2] = [g.color2, g.color]; g.relook(); g.emit('change'); }
   setName(k) { return k.startsWith('mix-') ? 'Dice mix' : k.startsWith('from-') ? MATCHES[k.split('-')[1]]?.[0] || 'My own' : cap(k); }
   strip(list) { return el('span.strip', {}, ...list.map(c => el('i', { style: 'background-color:' + hex(c) }))); }
+  // While a finger is on a swatch its row stays as it is: a tap is lost if its button is
+  // replaced before the finger lifts. The lift asks for a redraw.
   colors() {
+    if (this.holdNow) return;
     const g = this.g, named = (label, e) => el('label.named', {}, label, e), box = $('#colors'), x = box.scrollLeft, open = this.side === 'paints', set = g.settings.colorSet;
     const small = (pic, label, f, on) => el('button.mini.line' + (on ? '.on' : ''), { title: label, ariaLabel: label, ariaPressed: !!on, onclick: f }, icon(I[pic]));
     box.replaceChildren(el('button.pair' + (open ? '.open' : ''), { id: 'pair', title: 'Colors and palettes (Q)', ariaLabel: 'Colors and palettes', ariaExpanded: open, onclick: () => this.togglePaints() }, el('i', { style: 'background-color:' + hex(g.color2) }), el('i', { style: 'background-color:' + hex(g.color) })),
@@ -492,6 +495,7 @@ export class UI {
   }
   // The Colors panel. Rebuilt when a choice is made, and only nudged while you slide.
   paints() {
+    if (this.holdNow) return;
     const g = this.g, box = $('#paints'), s = g.settings; box.hidden = this.side !== 'paints' || !!this.app.demo; if (box.hidden) { this.paintsKey = null; return; }
     if (!this.pick || hex(fromPick(this.pick)) !== hex(this.now)) this.pick = toPick(this.now, this.pick);
     const key = [hex(g.color), hex(g.color2), this.slot, s.colorSet, s.chroma, s.light, this.kept.map(hex), this.recent.map(hex), this.removing, this.picking, g.match, g.mood, this.held[1], this.held[2], this.sets.length, this.pairs.length].join(); if (key === this.paintsKey) return this.paintsLive(); this.paintsKey = key;

@@ -4,6 +4,7 @@ import { rng } from '../src/math.js';
 const far = (a, b) => { const p = toOklab(a), q = toOklab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 describe('the color picker', () => {
   it('gives back the color it was given', () => { const r = rng(8); for (let i = 0; i < 400; i++) { const c = [0, 0, 0].map(() => r() * 256 | 0), d = fromPick(toPick(c)); c.forEach((v, k) => expect(Math.abs(v - d[k]), c + ' ' + d).toBeLessThanOrEqual(3)); } });
+  it('a gray without an old hue is still a gray', () => expect(toPick([40, 40, 40], null).s).toBe(0));
   it('grays keep the old hue and stay gray', () => { const p = toPick([128, 128, 128], { h: 210 }); expect(p.h).toBe(210); expect(p.s).toBe(0); expect(new Set(fromPick(p)).size).toBe(1); expect(fromPick({ h: 99, s: 1, l: 0 })).toEqual([0, 0, 0]); expect(Math.min(...fromPick({ h: 99, s: 1, l: 1 }))).toBeGreaterThan(250); });
   it('the strongest color is on the rim of what a screen shows', () => { for (let h = 0; h < 360; h += 20) for (const l of [.3, .5, .7, .9]) { const c = fromPick({ h, s: 1, l }); expect(Math.min(...c) < 8 || Math.max(...c) > 247, h + ' ' + l + ' ' + c).toBe(true); expect(strongest(l, h)).toBeGreaterThan(.02); } });
 });

@@ -123,6 +123,8 @@ export const HEAT = ramps([[255, 250, 225], [250, 205, 90], [232, 128, 52], [176
 
 // COLOR MODES for painting: a loop of 256 colors to walk round as the brush
 // moves. Two-ended ramps go there and back (a, b, a), so the loop has no jump.
+// These bring colors of their own and never look at yours, so choosing a color ends them.
+export const OWN_COLORS = ['rainbow', 'set', 'surprise', 'place'];
 export const COLOR_MODES = { mine: 'My color', rainbow: 'Rainbow', blend: 'My two colors', shades: 'Light and dark', set: 'Through the color set', surprise: 'Surprise stripes', place: 'Rainbow by place' };
 export function modeLoop(mode, c1, c2) {
   if (mode === 'blend') return ramps([c1, c2, c1]);
@@ -145,7 +147,7 @@ function raw(L, C, H) {
 export function strongest(L, H) { let lo = 0, hi = .4; for (let i = 0; i < 12; i++) { const c = (lo + hi) / 2; if (raw(L, c, H).every(v => v >= -1e-4 && v <= 1.0001)) lo = c; else hi = c; } return lo; }
 export const fromPick = ({ h, s, l }) => oklch(l, s * strongest(l, h), h);
 // `old` lends its hue to grays, which have none of their own.
-export function toPick(c, old = { h: 20 }) { const [L, a, b] = toOklab(c), C = Math.hypot(a, b), h = C < .006 ? old.h : mod(Math.atan2(b, a) * 360 / TAU, 360), top = strongest(L, h); return { h, l: clamp(L), s: C < .006 || top < 1e-3 ? 0 : clamp(C / top) }; }
+export function toPick(c, old) { old ||= { h: 20 }; const [L, a, b] = toOklab(c), C = Math.hypot(a, b), h = C < .006 ? old.h : mod(Math.atan2(b, a) * 360 / TAU, 360), top = strongest(L, h); return { h, l: clamp(L), s: C < .006 || top < 1e-3 ? 0 : clamp(C / top) }; }
 
 // COLORS THAT GO TOGETHER. Hue is an angle, so harmony is geometry. Turning the hue
 // while lightness and strength stay the same gives a color of the same family:
