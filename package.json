@@ -13,7 +13,8 @@
     "check:tools": "node scripts/check-tools.mjs",
     "check:web": "node scripts/check-web.mjs",
     "check:app": "node scripts/check-app.mjs",
-    "licenses": "node scripts/licenses.mjs"
+    "licenses": "node scripts/licenses.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "license": "ISC",
   "dependencies": {
