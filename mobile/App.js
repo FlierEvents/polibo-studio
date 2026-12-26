@@ -23,11 +23,12 @@ import { INK } from './src/look';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const store = library({ Directory, File, Paths });
 // Pretending is for development builds only. It also lowers the limit to 3, because nobody
-// wants to paint 30 pictures to see the offer.
-const pretend = __DEV__ && process.env.EXPO_PUBLIC_PRETEND_STORE === '1';
-const allowed = allowance({ ...store.notes, ...pretend && { free: 3 } });
+// wants to paint 30 pictures to see the offer. With a price it looks just like the real one,
+// real limit too, for the picture of the offer that Apple asks for.
+const pretend = __DEV__ && process.env.EXPO_PUBLIC_PRETEND_STORE === '1', price = process.env.EXPO_PUBLIC_PRETEND_PRICE;
+const allowed = allowance({ ...store.notes, ...pretend && !price && { free: 3 } });
 // Expo Go has no store in it. The app still has to open there, so a missing one is allowed.
-const findStore = () => { if (pretend) return pretendStore(); try { return require('expo-iap'); } catch { return null; } };
+const findStore = () => { if (pretend) return pretendStore({ price }); try { return require('expo-iap'); } catch { return null; } };
 const sorry = what => () => Alert.alert(what, 'Please try again. If your device is full, free some space first.');
 
 export default function App() {
