@@ -198,3 +198,76 @@ children's apps. If you want the Kids Category later, build the gate first. See
 Answer **Data Not Collected** for every category. This is checkable rather than a claim: the
 app has no analytics library, and a search of the source for `fetch`, `XMLHttpRequest`,
 `WebSocket` and similar finds nothing in either the painter or the phone app.
+
+## Notes for the reviewer
+
+App Store Connect calls this field **App Review Information > Notes**. Leave contact details
+out of it: the same panel has its own name, phone and email fields, and that is where Apple
+looks.
+
+The purchase paragraph is the important one. A reviewer who cannot find the thing being sold
+may reject the build, so both routes to the offer are spelled out. They are real: the
+`Unlimited` button is in `mobile/src/Home.js`, and `room()` in `mobile/App.js` opens the same
+screen when a new picture is begun with none left.
+
+```
+Polibo Studio is a paint box: sixteen drawing tools, a gallery, and
+sound that is generated rather than recorded. It works entirely
+offline and needs no account.
+
+FINDING THE IN-APP PURCHASE
+The app is free and saves 30 new pictures per calendar month. One
+non-consumable purchase, Unlimited pictures, removes that limit for
+good. It is not a subscription.
+
+Two ways to reach it:
+1. On the first screen (the gallery), tap "Unlimited" in the row
+   below the header.
+2. Or save 30 new pictures. The offer appears when you begin the
+   31st.
+
+"Restore purchase" is a button on that same screen. Every tool is
+free either way: the purchase affects only how many new pictures can
+be saved, never what the app can do.
+
+PERMISSIONS, ALL OPTIONAL
+Microphone: used only by the Sound tool, which turns the voice into
+paint. Declining it leaves the rest of the app fully working.
+Camera: used only to take a photo to paint on.
+Photos (add only): used only to save a finished picture.
+Nothing is uploaded in any case.
+
+PRIVACY
+The app makes no network calls at all. No account, no analytics, no
+advertising, no tracking. Pictures stay on the device unless the
+user shares them deliberately.
+
+WHAT IS NATIVE
+The gallery, saving and opening files, the share sheet, printing,
+haptics, the splash screen and the purchase are all native. The
+drawing surface is a canvas bundled inside the app rather than a
+website: there is no address to load and no server behind it. Please
+feel free to test the app with the device in airplane mode, where it
+is fully functional.
+
+ABOUT THE EXPLODE TOOL
+One of the sixteen tools breaks the user's own drawing into pieces
+that can then be painted with. Its pointer is a cartoon bomb and one
+of its styles is called Firecracker. It is a paint effect applied to
+the user's own picture: nothing is aimed at anyone and there are no
+characters. That is why Guns or Other Weapons is answered None.
+```
+
+Two choices in it are deliberate.
+
+**Guideline 4.2 is pre-empted by stating what is native**, rather than by arguing against
+being a website in a frame. A reviewer sees the WebView either way, and an offline test is
+the strongest answer available.
+
+**The Explode tool is volunteered** rather than left to be asked about, because the weapons
+question is answered None in an app whose pointer is a bomb. Better to say why first.
+
+Do not add anything that frames the app as being *primarily* for children. The keywords
+include `kids` and `toddler`, Small kids mode is in the description, and the rating is 4+:
+all true, but the combination can prompt a reviewer to ask why the app is not in the Kids
+Category, which would need a parental gate the code does not have. See the section above.
