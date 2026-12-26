@@ -5,8 +5,8 @@
 //                                    +--> room > reverb --+
 import { clamp, pitchOf } from './math.js';
 import { room } from './synth.js';
-import { note, scaleFor } from './tuning.js';
-import { recipe, render, TUNES, tuneBeat, VOICE } from './recipes.js';
+import { scaleFor } from './tuning.js';
+import { recipe, render, TUNES, tuneBeat } from './recipes.js';
 export { TUNES };
 
 const MOST = 32;       // sounds at once; beyond that new ones are skipped
@@ -108,11 +108,6 @@ export class Sound {
   hear() {
     if (!this.an) return null; this.an.getFloatTimeDomainData(this.wave); let s = 0; for (const v of this.wave) s += v * v;
     return { level: Math.min(1, Math.sqrt(s / this.wave.length) * 5), pitch: pitchOf(this.wave, this.ctx.sampleRate) };
-  }
-  // A made-up voice for trying Sound Art without a microphone. It sings for real.
-  pretend(t) {
-    const n = Math.floor(t * 1.6), level = Math.max(0, .35 + .3 * Math.sin(t * 5.1) + .2 * Math.sin(t * 13)) * (Math.sin(t * .8) > -.8 ? 1 : 0), hz = note(this.env.scale, VOICE[n % 8]);
-    if (n !== this.sung && level > .1) { this.sung = n; this.event({ type: 'voice', hz, level }); } return { level, pitch: hz };
   }
   async record() { if (!this.stream) await this.listen(); const r = new MediaRecorder(this.stream), parts = []; r.ondataavailable = e => parts.push(e.data); r.start(); return () => new Promise(ok => { r.onstop = async () => { this.deafen(); ok(await this.decode(await new Blob(parts).arrayBuffer())); }; r.stop(); }); }
   async decode(buf) { this.wake(); return { buffer: await this.ctx.decodeAudioData(buf) }; }

@@ -51,7 +51,7 @@ EIGHT COLOURING PAGES
 Round fish, Hill house, Moon rocket, Wide awake cat, Tall cake, Friendly robot, Up in a balloon and Butterfly. Each one has its own musical scale.
 
 ROOM TO GROW
-Layers and masks, brush shapes, selections, crops and export sizes for serious work. Small kids mode strips it back for the youngest hands.
+Layers and masks, brush shapes, selections, crops and export sizes for serious work.
 
 NOTHING LEAVES YOUR DEVICE
 No account. No advertising. No tracking. No analytics. The app makes no network calls at all. Your pictures stay on your device unless you share them yourself.
@@ -268,6 +268,6 @@ the strongest answer available.
 question is answered None in an app whose pointer is a bomb. Better to say why first.
 
 Do not add anything that frames the app as being *primarily* for children. The keywords
-include `kids` and `toddler`, Small kids mode is in the description, and the rating is 4+:
-all true, but the combination can prompt a reviewer to ask why the app is not in the Kids
+include `kids` and `toddler`, and the rating is 4+:
+both true, but the combination can prompt a reviewer to ask why the app is not in the Kids
 Category, which would need a parental gate the code does not have. See the section above.

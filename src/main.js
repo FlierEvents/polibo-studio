@@ -50,7 +50,7 @@ const app = {
   newPicture() { view.unzoom(g); g.cancel(); if (g.blast) g.freeze(); g.resize(...Object.values(shape(g.settings))); fitStart(); ui.refresh(); },
   // An empty page with exactly this many pixels, whatever the window's shape.
   newSized(w, h) { view.unzoom(g); g.cancel(); if (g.blast) g.freeze(); g.resize(w, h); g.sized = true; fit(); ui.refresh(); },
-  set(k, v) { g.settings[k] = v; if (k === 'wonk' || k === 'soft') ui.redraw(); if (k === 'chroma' || k === 'light' || k === 'colorSet') ui.recolor(); if (SOUND_KEYS.includes(k)) { sound.settings(g.settings); sound.preview(); } if (k === 'smallKids') g.emit('change'); if (k === 'solid') { ui.solidBtn(); } saveSettings(g.settings); dress(); },
+  set(k, v) { g.settings[k] = v; if (k === 'wonk' || k === 'soft') ui.redraw(); if (k === 'chroma' || k === 'light' || k === 'colorSet') ui.recolor(); if (SOUND_KEYS.includes(k)) { sound.settings(g.settings); sound.preview(); } if (k === 'solid') { ui.solidBtn(); } saveSettings(g.settings); dress(); },
   // --- the lens ---
   zoomBy(k, x, y) { const r = area(); view.lens.held = false; view.zoom(g, view.lens.z * k, x ?? r.left + r.width / 2, y ?? r.top + r.height / 2); ui.lensText(); },
   unzoom() { view.unzoom(g); ui.lensText(); },
@@ -72,10 +72,10 @@ const app = {
   togglePlay() { sound.wake(); if (g.playing) g.stop(); else g.play(); },
   async fullscreen() { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { ui.note('Full screen is not available here.'); } },
   // --- microphone ---
-  async listen(how) {
-    sound.deafen(); g.pretend = how === 'pretend'; g.listening = false; g.hear(0, 0);
-    if (how === true) try { await sound.listen(); g.listening = true; } catch { ui.note('The microphone is not available. You can try Sound Art with the pretend voice.'); }
-    if (g.pretend) g.listening = true; g.emit('change');
+  async listen(on) {
+    sound.deafen(); g.listening = false; g.hear(0, 0);
+    if (on) try { await sound.listen(); g.listening = true; } catch { ui.note('The microphone is not available.'); }
+    g.emit('change');
   },
   async recordSound(btn) {
     if (this.stopRec) { const f = this.stopRec; this.stopRec = null; try { g.pageSound = await f(); } catch { ui.note('That recording did not work.'); } ui.library('Sounds'); return; }
@@ -128,7 +128,7 @@ if (g.settings.chroma !== 1 || g.settings.light || g.settings.colorSet !== 'eart
 let saveTimer, current = null, touched = false;
 function keepPicture() { clearTimeout(saveTimer); if (!isNative) return autosave(g); if (current && touched) { touched = false; tell('picture', { id: current, json: toJson(pack(g)), thumb: thumbOf(), wide: g.canvas.w / g.canvas.h }); } }
 function thumbOf() { const c = toCanvas(app.finished()), k = 480 / Math.max(c.width, c.height), s = el('canvas', { width: Math.round(c.width * k), height: Math.round(c.height * k) }), x = s.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height); x.drawImage(c, 0, 0, s.width, s.height); const u = s.toDataURL('image/jpeg', .85); return u.slice(u.indexOf(',') + 1); }
-g.on('event', e => { if (!app.demo) { sound.event(e); buzz(e.type); } }).on('blast', () => { if (g.settings.shake && !calm) view.shake = 1; }).on('say', e => ui.say(e.text))
+g.on('event', e => { if (!app.demo) { sound.event(e); buzz(e.type); } }).on('blast', () => { if (g.settings.shake && !calm) view.shake = 1; })
   .on('play', () => { if (!app.demo) sound.startPage(g.pageSound); }).on('stop', () => sound.stopPage())
   .on('canvas', () => { view.lens = { z: 1, x: 0, y: 0 }; fit(); ui.lensText(); })
   .on('edited', () => { touched = true; clearTimeout(saveTimer); if (!app.demo) saveTimer = setTimeout(keepPicture, isNative ? 2500 : 1500); });
@@ -220,11 +220,11 @@ addEventListener('keydown', e => {
     if (k === 'a') { e.preventDefault(); g.setTool('select'); g.pickAll(); } if (k === 'i' && g.picked) { e.preventDefault(); g.pickRest(); } if (k === 'e') { e.preventDefault(); app.exporter.open(); } if (k === 's') { e.preventDefault(); app.save('png'); } return; }
   if (k.startsWith('arrow')) { e.preventDefault(); held.add(k); cursor.cursor = true; g.hover ??= g.center; return; }
   if (k === ' ') { if (e.target.closest?.('button')) return; e.preventDefault(); if (e.repeat) return; sound.wake(); if (g.blast) return g.settings.freeze && g.freeze(); if (g.playing) return g.stop(); g.hover ??= [g.w / 2, g.h / 2]; cursor.cursor = true; penDown = true; return g.down(...g.hover); }
-  if (k === 'escape') { if (g.poly || g.bend || g.stroke) g.cancel(); else if (g.picked || g.nib) g.unpick(); else app.pause(true); return; } if (k === 'p') return app.pause(true); if (k === 'y') return app.togglePlay(); if (k === 'c' && !g.settings.smallKids) return ui.toggleMore();
+  if (k === 'escape') { if (g.poly || g.bend || g.stroke) g.cancel(); else if (g.picked || g.nib) g.unpick(); else app.pause(true); return; } if (k === 'p') return app.pause(true); if (k === 'y') return app.togglePlay(); if (k === 'c') return ui.toggleMore();
   // Colors without opening anything.
   if (k === 'q') return ui.togglePaints(); if (k === 'j') return e.shiftKey ? ui.swapColors() : ui.nextPartner(); if (k === 'h') return ui.walk(e.shiftKey ? -1 : 1); if (k === 'u') return e.shiftKey ? ui.rollPalette() : ui.rollColors(); if (k === 'z') return ui.lastColors(); if (k === 'i') { ui.picking = !ui.picking; return g.emit('change'); }
   if (/^[1-6]$/.test(k)) return ui.takeMatch(+k - 1); if (k === 'o') return app.set('solid', !g.settings.solid);
-  if (!g.settings.smallKids) { if (k === 'l') return ui.toggleLayers(); if (k === ',' || k === '.') { const l = g.layers[g.layers.indexOf(g.layer) + (k === '.' ? 1 : -1)]; if (l) g.pickLayer(l.id); return; } }
+  if (k === 'l') return ui.toggleLayers(); if (k === ',' || k === '.') { const l = g.layers[g.layers.indexOf(g.layer) + (k === '.' ? 1 : -1)]; if (l) g.pickLayer(l.id); return; }
   if (k === 'enter' && g.poly) return g.closePoly(); if (k === 'enter' && g.nib?.nodes.length > 2 && !g.nib.closed) { g.nib.closed = true; return g.penRedo(); } if ((k === 'delete' || k === 'backspace') && g.picked && !g.sel) return g.usePicked('erase'); if ((k === 'delete' || k === 'backspace') && g.sel) return g.deleteItem();
   if (k === '[' || k === ']') return app.step(k === ']' ? 1 : -1);
   if (k === '+' || k === '=') return app.zoomBy(1.25); if (k === '-') return app.zoomBy(.8); if (k === '0') return app.unzoom();
@@ -248,7 +248,7 @@ let before = 0;
 const frame = now => {
   const dt = Math.min(.1, (now - before) / 1000 || 0); before = now;
   if (!g.paused) keyMove(dt);
-  if (g.listening && !app.demo) { const h = g.pretend ? sound.pretend(now / 1000) : sound.hear(); if (h) g.hear(h.level, h.pitch); }
+  if (g.listening && !app.demo) { const h = sound.hear(); if (h) g.hear(h.level, h.pitch); }
   if (app.demo) app.demo.tick(dt); g.tick(dt); cursor.picking = ui.picking; cursor.hide = !!app.demo; if (app.peekEnd && now && Date.now() > app.peekEnd) { app.peekEnd = 0; if (!penDown && active === null) cursor.cursor = false; } canvas.className = g.blast ? 'busy' : g.tool === 'grab' ? 'grab' : '';
   view.draw(g, dt, cursor); app.film?.(); if (g.blast) ui.meter();
 };

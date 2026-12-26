@@ -146,8 +146,7 @@ export const SETTINGS = [
   ['shake', 'Page shakes in an explosion', 'switch', true],
   ['settle', 'Wacky paint moves before it dries', 'switch', true],
   ['grain', 'Paper texture shows through', 'switch', true],
-  ['undoGuy', 'Undo Guy: second tap redoes', 'switch', false],
-  ['smallKids', 'Small kids mode', 'switch', false]
+  ['undoGuy', 'Undo Guy: second tap redoes', 'switch', false]
 ];
 export const DEFAULTS = Object.fromEntries(
   [['pageShape', , , 'fit'], ...SETTINGS.filter(s => s.length > 1)].map(([k, , , d]) => [k, d]));     // pageShape is asked where a picture starts, not in the panel

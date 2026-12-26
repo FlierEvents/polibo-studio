@@ -107,7 +107,7 @@ export class UI {
     const g = this.g;
     const picked = Object.values(PICK_TOOLS).includes(g.opts.select.how);
     for (const k in TOOL) { const b = $('#t-' + k), on = PICK_TOOLS[k] ? g.tool === 'select' && g.opts.select.how === PICK_TOOLS[k] : k === 'select' ? g.tool === 'select' && !picked : g.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-    $('#m-undo').disabled = !g.undoStack.length; $('#m-redo').disabled = !g.redoStack.length; $('#m-play').replaceChildren(icon(g.playing ? I.stop : I.play)); $('#m-play').title = g.playing ? 'Stop' : 'Play the picture (Y)'; $('#m-files').hidden = $('#m-layers').hidden = g.settings.smallKids;
+    $('#m-undo').disabled = !g.undoStack.length; $('#m-redo').disabled = !g.redoStack.length; $('#m-play').replaceChildren(icon(g.playing ? I.stop : I.play)); $('#m-play').title = g.playing ? 'Stop' : 'Play the picture (Y)';
     this.knobs(); this.tray(); this.colors(); this.picks(); this.whole(); this.status(); this.floating(); this.more(); this.layers(); this.paints();
   }
   // ONLY PART OF THE LAYER? As long as something limits where paint can go, a button at the
@@ -160,7 +160,7 @@ export class UI {
     document.body.classList.toggle('tuning', !!which); this.floating(); this.moreKey = this.layersKey = this.paintsKey = null; this.more(); this.layers(); this.paints(); this.colors();
   }
   layers() {
-    const g = this.g, box = $('#layers'); box.hidden = this.side !== 'layers' || g.settings.smallKids || !!this.app.demo; if (box.hidden) { this.layersKey = null; return; }
+    const g = this.g, box = $('#layers'); box.hidden = this.side !== 'layers' || !!this.app.demo; if (box.hidden) { this.layersKey = null; return; }
     const L = g.layers, me = g.layer, i = L.indexOf(me), key = JSON.stringify([L.map(l => [l.id, l.name, l.visible, l.blend, l.mask, l.lock]), me.id, g.ink]);
     // Rebuild only when the list changed. A slider that is being dragged must live on.
     if (key !== this.layersKey) {
@@ -191,7 +191,7 @@ export class UI {
 
   // --- fine controls: one collapsed panel, filled from the ADV table for each tool ---
   more() {
-    const g = this.g, box = $('#more'), t = g.tool, kids = g.settings.smallKids; $('#moreBtn').hidden = kids; box.hidden = this.side !== 'more' || kids || !!this.app.demo; if (box.hidden) { this.moreKey = null; return; }
+    const g = this.g, box = $('#more'), t = g.tool; box.hidden = this.side !== 'more' || !!this.app.demo; if (box.hidden) { this.moreKey = null; return; }
     if (t === 'text' && g.words && !g.sel) return this.wordsPanel(box); if (this.moreKey?.startsWith('words ')) this.moreKey = null;
     // With a sticker or words selected, these two panels change that one thing.
     const it = t === 'grab' || t === 'text' && g.sel?.type === 'text' ? g.sel : null, key = t + (it?.id || '') + (t === 'blast' && g.canScrub) + (t === 'blast' ? g.opts.blast.mode : '') + (t === 'fill' ? g.opts.fill.look + JSON.stringify(g.layers.map(l => [l.id, l.name, g.fillLayer(l.id).on])) : '') + (NEEDS[t] ? Object.values(NEEDS[t]).map(f => +f(g)) : '');
@@ -293,18 +293,18 @@ export class UI {
   // second is the control you reach for most with that tool (QUICK in config.js). It is
   // the same value as in the Controls panel, so moving one moves the other.
   knobs() {
-    const g = this.g, t = g.tool, box = $('#knobs'), stamp = t === 'stamp' || t === 'text' && g.settings.smallKids, k = stamp ? 'stamp' : t, list = sizesOf(stamp ? 'stamp' : t);
-    const sized = g.size[k] !== undefined && (t !== 'text' || stamp) && !(t === 'mix' && g.opts.mix.mode === 'mega') && !(t === 'cut' && !COOKIES[g.opts.cut.shape]), find = q => !g.settings.smallKids && ADV[t]?.find(c => c[0] === q), quick = [['k-detail', find(detailOf(g))], ['k-quick', find(quickOf(g))]].filter(q => q[1]), key = [t, k, sized, ...quick.map(q => q[1][0])].join();
+    const g = this.g, t = g.tool, box = $('#knobs'), list = sizesOf(t);
+    const sized = g.size[t] !== undefined && t !== 'text' && !(t === 'mix' && g.opts.mix.mode === 'mega') && !(t === 'cut' && !COOKIES[g.opts.cut.shape]), find = q => ADV[t]?.find(c => c[0] === q), quick = [['k-detail', find(detailOf(g))], ['k-quick', find(quickOf(g))]].filter(q => q[1]), key = [t, sized, ...quick.map(q => q[1][0])].join();
     if (key !== this.knobKey) {
       this.knobKey = key; box.hidden = !sized && !quick.length; this.sizeIn = null; this.quicks = []; const row = (name, input, out) => el('label.knob', {}, el('span', {}, name), input, out);
-      box.replaceChildren(...sized ? [row('Size', this.sizeIn = slider({ id: 'k-size', min: 0, max: list.length - 1, step: .1, value: g.size[k], title: 'Size ([ and ])', oninput: () => { g.size[k] = +this.sizeIn.value; this.app.peek(); this.knobText(); this.preview(); } }), this.sizeOut = el('output', {}))] : [],
+      box.replaceChildren(...sized ? [row('Size', this.sizeIn = slider({ id: 'k-size', min: 0, max: list.length - 1, step: .1, value: g.size[t], title: 'Size ([ and ])', oninput: () => { g.size[t] = +this.sizeIn.value; this.app.peek(); this.knobText(); this.preview(); } }), this.sizeOut = el('output', {}))] : [],
         ...quick.map(([id, c]) => { const out = el('output', {}), s = slider({ id, min: c[3], max: c[4], step: c[5], value: g.adv[t][c[0]], title: c[1], oninput: () => { g.adv[t][c[0]] = +s.value; this.app.keepControls(); this.knobText(); this.follow?.(); }, onchange: () => { this.moreKey = null; this.more(); this.queue(); } }); this.quicks.push([c, s, out]); return row(c[1].length < 10 ? c[1] : 'Amount', s, out); }));
     }
     this.knobText();
   }
   knobText() {
-    const g = this.g, t = g.tool, stamp = t === 'stamp' || t === 'text', put = (i, v) => { if (i && document.activeElement !== i) i.value = v; if (i) fillRange(i); };
-    if (this.sizeIn) { const v = g.size[stamp ? 'stamp' : t]; put(this.sizeIn, v); this.sizeOut.textContent = Math.round(sizeOf(sizesOf(stamp ? 'stamp' : t), v)); }
+    const g = this.g, t = g.tool, put = (i, v) => { if (i && document.activeElement !== i) i.value = v; if (i) fillRange(i); };
+    if (this.sizeIn) { const v = g.size[t]; put(this.sizeIn, v); this.sizeOut.textContent = Math.round(sizeOf(sizesOf(t), v)); }
     for (const [c, s, out] of this.quicks) { put(s, g.adv[t][c[0]]); out.textContent = c[0] === 'area' && g.adv[t].area >= WHOLE ? 'Page' : say(g.adv[t][c[0]], c[6]); }
   }
   // A stroke with every present setting, shown on top of the Controls panel.
@@ -334,7 +334,7 @@ export class UI {
       if (c.how !== 'pen') group(plain('New', () => c.add = 'new', c.add === 'new'), plain('Add', () => c.add = 'more', c.add === 'more'), plain('Take away', () => c.add = 'less', c.add === 'less'));
       group(...g.picked ? [plain('Edit as curve', () => g.penFrom()), plain('To new layer', () => g.usePicked('layer'))] : [], plain('Select all', () => g.pickAll()), plain('Layer content', () => g.pickPaint()), plain('Invert', () => g.pickRest()), ...g.clip ? [plain('Paste', () => { g.setTool('grab'); g.paste(); })] : []);
     }
-    if (this.hasTip() && !g.settings.smallKids) group(this.tipBtn());
+    if (this.hasTip()) group(this.tipBtn());
     if (t === 'draw') {
       const d = o.draw, look = x => () => this.mini(s => { s.opts.draw = { ...d, shape: 'free', filled: false, tip: 'round', ...x }; s.size.draw = 3; this.squiggle(s); });
       group(Object.entries(MEDIA).map(([k, v]) => opt(v.label, d.medium === k, () => d.medium = k, 'm' + k + d.style + g.paper, look({ medium: k }))));
@@ -355,17 +355,15 @@ export class UI {
       group(el('div.seg', {}, plain('Mixed', () => o.spray.mix = true, o.spray.mix), plain('My color', () => o.spray.mix = false, !o.spray.mix)));
       group(from(wacky ? MOVING : SPRAY, o.spray.kind, k => o.spray.kind = k, 'p' + wacky + o.spray.mix, make)); }
     if (t === 'sound') {
-      group(plain(g.listening && !g.pretend ? 'Stop listening' : 'Use the microphone', () => this.app.listen(!g.listening || !!g.pretend), g.listening && !g.pretend), plain('Pretend voice', () => this.app.listen(g.pretend ? false : 'pretend'), g.pretend));
+      group(plain(g.listening ? 'Stop listening' : 'Use the microphone', () => this.app.listen(!g.listening), g.listening));
       group(from(SOUNDART, o.sound.kind, k => o.sound.kind = k, 'q', k => this.mini(s => { s.tool = 'sound'; s.opts.sound = { kind: k, hands: false, gain: .45 }; s.listening = true; s.down(14, 40); for (let i = 0; i < 90; i++) { s.hear(.3 + .3 * Math.sin(i / 6), 110 * 2 ** (i / 60)); s.move(14 + i * 1.1, 40 + 12 * Math.sin(i / 9)); s.tick(1 / 60); } s.up(); })));
       group(plain('Hands-free', () => o.sound.hands = true, o.sound.hands), plain('Steer it', () => o.sound.hands = false, !o.sound.hands)); group([.6, 1, 1.7].map((v, i) => plain(['Small', 'Medium', 'Large'][i], () => o.sound.gain = v, o.sound.gain === v)));
     }
     if (t === 'fill') {
-      if (!g.settings.smallKids) {
-        const f = o.fill, many = g.layers.length > 1;
-        group(named('Stops at', el('select', { id: 'fill-look', ariaLabel: 'What stops the paint', disabled: !many, title: many ? '' : 'Add a layer to choose', onchange: e => { f.look = e.target.value; g.emit('change'); } }, ...[['see', 'What you see'], ['each', 'Edges on each layer'], ['own', 'This layer only']].map(([k, l]) => el('option', { value: k, selected: k === f.look }, l)))),
-          many && f.look === 'each' ? named('Layers that count', el('div.row.tight', { id: 'fill-layers' }, ...[...g.layers].reverse().map(l => plain(l.name, () => g.setFillLayer(l.id, { on: !g.fillLayer(l.id).on }), g.fillLayer(l.id).on)))) : null);
-      }
-      const f = o.fill, make = (x, dx = 0) => this.mini(s => { s.tool = 'fill'; s.opts.fill = { kind: 'solid', pattern: 'dots', shape: 'linear', ...x }; const mid = ['radial', 'fan', 'diamond'].includes(x.shape); s.down(mid ? 62 : 10, 38); if (dx) s.move(mid ? 62 + dx * .75 : 10 + dx, mid ? 44 : 60); s.up(); });
+      const f = o.fill, many = g.layers.length > 1;
+      group(named('Stops at', el('select', { id: 'fill-look', ariaLabel: 'What stops the paint', disabled: !many, title: many ? '' : 'Add a layer to choose', onchange: e => { f.look = e.target.value; g.emit('change'); } }, ...[['see', 'What you see'], ['each', 'Edges on each layer'], ['own', 'This layer only']].map(([k, l]) => el('option', { value: k, selected: k === f.look }, l)))),
+        many && f.look === 'each' ? named('Layers that count', el('div.row.tight', { id: 'fill-layers' }, ...[...g.layers].reverse().map(l => plain(l.name, () => g.setFillLayer(l.id, { on: !g.fillLayer(l.id).on }), g.fillLayer(l.id).on)))) : null);
+      const make = (x, dx = 0) => this.mini(s => { s.tool = 'fill'; s.opts.fill = { kind: 'solid', pattern: 'dots', shape: 'linear', ...x }; const mid = ['radial', 'fan', 'diamond'].includes(x.shape); s.down(mid ? 62 : 10, 38); if (dx) s.move(mid ? 62 + dx * .75 : 10 + dx, mid ? 44 : 60); s.up(); });
       if (g.regions.length) group(el('button.line', { disabled: g.done === g.regions.length, onclick: () => g.colorNext(C) }, 'Color one for me'));
       group(opt('Solid', f.kind === 'solid', () => f.kind = 'solid', 'f', () => make({}))); group([['linear', 'Blend'], ['radial', 'Round'], ['fan', 'Fan'], ['diamond', 'Diamond'], ['waves', 'Waves']].map(([k, l]) => opt(l, f.kind === 'blend' && f.shape === k, () => { f.kind = 'blend'; f.shape = k; }, 'fb' + k, () => make({ kind: 'blend', shape: k }, 80))));
       group(Object.keys(MONO).map(k => opt(cap(k), f.kind === 'mono' && f.pattern === k, () => { f.kind = 'mono'; f.pattern = k; }, 'fm' + k, () => make({ kind: 'mono', pattern: k })))); group(Object.keys(MULTI).map(k => opt(cap(k), f.kind === 'multi' && f.pattern === k, () => { f.kind = 'multi'; f.pattern = k; }, 'fu' + k, () => make({ kind: 'multi', pattern: k }))));
@@ -391,13 +389,10 @@ export class UI {
       group(plain('Shape', () => this.openShape())); group(plain('Edit stamp', () => this.editor(o.stamp.name)), plain('Flip', () => o.stamp.flip = !o.stamp.flip, o.stamp.flip)); 
     }
     if (t === 'text') {
-      if (g.settings.smallKids) { group([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?'].map(ch => el('button.line' + (o.text.letter === ch ? '.on' : ''), { onclick: () => { o.text.letter = ch; this.say(ch); g.emit('change'); } }, ch))); }
-      else {
-        const now = g.words?.look || o.text.look, use = k => fontsReady.then(() => { o.text.look = k; if (g.sel?.type === 'text') g.selected = null; if (g.words) g.setWords({ look: k, style: LOOKS[k].style, warp: LOOKS[k].by }); else this.moreWords(k); this.toggleMore(true); });
-        group(Object.entries(LOOKS).map(([k, l]) => el('button.opt.words' + (now === k ? '.on' : ''), { id: 'look-' + k, title: l.label, ariaPressed: now === k, onclick: () => use(k) }, this.thumb('lk' + k + this.faces, () => { const b = drawWords({ ...fresh(k, g.color, g.color2), text: l.sample, warp: l.by * .6 }, 64); return b; }), el('span', {}, l.label))));
-        if (g.words) group(plain('More words', () => this.moreWords(now)), plain('Pull into shape', () => this.pullWords()), plain('Explode', () => g.setTool('blast')));
-      }
-      if (!g.settings.smallKids) group(FONTS.map(([f, l]) => el('button.line' + (!o.text.look && o.text.font === f ? '.on' : ''), { title: 'Plain words', style: 'font-family:' + f, onclick: () => { o.text.look = null; o.text.font = f; if (g.sel?.type === 'text') g.edit(i => { i.font = f; g.layoutText(i); }); g.emit('change'); } }, l)));
+      const now = g.words?.look || o.text.look, use = k => fontsReady.then(() => { o.text.look = k; if (g.sel?.type === 'text') g.selected = null; if (g.words) g.setWords({ look: k, style: LOOKS[k].style, warp: LOOKS[k].by }); else this.moreWords(k); this.toggleMore(true); });
+      group(Object.entries(LOOKS).map(([k, l]) => el('button.opt.words' + (now === k ? '.on' : ''), { id: 'look-' + k, title: l.label, ariaPressed: now === k, onclick: () => use(k) }, this.thumb('lk' + k + this.faces, () => { const b = drawWords({ ...fresh(k, g.color, g.color2), text: l.sample, warp: l.by * .6 }, 64); return b; }), el('span', {}, l.label))));
+      if (g.words) group(plain('More words', () => this.moreWords(now)), plain('Pull into shape', () => this.pullWords()), plain('Explode', () => g.setTool('blast')));
+      group(FONTS.map(([f, l]) => el('button.line' + (!o.text.look && o.text.font === f ? '.on' : ''), { title: 'Plain words', style: 'font-family:' + f, onclick: () => { o.text.look = null; o.text.font = f; if (g.sel?.type === 'text') g.edit(i => { i.font = f; g.layoutText(i); }); g.emit('change'); } }, l)));
     }
     if (t === 'grab') {
       const c = o.grab, say = { things: 'Things', layer: 'Layer', view: 'View' };
@@ -490,7 +485,7 @@ export class UI {
       el('button.line.palette', { id: 'colorSet', title: 'Choose another palette', onclick: () => { this.togglePaints(true); $('#palettes')?.scrollIntoView({ block: 'start' }); } }, this.strip(PALETTE.colors.slice(12, 24).filter((_, i) => i % 2 === 0)), el('span', {}, this.setName(set))),
       ...this.kept.length ? [this.swatches(this.kept)] : [],
       named('Color', el('select', { id: 'colorMode', title: 'How paint changes color', ariaLabel: 'How paint changes color', onchange: e => { g.colorMode = e.target.value; g.relook(); this.app.keepControls(); g.emit('change'); } }, ...Object.entries(COLOR_MODES).map(([k, l]) => el('option', { value: k, selected: k === g.colorMode }, l)))),
-      ...g.settings.smallKids ? [] : [named('Paint', el('select', { id: 'inkFrom', title: 'Where the paint comes from', ariaLabel: 'Where the paint comes from', onchange: e => { const v = e.target.value; if (v) g.paintWith(v === 'not' ? v : +v); else g.paintWith(g.ink); } }, ...[['', 'My paint'], ...g.layers.filter(l => l.id !== g.active).map(l => [l.id, 'Paint with ' + l.name]), ['not', 'Paint the opposite']].map(([v, l]) => el('option', { value: v, selected: v === (g.ink || '') }, l))))],
+      named('Paint', el('select', { id: 'inkFrom', title: 'Where the paint comes from', ariaLabel: 'Where the paint comes from', onchange: e => { const v = e.target.value; if (v) g.paintWith(v === 'not' ? v : +v); else g.paintWith(g.ink); } }, ...[['', 'My paint'], ...g.layers.filter(l => l.id !== g.active).map(l => [l.id, 'Paint with ' + l.name]), ['not', 'Paint the opposite']].map(([v, l]) => el('option', { value: v, selected: v === (g.ink || '') }, l)))),
       this.swatches(PALETTE.grays), this.swatches(PALETTE.skin)); box.scrollLeft = x;
   }
   // The Colors panel. Rebuilt when a choice is made, and only nudged while you slide.
@@ -547,8 +542,7 @@ export class UI {
   askShape() { this.open('#files', 'New picture', this.shapeField(), el('div.row.end', {}, el('button.big', { id: 'f-start', onclick: () => { this.close('#files'); this.app.newPicture(); } }, 'Start'))); }
   title(canResume) {
     const d = $('#title'), a = this.app; d.replaceChildren(el('h1', {}, NAME), el('p', {}, 'Paint a picture. Blow it up. Freeze the explosion halfway and keep painting on it.'),
-      el('div.row', {}, el('button.big', { onclick: () => a.start() }, 'New picture'), el('button.line', { onclick: () => { a.start(); this.library('Starters'); } }, 'Coloring pages'), canResume ? el('button.line', { onclick: () => a.start('last') }, 'Last picture') : null), this.shapeField(),
-      el('p', {}, el('label.row', { style: 'justify-content:center;margin-top:14px' }, el('input', { type: 'checkbox', checked: this.g.settings.smallKids, onchange: e => a.set('smallKids', e.target.checked) }), 'Small kids mode'))); if (!d.open) d.show();
+      el('div.row', {}, el('button.big', { onclick: () => a.start() }, 'New picture'), el('button.line', { onclick: () => { a.start(); this.library('Starters'); } }, 'Coloring pages'), canResume ? el('button.line', { onclick: () => a.start('last') }, 'Last picture') : null), this.shapeField()); if (!d.open) d.show();
   }
   library(tab = this.tab) {
     this.tab = tab; const g = this.g, a = this.app, done = f => () => { f(); this.close('#library'); };

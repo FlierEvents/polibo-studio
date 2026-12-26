@@ -186,7 +186,6 @@ const RECIPES = {
   gone: (e, k) => { const { power } = by(e.speed, HARD.blast), sink = ['melt', 'drips', 'inkrun', 'negmelt', 'acid', 'slump', 'vacuum', 'pixelrain', 'pixeldrips', 'colordrips', 'volcano'].includes(e.mode); k.chirp(.27, k.snap(620 + 560 * power), k.snap(55), { seconds: .9 - .3 * power, ratio: sink ? .5 : 1, index: 1.8 + 1.6 * power, flutter: sink ? .025 : .015 }); },
   hop: (e, k) => contact(k, touch(.22, 1), k.step(e.i % 6), { at: spot(k.rand()), quiet: .5 }),
   swing: (e, k) => k.strike(.2, k.snap(98), { speed: .4, body: 1 }),
-  voice: (e, k) => k.pluck(.1 + .12 * e.level, k.snap(e.hz), { seconds: .8, bright: .8 }),
   // What the settings panel plays: eight notes from soft to hard, a chord, a chirp.
   sample: (e, k) => {
     for (let i = 0; i < 8; i++) { const t = touch((i + 1) / 8, 1); k.strike(.2 + .34 * t.loud, k.step(i), { at: .2, speed: t.power, bright: .4 + .6 * t.full + .7 * t.slam, body: .3 + .7 * t.full, bend: .02 * t.slam }, i * .13); }
@@ -216,5 +215,3 @@ export function tuneBeat(id, i, env) {
   for (const v of list) if ((v.model === 'strike' || v.model === 'pluck') && v.args.freq > 90) v.mellow = v.args.freq;
   return { seconds: t[0], list };
 }
-// Notes a made-up voice sings, for trying Sound Art without a microphone.
-export const VOICE = [0, 2, 3, 5, 4, 2, 1, 3];

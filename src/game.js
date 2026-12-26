@@ -79,7 +79,7 @@ export class Studio {
     this.opts = {
       draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'house', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
       sound: { kind: 'ribbon', hands: true, gain: 1 }, fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
-      stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', letter: 'A', look: null },
+      stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', look: null },
       grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
     };
     this.resize(w, h, u);
@@ -185,7 +185,7 @@ export class Studio {
   //      pad alpha x hidden picture  ->  goes over the real layer
   // The hidden layer needs no visibility, and "opposite" is the same trick with an
   // inside-out copy of what is on screen.
-  get inking() { return !!this.ink && this.ink !== this.active && (this.ink === 'not' || !!byId(this.layers, this.ink)) && (['draw', 'brush', 'spray', 'stamp', 'fill'].includes(this.tool) || this.tool === 'text' && this.settings.smallKids); }
+  get inking() { return !!this.ink && this.ink !== this.active && (this.ink === 'not' || !!byId(this.layers, this.ink)) && ['draw', 'brush', 'spray', 'stamp', 'fill'].includes(this.tool); }
   opposite() { const d = composite(this.layers, this.w, this.h); for (let i = 0; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; } return d; }
   develop() {
     const f = this.scratch?.fresh; if (!f) return; this.scratch.fresh = null; const inside = this.picked?.mask;
@@ -261,8 +261,8 @@ export class Studio {
     if (t === 'draw' && this.bend) { this.stroke = { ...this.bend, bending: true }; return this.move(x, y); }
     if (t === 'draw' && this.opts.draw.shape === 'poly' || (t === 'cut' && this.opts.cut.shape === 'poly') || (t === 'select' && this.opts.select.how === 'poly' && !this.keys.ctrl)) return this.polyTap(x, y);
     if (t === 'grab' || t === 'text' && this.hit(x, y)) return this.grabDown(x, y);
-    if (t === 'text' && !this.settings.smallKids) { const l = this.wordsAt(x, y); if (l) { this.pickLayer(l.id); this.emit('words'); return; } if (this.opts.text.look) { this.addWords(this.opts.text.look, x, y); return; } }
-    if (t === 'text') return this.settings.smallKids ? this.letterStamp(x, y) : this.addText(x, y);
+    if (t === 'text') { const l = this.wordsAt(x, y); if (l) { this.pickLayer(l.id); this.emit('words'); return; } if (this.opts.text.look) { this.addWords(this.opts.text.look, x, y); return; } }
+    if (t === 'text') return this.addText(x, y);
     if (t === 'blast') return this.explode(x, y);
     if (t === 'select') { if (this.opts.select.how === 'wand') return this.wand(x, y, { add: this.keys.ctrl || this.keys.shift || this.keys.alt || this.opts.select.add !== 'new' }); if (this.keys.ctrl && this.opts.select.how !== 'pen') return this.wand(x, y, { add: true }); return this.pickDown(x, y); }
     if (t === 'cut') { if (COOKIES[this.opts.cut.shape]) { const s = sizeOf(SIZES, this.size.cut) * 3 * this.u; return this.cutOut(cookie(this.opts.cut.shape, this.settings.wonk, this.settings.soft).map(p => rotate(p[0] * s, p[1] * s, this.adv.cut.angle * Math.PI / 180)).map(p => [x + p[0], y + p[1]])); } this.stroke = st; return; }
@@ -480,7 +480,6 @@ export class Studio {
     const a = this.adv.stamp, full = this.stampSize, s = full * (1 - a.vary * this.rand()), bmp = artBitmap(this.opts.stamp.name, s, a.tint === 'own' ? null : this.look(x, y), this.shapeOf(this.opts.stamp.name)), rot = a.angle * Math.PI / 180 + (this.rand() - .5) * TAU * a.turn, fan = this.fan;
     fan.forEach((f, i) => { const [px, py] = f([x, y]), twin = fan.length === 2 && i === 1; this.stampBmp(bmp, px, py, s, s, twin ? -rot : rot + (fan.length > 2 ? i * TAU / fan.length : 0), this.opts.stamp.flip !== twin, a.opacity); });
   }
-  letterStamp(x, y) { this.begin(true); const ch = this.opts.text.letter, s = this.stampSize, b = this.services.text({ text: ch, size: s, color: this.color, bold: true, font: 'system-ui' }); this.stampBmp(b, x, y, b.w, b.h); this.commit(); this.report('letter', { i: ch.charCodeAt(0) % 32 }); this.emit('say', { text: ch }); }
   sprite(s) { this.sprites.push({ rot: 0, flip: false, alpha: 1, t: 0, scale: 1, scaleX: 1, seed: this.rand() * 9, ...s, x0: s.x, y0: s.y, rot0: s.rot || 0 }); }
   actor(step) { this.actors.push(step); }
   stepPaint(dt) {
