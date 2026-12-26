@@ -3,7 +3,7 @@
 // main.js feeds it pointer events and time. It changes the page and reports what
 // happened with events ('sound', 'change', 'freeze' ...). view.js only reads it.
 // Positions are in page pixels. That split is why the tests can paint in Node.
-import { advDefaults, BLAST, DEFAULTS, MAX_FRAME, SIZES, sizeOf, STAMP_SIZES, STEP, UNDO_BYTES, UNDO_STEPS, UNIT_H } from './config.js';
+import { advDefaults, BLAST, DEFAULTS, MAX_FRAME, SIZES, sizeOf, SLOW_GAP, STAMP_SIZES, STEP, UNDO_BYTES, UNDO_STEPS, UNIT_H } from './config.js';
 import { bendThrough, bezier, clamp, inPoly, mod, noise2, rng, rotate, smooth, TAU } from './math.js';
 import { modeLoop, PALETTE, pick, ramp } from './colors.js';
 import { MONO, MULTI } from './patterns.js';
@@ -299,8 +299,8 @@ export class Studio {
     const L = (this.adv[this.tool]?.steady || 0) * this.u, free = this.tool !== 'draw' || this.opts.draw.shape === 'free';
     if (L && free) { const d = Math.hypot(x - a[0], y - a[1]); if (d <= L) return; const k = 1 - L / d; b[0] = a[0] + (x - a[0]) * k; b[1] = a[1] + (y - a[1]) * k; }
     // A HUGE BRUSH COVERS A MILLION PIXELS. Pens report hundreds of tiny moves a second; for
-    // a brush this wide, wait until they add up to something you could see.
-    const slow = free && ['draw', 'brush', 'erase', 'clone'].includes(this.tool) && this.radius > 45 * this.u; if (slow && Math.hypot(b[0] - a[0], b[1] - a[1]) < this.radius * .07) { st.late = b; return; } st.late = null;
+    // a brush this wide, wait until they add up to something you could see. See SLOW_GAP.
+    const gap = free && this.radius > 45 * this.u ? SLOW_GAP[this.tool] : 0; if (gap && Math.hypot(b[0] - a[0], b[1] - a[1]) < this.radius * gap) { st.late = b; return; } st.late = null;
     this.dab(st, a, b); st.p = b; st.far = true;
   }
   up() {
