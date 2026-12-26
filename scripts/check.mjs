@@ -82,6 +82,9 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
   // Double-click picks a patch by color.
   await page.click('#t-select'); await page.click('#options >> text=Box'); await page.evaluate(() => paintbox.g.unpick()); await page.mouse.dblclick(...at(.1, .1)); ok(await page.evaluate(() => !!paintbox.g.picked), 'double-click selected nothing');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+  // A new picture takes the shape chosen for it, all of it in view, and a window that changes leaves it alone.
+  await page.evaluate(() => paintbox.ui.files()); await page.selectOption('#files [aria-label="Shape of a new picture"]', 'wide'); await page.click('#files >> text=New picture'); await page.setViewportSize({ width: options.viewport.width, height: options.viewport.height - 60 }); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => paintbox.g.w === 1920 && paintbox.g.h === 1080 && paintbox.view.lens.z === 1), 'a new picture did not take the chosen shape'); await page.screenshot({ path: `.check/${name}-wide.png` }); await page.setViewportSize(options.viewport); await page.evaluate(() => paintbox.app.set('pageShape', 'fit'));
   // TOUCH THAT GETS AWAY. The system may swallow a finger's lift: the Dock, the app switcher,
   // a swipe from the edge, or a gesture it takes over halfway. A finger left behind used to
   // make the next single touch look like the second of two, so the page was pushed about

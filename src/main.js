@@ -5,7 +5,7 @@ import { drawWords } from './words.js';
 import { moved } from './frame.js';
 import { Exporter } from './exporter.js';
 import './styles.css';
-import { DEFAULTS, NAME, PAGE_MARGIN, PAGE_PIXELS, PAGE_PIXELS_SHARP, sizesOf, SOUND_KEYS, UNIT_H } from './config.js';
+import { DEFAULTS, NAME, PAGE_MARGIN, PAGE_PIXELS, PAGE_PIXELS_SHARP, PAGE_SHAPES, sizesOf, SOUND_KEYS, UNIT_H } from './config.js';
 import { Studio } from './game.js';
 import { View } from './view.js';
 import { Sound } from './sound.js';
@@ -28,9 +28,12 @@ function inView() {
 // The whole page: the same shape, with room past every edge. The unit goes with it, measured
 // against the part in view and not the whole page, so a brush, a stamp and the physics keep
 // the size on screen they would have had without the room. See PAGE_MARGIN.
-function shape() { const s = inView(); return { w: Math.round(s.w * PAGE_MARGIN), h: Math.round(s.h * PAGE_MARGIN), u: s.h / UNIT_H }; }
+// A chosen shape is taken as it is: it has no room past the edge, because its size is the
+// point. Only 'Fits my screen' grows to leave an explosion somewhere to throw paint.
+function shape(set) { const [, w, h] = PAGE_SHAPES[set.pageShape] || []; if (w) return { w, h, u: h / UNIT_H };
+  const s = inView(); return { w: Math.round(s.w * PAGE_MARGIN), h: Math.round(s.h * PAGE_MARGIN), u: s.h / UNIT_H }; }
 
-const g = new Studio({ ...shape(), settings: loadSettings(), services: { text: textBitmap, words: drawWords }, calm, seed: Date.now() });
+const g = new Studio({ ...shape({}), settings: loadSettings(), services: { text: textBitmap, words: drawWords }, calm, seed: Date.now() });
 if (matchMedia('(pointer: coarse)').matches || navigator.deviceMemory < 4) g.undoBytes = 160e6;
 let view; try { view = new View(canvas); } catch { $('#status').textContent = `This browser cannot start WebGL, which ${NAME} needs to draw.`; throw new Error('No WebGL'); }
 
@@ -39,12 +42,12 @@ const mine = loadControls();
 const app = {
   sound, demo: null, keepControls() { saveControls(g); },
   start(what) {
-    sound.wake(); const keep = [g.settings]; this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape())); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
+    sound.wake(); const keep = [g.settings]; this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
     if (Object.hasOwn(MATCHES, mine.match)) g.match = mine.match; if (Object.hasOwn(MOODS, mine.mood)) g.mood = mine.mood; g.shapes = cleanShapes(mine.shapes); for (const t in g.adv) for (const k in g.adv[t]) if (typeof mine.adv?.[t]?.[k] === typeof g.adv[t][k]) g.adv[t][k] = mine.adv[t][k];
     if (what === 'last') lastPicture().then(d => { if (d) { unpack(g, d); view.unzoom(g); fit(); } }); fitStart(); ui.refresh(); canvas.focus();
   },
   home() { globalThis.polibo.leave(); tell('home'); },
-  newPicture() { view.unzoom(g); g.cancel(); if (g.blast) g.freeze(); g.resize(...Object.values(shape())); fitStart(); ui.refresh(); },
+  newPicture() { view.unzoom(g); g.cancel(); if (g.blast) g.freeze(); g.resize(...Object.values(shape(g.settings))); fitStart(); ui.refresh(); },
   // An empty page with exactly this many pixels, whatever the window's shape.
   newSized(w, h) { view.unzoom(g); g.cancel(); if (g.blast) g.freeze(); g.resize(w, h); g.sized = true; fit(); ui.refresh(); },
   set(k, v) { g.settings[k] = v; if (k === 'wonk' || k === 'soft') ui.redraw(); if (k === 'chroma' || k === 'light' || k === 'colorSet') ui.recolor(); if (SOUND_KEYS.includes(k)) { sound.settings(g.settings); sound.preview(); } if (k === 'smallKids') g.emit('change'); if (k === 'solid') { ui.solidBtn(); } saveSettings(g.settings); dress(); },
@@ -133,11 +136,12 @@ g.on('event', e => { if (!app.demo) { sound.event(e); buzz(e.type); } }).on('bla
 // --- window ---
 function fit() { view.fit(g, area()); }
 // A page made to fit this window opens on the part in view, not on the whole of itself.
-function fitStart() { fit(); view.start(g); ui.lensText(); }
+// A page of a chosen shape has no such room, so all of it is shown.
+function fitStart() { fit(); g.u < g.h / UNIT_H ? view.start(g) : view.unzoom(g); ui.lensText(); }
 function layout() { view.resize(innerWidth, innerHeight); 
   // An untouched page (or the demo) takes the window's new shape. A picture with
   // paint on it is never cut or stretched: it only gets shown larger or smaller.
-  const s = shape(), fresh = Math.abs(s.w / s.h - g.w / g.h) > .02 && (app.demo || !g.sized && !g.strokes && !g.level && !g.items.length);
+  const s = shape(app.demo ? {} : g.settings), fresh = Math.abs(s.w / s.h - g.w / g.h) > .02 && (app.demo || !g.sized && !g.strokes && !g.level && !g.items.length);
   if (fresh) { sound.quiet = true; g.resize(s.w, s.h, s.u); sound.quiet = false; if (app.demo) app.demo = new Demo(g, { calm }); }
   fresh ? fitStart() : fit(); }
 new ResizeObserver(layout).observe($('#stage')); addEventListener('resize', layout);
@@ -254,7 +258,7 @@ globalThis.polibo = {
   async start({ id, json }) {
     this.wake(); current = null; app.start(); app.newPicture();
     if (json) try { unpack(g, await fromJson(json)); fit(); ui.refresh(); } catch { ui.note('This picture could not be opened.'); return; }
-    clearTimeout(saveTimer); touched = false; current = id;
+    clearTimeout(saveTimer); touched = false; current = id; if (!json) ui.askShape();
   },
   // Hidden behind the gallery: stop the clock, or the battery pays for frames nobody sees.
   sleep() { sound.pause(true); view.renderer.setAnimationLoop(null); }, wake() { sound.pause(false); g.paused = false; before = 0; view.renderer.setAnimationLoop(frame); },
@@ -262,6 +266,6 @@ globalThis.polibo = {
   // Android's back button closes what is open, one thing at a time, and then goes home.
   back() { const d = document.querySelector('dialog[open]:not(#title)'); if (d) { if (g.paused) app.pause(false); else d.close(); } else if (ui.side) ui.openSide(null); else app.home(); }
 };
-layout(); app.demo = new Demo(g, { calm }); if (isNative) { document.documentElement.classList.add('native'); globalThis.polibo.sleep(); tell('ready'); } else { lastPicture().then(p => { if (app.demo) ui.title(!!p); }); ui.title(false); }
+app.demo = new Demo(g, { calm }); layout(); if (isNative) { document.documentElement.classList.add('native'); globalThis.polibo.sleep(); tell('ready'); } else { lastPicture().then(p => { if (app.demo) ui.title(!!p); }); ui.title(false); }
 startOffline();
 globalThis.paintbox = { defaults: DEFAULTS, g, app, view, ui, UNIT_H };      // for tests and for poking around in the console

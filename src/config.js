@@ -25,6 +25,14 @@ export const PAGE_PIXELS = 1_000_000, PAGE_PIXELS_SHARP = 1_400_000;
 // pixels again: the room past the edge is paid for in memory, not in sharpness.
 export const PAGE_MARGIN = 1.2;
 
+// HOW BIG A NEW PICTURE IS. 'Fits my screen' takes the shape of the window, which is what a
+// phone held upright gives you: an upright picture, and no way to save a widescreen one that
+// is not mostly mirrored filler. The fixed shapes hold about as many pixels as a screenful
+// does, so painting costs the same; they only put those pixels in a different shape, and the
+// page is then larger than the window, which is what the lens is for. Keep them near two
+// million: every tool that touches the whole page costs time in proportion.
+export const PAGE_SHAPES = { fit: ['Fits my screen'], wide: ['Widescreen, 1920 × 1080', 1920, 1080], tall: ['Upright, 1080 × 1920', 1080, 1920], square: ['Square, 1440 × 1440', 1440, 1440] };
+
 // A HUGE BRUSH COVERS A MILLION PIXELS, and a pen reports hundreds of moves a second. Above
 // 45 units a tool waits until the pointer has travelled this share of its radius before it
 // paints again; the skipped move is still applied when the stroke ends, so nothing is lost
@@ -135,7 +143,7 @@ export const SETTINGS = [
   ['smallKids', 'Small kids mode', 'switch', false]
 ];
 export const DEFAULTS = Object.fromEntries(
-  SETTINGS.filter(s => s.length > 1).map(([k, , , d]) => [k, d]));
+  [['pageShape', , , 'fit'], ...SETTINGS.filter(s => s.length > 1)].map(([k, , , d]) => [k, d]));     // pageShape is asked where a picture starts, not in the panel
 
 // ADVANCED CONTROLS, one list per tool. The collapsed Controls panel is built from
 // this table, and game.js reads the values as g.adv[tool][key].
