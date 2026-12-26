@@ -93,6 +93,9 @@ runs. The written copy for every text field is in `LISTING.md`.
 **Business > Agreements.** Sign the **Paid Applications** agreement and fill in the bank and
 tax details. It has to read *Active*.
 
+The three parts gate each other, and doing them out of order is the usual reason people get
+stuck. `NEXT-STEPS.md`, section 6a has the sequence and what each one waits on.
+
 This goes first because it is the only step that waits on someone else: bank and tax
 verification can take days. Until it is active the sandbox store returns no products, the
 offer screen looks broken, and you cannot tell that from a bug in the app.
