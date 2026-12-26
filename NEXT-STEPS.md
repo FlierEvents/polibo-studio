@@ -21,8 +21,9 @@ As of 26 December 2026:
   enforced, and the domain verified to the organization.
 - The repository is **FlierEvents/polibo-studio**, public, with Pages built by Actions.
   It has to stay public: Pages from a private repository needs a paid plan.
-- **Build 3 is in TestFlight**, version 1.0.0, built from the commit that keeps the gallery
-  clear of the notch and the home indicator.
+- **Build 5 is built and was sent to TestFlight**, version 1.0.0. It fixes the iPad getting
+  stuck in drag mode, quick drags that zoomed, and colors that did not reach the tool. Use
+  this one for review, not build 3 or 4.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
@@ -60,7 +61,8 @@ The records themselves are not copied into it, so there is nothing there to go s
 
 ## 5. TestFlight
 
-**Done.** `npm run release` in `mobile/` builds and submits in one command. The detail, and
+**Done.** `npm run release` in `mobile/` builds and submits in one command. Expo holds the App
+Store Connect key, so it needs no sign-in. Builds past the included ones cost money. The detail, and
 what each failure means, is in **[STORE.md](STORE.md)**.
 
 Still worth doing in the Expo organization and the Apple team: **add a second Owner or
@@ -125,15 +127,14 @@ The price in that file drives local testing only. The app shows whatever the sto
 local testing will mislead you.
 
 It also needs **a screenshot of the purchase screen**, which has to come from the running
-app:
+app. It is made: `.shots/purchase-iphone.png`. To make it again, start the app like this, tap
+**Unlimited** in the gallery, and take a screenshot. With a price set, the pretend store shows
+that price and the real limit of 30:
 
 ```
 cd mobile
-EXPO_PUBLIC_PRETEND_STORE=1 npm run ios
+EXPO_PUBLIC_PRETEND_STORE=1 EXPO_PUBLIC_PRETEND_PRICE='$4.99' npm run ios
 ```
-
-In that mode the limit is 3 pictures instead of 30, so the offer appears quickly. Save
-three, begin a fourth, and screenshot the offer.
 
 Review notes for the purchase can be short: *Tap Unlimited on the gallery screen, or begin
 a new picture after the monthly free allowance is used. One payment, not a subscription.*
@@ -159,14 +160,17 @@ blocker and not a nice-to-have.
 - **Sign-in required:** No.
 - **Notes for review:** the block at the end of `LISTING.md`. Contact details go in the
   separate fields beside it, not in the notes.
-- **Build:** attach build 3.
+- **Build:** attach build 5.
 - **Version Release:** manual, not automatic. Automatic releases the moment review passes,
   possibly at three in the morning.
 
 ### 6d. On a real device, before pressing submit
 
-- Build 3: the header and the new-picture tile clear of the Dynamic Island, and the last
-  gallery row clear of the home indicator. That is what the build exists to fix.
+- The header and the new-picture tile clear of the Dynamic Island, and the last gallery row
+  clear of the home indicator.
+- Pinch, switch apps halfway through, come back and draw: it paints.
+- With Grab, drag twice quickly to the same spot: the zoom stays as it is.
+- With Color on Rainbow, tap a swatch: the brush paints that color.
 - Airplane mode: the painter still loads. It is bundled, not fetched, but only a device
   proves it.
 - Restore a purchase after deleting the app. It is the step most often skipped and most
