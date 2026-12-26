@@ -25,6 +25,16 @@ export const PAGE_PIXELS = 1_000_000, PAGE_PIXELS_SHARP = 1_400_000;
 // pixels again: the room past the edge is paid for in memory, not in sharpness.
 export const PAGE_MARGIN = 1.2;
 
+// A HUGE BRUSH COVERS A MILLION PIXELS, and a pen reports hundreds of moves a second. Above
+// 45 units a tool waits until the pointer has travelled this share of its radius before it
+// paints again; the skipped move is still applied when the stroke ends, so nothing is lost
+// off the end. Mix gets a far longer step: it reworks every pixel under it instead of laying
+// paint on top, and already walks its own path in steps of 0.6 of its radius (see `mix` in
+// dab()), so gating any finer only repeats work the mixer is about to do anyway. Keep it
+// safely BELOW 0.6. At 0.6 the step rounds up to two of the mixer's own and a stroke costs
+// nearly twice as much instead of less.
+export const SLOW_GAP = { draw: .07, brush: .07, erase: .07, clone: .07, mix: .55 };
+
 export const STEP = 1 / 120;      // fixed physics step for wacky paint, seconds
 export const MAX_FRAME = 0.1;     // longest real time one frame may simulate
 
