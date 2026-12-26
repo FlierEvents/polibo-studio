@@ -71,7 +71,7 @@ for (const [name, viewport, dpr] of DEVICES) {
   await page.goto(url); await page.click('text=Coloring pages');
   await page.locator('#library >> text=Round fish').click({ timeout: 5000 });
   await page.waitForTimeout(500); await stage();
-  for (const [x, y, c] of [[.50, .13, [120, 190, 225]], [.35, .57, [240, 150, 60]], [.50, .49, [250, 205, 90]], [.92, .51, [222, 86, 72]], [.50, .89, [86, 164, 96]]]) {
+  for (const [x, y, c] of [[.50, .19, [120, 190, 225]], [.38, .56, [240, 150, 60]], [.50, .49, [250, 205, 90]], [.85, .51, [222, 86, 72]], [.50, .82, [86, 164, 96]]]) {
     await page.evaluate(c => { paintbox.g.color = c; }, c);
     await page.mouse.click(...at(x, y));
     await page.waitForTimeout(200);
