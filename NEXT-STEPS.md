@@ -21,9 +21,9 @@ As of 26 December 2026:
   enforced, and the domain verified to the organization.
 - The repository is **FlierEvents/polibo-studio**, public, with Pages built by Actions.
   It has to stay public: Pages from a private repository needs a paid plan.
-- **Build 5 is built and was sent to TestFlight**, version 1.0.0. It fixes the iPad getting
-  stuck in drag mode, quick drags that zoomed, and colors that did not reach the tool. Use
-  this one for review, not build 3 or 4.
+- **Use build 6 for review**, version 1.0.0, not an earlier one. It adds dice and presets for
+  each tool, which the store screenshots show, and opens coloring pages with the whole
+  picture in view. Check that it has arrived in TestFlight.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
@@ -160,7 +160,7 @@ blocker and not a nice-to-have.
 - **Sign-in required:** No.
 - **Notes for review:** the block at the end of `LISTING.md`. Contact details go in the
   separate fields beside it, not in the notes.
-- **Build:** attach build 5.
+- **Build:** attach build 6.
 - **Version Release:** manual, not automatic. Automatic releases the moment review passes,
   possibly at three in the morning.
 
@@ -171,6 +171,8 @@ blocker and not a nice-to-have.
 - Pinch, switch apps halfway through, come back and draw: it paints.
 - With Grab, drag twice quickly to the same spot: the zoom stays as it is.
 - With Color on Rainbow, tap a swatch: the brush paints that color.
+- Open a coloring page: all of it is in view.
+- Save a preset, close the app fully, open it again: the preset is still there.
 - Airplane mode: the painter still loads. It is bundled, not fetched, but only a device
   proves it.
 - Restore a purchase after deleting the app. It is the step most often skipped and most
