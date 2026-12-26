@@ -72,11 +72,9 @@ checks it because a stale bundle is invisible until you open the app.
 **Done.** The project is `@flierevents/polibo-studio`, owner `flierevents`, and its ID is in
 `mobile/app.json` under `extra.eas.projectId`. Nothing to repeat.
 
-One thing to settle: `flierevents` was the only account available at the time, so if it is a
-personal account rather than an Expo **organization**, move it to one so the company holds
-the project and you are not the single point of failure (`RELEASE.md`, section 2). Changing
-the owner is possible afterwards but means a new project ID, so it is cheaper to do before
-the first build than after.
+`flierevents` is an Expo **organization**, not a personal account, so the company holds the
+project and no one person is the single point of failure (`RELEASE.md`, section 2). Leave it
+that way: changing the owner later means a new project ID.
 
 ## 3. Create the app record in App Store Connect
 
