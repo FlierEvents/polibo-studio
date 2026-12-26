@@ -117,7 +117,7 @@ After a freeze, a slider lets you nudge the explosion earlier or later, or let i
 - **Palettes** (in the same panel, or the striped button in the color row): nine families of color, from Earthy to Midnight, each shown before you choose. **Roll a new palette** (Shift+U) makes a fresh one, **Make a palette of it** builds one around your color, and **Last palette** goes back. Strength and lightness sliders sit below.
 - **Size and strength** sit beside the brushes for every painting tool and never scroll away. The outline appears on the picture at its true size while you slide. The second slider is the tool's main control: opacity, amount, strength or force.
 - **Brush and Spray** come in two families, one shown at a time. The strip scrolls with an ordinary mouse wheel.
-- **Controls** (button at the right of the options, or the C key) opens fine controls for the tool you hold. It starts closed. It is sorted into groups that fold. **Randomize** and **Reset** work on the whole panel, on one group (the small dice and arrow), or on one control (press its number). **Go back** undoes the last of those. For Draw, Brush and Spray a sample stroke on top shows every change, and controls that would do nothing for the chosen brush are left out.
+- **Controls** (button at the right of the options, or the C key) opens fine controls for the tool you hold. It starts closed. It is sorted into groups that fold. The small dice **randomizes** one group and leaves the rest alone. **Reset** works on the whole panel, on one group (the small arrow), or on one control (press its number). **Go back** undoes the last of those. For Draw, Brush and Spray a sample stroke on top shows every change, and controls that would do nothing for the chosen brush are left out.
 - **Controls only affect what you do next.** Nothing already on the page changes. With an explosion frozen, **Use new controls** gives it the present ones, as a step Undo takes back.
 
 To add a control, add one line to `ADV` in `src/config.js`, and its name to a group in `SECTIONS`. The panel, saving, reset and randomize come for free. Then read it as `g.adv.tool.key` where the tool does its work.
@@ -128,7 +128,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 - **Clone (N)** copies one part of the picture onto another. The first tap chooses what to copy; Alt and tap, or the button, chooses again. Controls has size, turn, mirror and blend modes.
 - **Before the explosion** (in the Clone options, after a freeze) paints the unbroken picture back in through the frozen pieces.
 - **Debris:** loose explosions break into chunks, splinters, wedges and crumbs with eight kinds of surface. Shapes and Surface in the Explode controls pick just one kind.
-- **Lo-fi and blur** (a folded section in the Explode controls) is off until you use it, is skipped by the big Randomize, and is not remembered for next time. It works on every explosion: pixel size, pixels that grow or sharpen over time, small sets of inks with dithering, twelve dither patterns, seven kinds of blur, blocky pieces, choppy motion and scan lines.
+- **Lo-fi and blur** (a folded section in the Explode controls) is off until you use it and is not remembered for next time. It works on every explosion: pixel size, pixels that grow or sharpen over time, small sets of inks with dithering, twelve dither patterns, seven kinds of blur, blocky pieces, choppy motion and scan lines.
 
 ## Lo-fi, blur and the solid look
 

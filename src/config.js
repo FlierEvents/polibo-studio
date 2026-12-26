@@ -199,8 +199,8 @@ export const ADV = {
   erase: [['opacity', 'Strength', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], STEADY, COPIES, ...BEHIND, ...TIP]
 };
 // How the panel sorts them: [title, keys, starts folded]. Keys not named here go in
-// the first group. LOFI controls are left alone by "Randomize" for the whole panel
-// and start fresh on every visit, so pixels only appear when you ask for them.
+// the first group. LOFI controls start fresh on every visit, so pixels only appear when you
+// ask for them.
 const BACK = ['The layer behind', ['meet', 'by', 'pull']], BACK2 = ['The layer behind', ['meet', 'by']];
 const HAND = ['Hand', ['steady', 'copies', 'cycle']], SHAPE = ['Brush shape', TIP_KEYS], PLAIN_HAND = ['Hand', ['steady', 'copies']];
 export const LOFI = ['pixel', 'when', 'look', 'screen', 'dither', 'chunk', 'fps', 'scan', 'blur', 'blurKind', 'blurAt', 'echo', 'echoEnd', 'echoLast', 'echoScreen', 'echoCell', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk'];

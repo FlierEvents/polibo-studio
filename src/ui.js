@@ -10,7 +10,7 @@ import { fontsReady, TEXT_STYLES } from './textstyles.js';
 import { DIALS, fresh, LOOKS, WORD_STYLES } from './wordart.js';
 import { drawWords } from './words.js';
 import { FINISHES } from './lofi.js';
-import { ADV, DEFAULTS, detailOf, LOFI, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf, STAMP_SIZES } from './config.js';
+import { ADV, DEFAULTS, detailOf, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf, STAMP_SIZES } from './config.js';
 import { C, COLOR_MODES, fromPick, hex, mainColors, MATCHES, matches, MOODS, PALETTE, paletteName, paletteOf, rollColor, SETS, shade, toPick, tune, unhex } from './colors.js';
 import { ART, artBitmap, clearArt, editGrid, EDITED, FOLDERS, geoOf, saveGrid } from './art.js';
 import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO } from './geometry.js';
@@ -239,11 +239,11 @@ export class UI {
     });
     // The shape comes first: it is what you will look for most.
     const at = parts.filter(q => q[1].length || q[0] === 'Brush shape' && this.hasTip()).findIndex(q => q[0] === 'Brush shape'); if (at > 0) cards.unshift(...cards.splice(at, 1));
-    const main = all.filter(c => t !== 'blast' || !LOFI.includes(c[0])), before = this.wasBefore?.key === key ? this.wasBefore.v : null, wide = (pic, text, f, off) => el('button.line', { onclick: f, disabled: !!off }, icon(I[pic]), text), resetAll = wide('reset', 'Reset', () => reset(all)); resetAll.id = 'moreReset';
+    const before = this.wasBefore?.key === key ? this.wasBefore.v : null, wide = (pic, text, f, off) => el('button.line', { onclick: f, disabled: !!off }, icon(I[pic]), text), resetAll = wide('reset', 'Reset', () => reset(all)); resetAll.id = 'moreReset';
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
     box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
-      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(main)), resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(all, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
+      el('div.acts', {}, resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(all, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
   // A word layer's own controls. Built once for each layer; after that only the values are

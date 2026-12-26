@@ -26,7 +26,7 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
   ok(await page.evaluate(() => paintbox.g.moving?.t < paintbox.g.live.t), 'the frozen explosion did not move in Play');
   await page.click('#moreBtn'); ok(await page.locator('#more .field').count() > 5, 'the Controls panel is empty');
   const wild = () => page.evaluate(() => JSON.stringify(paintbox.g.adv.blast)), plain = await wild();
-  await page.click('#more .acts >> text=Randomize'); ok(await wild() !== plain, 'Randomize did nothing'); await page.click('#moreReset'); ok(await wild() === plain, 'Reset did not bring the controls back');
+  await page.click('#more [aria-label="Randomize Pieces"]'); ok(await wild() !== plain, 'Randomize did nothing'); ok(await page.evaluate(was => Object.entries(paintbox.g.adv.blast).every(([k, v]) => v === was[k] || ['shape', 'weave', 'pieces', 'round', 'border', 'grow'].includes(k)), JSON.parse(plain)), 'Randomize reached another group'); await page.click('#moreReset'); ok(await wild() === plain, 'Reset did not bring the controls back');
   await page.selectOption('#a-color', 'rainbow');  await page.selectOption('#colorMode', 'rainbow'); await page.click('#moreBtn');
   ok(await page.locator('#more').isHidden(), 'the Controls panel did not close');
   // A lo-fi blend: its own controls show, switch groups, and can be changed after a freeze.
