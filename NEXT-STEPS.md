@@ -25,8 +25,9 @@ As of 26 December 2026:
   clear of the notch and the home indicator.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
-- Not done, and between here and review: the **Paid Apps agreement**, the **purchase**, and
-  the **version page**. Section 6.
+- Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
+  nothing about the purchase works until it is), the **purchase**, and the **version
+  page**. Section 6.
 
 ## 1. The export fix
 
@@ -107,15 +108,38 @@ can never be reused even after deletion:
 com.polibostudio.app.unlimited
 ```
 
-It also needs a display name, a description, a price, and **a screenshot of the purchase
-screen**, which has to come from the running app:
+`mobile/store/Polibo.storekit` already describes the product for local testing, so use it
+as the source of truth and the sandbox will describe the same thing as the App Store:
+
+| Field | Value |
+|---|---|
+| Reference Name (internal, never shown) | `Unlimited pictures` |
+| Display Name (English, U.S.) | `Unlimited pictures` |
+| Description | `Save as many new pictures as you like.` |
+| Price | the test file assumes **$4.99** |
+| Availability | all territories |
+| Tax category | App Store Software, the default |
+
+The price in that file drives local testing only. The app shows whatever the store returns
+(`mobile/src/shop.js`), so a different tier needs no code change, but change the file too or
+local testing will mislead you.
+
+It also needs **a screenshot of the purchase screen**, which has to come from the running
+app:
 
 ```
 cd mobile
 EXPO_PUBLIC_PRETEND_STORE=1 npm run ios
 ```
 
-In that mode the limit is 3 pictures instead of 30, so the offer appears quickly.
+In that mode the limit is 3 pictures instead of 30, so the offer appears quickly. Save
+three, begin a fourth, and screenshot the offer.
+
+Review notes for the purchase can be short: *Tap Unlimited on the gallery screen, or begin
+a new picture after the monthly free allowance is used. One payment, not a subscription.*
+
+The product will sit at **Waiting for Review** until a version carries it. That is correct,
+not a mistake.
 
 **Apple requires the first in-app purchase to be submitted together with an app version.**
 So 1.0 either ships with the unlock or ships with no way to buy it, which would leave users
