@@ -82,20 +82,78 @@ Owner or Admin to the Expo organization, and do the same for the Apple Developer
 (`RELEASE.md`, section 2). Adding members does not change the project ID, so this can be
 done at any time.
 
-## 3. Create the app record in App Store Connect
+## 3. Set up App Store Connect
 
 **Do this before submitting. `eas submit` cannot create the app record.** It needs one that
-already exists.
+already exists. None of it needs a finished build, so all of it can be done while the build
+runs. The written copy for every text field is in `LISTING.md`.
 
-1. App Store Connect > Apps > **+** > New App.
-2. Bundle ID `com.polibostudio.app`. It must match `ios.bundleIdentifier` in
-   `mobile/app.json` exactly.
-3. Afterwards, under **App Information**, note the number labelled **Apple ID**. That is the
-   `ascAppId` you will need if you ever submit non-interactively. You do not need it for a
-   manual submit.
+### 3a. Start the Paid Apps agreement first
 
-Do **not** choose the Kids Category without advice. It brings extra rules including a
-parental gate before buying. See `RELEASE.md`, section 4.
+**Business > Agreements.** Sign the **Paid Applications** agreement and fill in the bank and
+tax details. It has to read *Active*.
+
+This goes first because it is the only step that waits on someone else: bank and tax
+verification can take days. Until it is active the sandbox store returns no products, the
+offer screen looks broken, and you cannot tell that from a bug in the app.
+
+### 3b. Create the app record
+
+**Apps > + > New App.**
+
+| Field | Value |
+|---|---|
+| Platform | iOS |
+| Name | `Polibo Studio` (must be unique across the whole App Store) |
+| Primary language | English (U.S.) |
+| Bundle ID | `com.polibostudio.app`, picked from the list |
+| SKU | `polibo-studio-001`, or anything unique. Internal only, never shown |
+| User access | Full Access |
+
+The bundle ID only appears in that list once the App ID is registered in the Developer
+portal, which either you did by hand or `eas build` did for you.
+
+Afterwards, under **App Information**, note the number labelled **Apple ID**. That is the
+`ascAppId` for submitting non-interactively later. A manual submit does not need it.
+
+### 3c. App Information
+
+- **Category:** Graphics & Design as primary, Education as secondary. Graphics & Design
+  suits a tool with layers, masks and export sizes, and is less crowded than Entertainment.
+  Education is the better secondary because it is where parents browse.
+- **Age rating:** answer the questionnaire from the table in `LISTING.md`. Every content
+  question is None, and the answer comes out 4+.
+- **Privacy policy URL:** `https://polibostudio.com/privacy.html`
+
+Do **not** tick the Kids Category. It requires a parental gate in front of anything that
+leaves the app or takes money, and this app has both: the Privacy and Licenses links on the
+home screen, and the purchase. There is no gate in the code, so it would fail review. A 4+
+rating still reaches parents searching for children's apps. See `RELEASE.md`, section 4.
+
+### 3d. Pricing, and the purchase
+
+The app itself is **Free**. The money comes from the one unlock, so a price on the app as
+well would charge twice for the same thing.
+
+Then create the in-app purchase as section 4 describes.
+
+### 3e. App Privacy
+
+Answer **Data Not Collected** for every category. That is checkable rather than a claim:
+there is no analytics library, and the source contains no `fetch`, `XMLHttpRequest` or
+`WebSocket` call in either the painter or the phone app.
+
+### 3f. The version page (1.0)
+
+- **Screenshots:** in `.shots/`, already at Apple's exact pixel sizes with no alpha channel.
+  Regenerate at any time with `npm run shots`. Confirm on the upload screen which size
+  classes it insists on, since Apple changes them.
+- **Promotional text, description, keywords, support URL:** all in `LISTING.md`.
+- **Copyright:** `2026 Diego Cohen`, or the company's name once one exists.
+- **Sign-in required:** No. There is no account.
+- **Notes for review:** say that the microphone is optional and only used by the Sound tool,
+  that nothing is collected and the app makes no network calls, and how to reach the
+  purchase screen. A reviewer who cannot find the thing being sold may reject the build.
 
 ## 4. Create the purchase
 
