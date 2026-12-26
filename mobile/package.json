@@ -10,7 +10,8 @@
     "android": "npm run engine && expo run:android",
     "check": "npm run engine && expo export --platform ios --platform android --output-dir dist",
     "eas-build-post-install": "npm --prefix .. ci && npm run engine",
-    "ready": "node scripts/ready.mjs"
+    "ready": "node scripts/ready.mjs",
+    "release": "eas build --profile production --platform ios --auto-submit"
   },
   "dependencies": {
     "expo": "~58.1.5",

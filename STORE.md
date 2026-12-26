@@ -194,7 +194,17 @@ goes up on its own, and `cli.appVersionSource` is `remote`, so EAS keeps the ver
 than the file.
 
 `--auto-submit` builds and submits in one go. Worth skipping the first time, so you can see
-each step succeed separately.
+each step succeed separately. Once the first build and submit have both worked, that is what
+`npm run release` does:
+
+```
+cd mobile
+npm run release          # eas build --profile production --platform ios --auto-submit
+```
+
+There is no need to run `npm run engine` first. The painter inside the app is rebuilt on the
+build server by `eas-build-post-install`, so a release always carries the current painter
+whether or not you built it locally.
 
 ## 6. Send it to TestFlight
 
