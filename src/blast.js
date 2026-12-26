@@ -313,6 +313,14 @@ export const MODES = {
     init: (p, o) => { p.step = Math.max(1, Math.round(o.tile * o.ctl.jerk)); }, own: { skin: 'upright', skinSteps: 3 },
     move: (p, a, s) => { s.y += Math.floor(thrown(0, BLAST.gravity * p.u, .3, a) / p.step) * p.step; }      // rounding down to whole tiles is the jerk
   },
+  pixeldrips: {
+    label: 'Pixel drips', about: 'Big pixels run down in steps and draw streaks behind them', peek: .75, shapes: o => tilesOf(o, 14),
+    // Three in ten run early, by a throw of the dice; the rest follow, column by column.
+    init: (p, o) => { const i = Math.floor(p.cx / o.tile), j = Math.floor(p.cy / o.tile), ys = p.pts.map(q => q[1]); p.tall = Math.max(...ys) - Math.min(...ys); p.step = Math.max(1, Math.round(o.tile * o.ctl.jerk)); p.fast = .5 + hash2(i, 5); p.hold = .35 + .7 * hash2(i, j + 9); if (hash2(i, j) > .3) p.delay += .7 + .8 * hash2(i, 11) + .3 * (1 - p.cy / o.h); },
+    delay: (o, d) => d / (BLAST.wave * 1.3 * o.u), order: LATE_FIRST, round: 0, life: 2.2, even: true, hard: true, flat: true, chunk: 1, own: { skin: 'usual', skinSteps: 5 },
+    // The lower end runs at once and the upper end holds on for a while: what lies between is the streak.
+    move: (p, a, s) => { const run = t => t > 0 ? hop(thrown(0, BLAST.gravity * .8 * p.fast * p.u, .4, t), p.step) : 0, low = run(a), high = run(a - p.hold); s.y += (low + high) / 2; s.sy = 1 + (low - high) / p.tall; }
+  },
   mosaic: {
     label: 'Mosaic burst', about: 'Tiny squares near your tap, huge ones far away', peek: .6,
     // QUADTREE: cut a square into four, and each of those into four, but only where
@@ -388,6 +396,14 @@ export const MODES = {
     init: (p, o) => { p.high = o.h; p.fast = .35 + .9 * o.rand(); }, delay: (o, d, c) => .5 * noise(c[0] / (40 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 1.4 * o.u), round: 0, life: 2.8, even: true, flat: true,
     // Pinned at the top and pulled at the bottom, then the top lets go as well.
     move: (p, a, s) => { const k = p.fast * .55 * a * a, go = Math.max(0, a - 1.1); s.sy = 1 + k; s.y += p.high * k / 2 + p.high * .62 * go * go; }
+  },
+  colordrips: {
+    label: 'Color drips', about: 'Drips run down and pass through new colors on the way', peek: .85, own: { recolor: 'shift', along: 'yes', mixed: .5 },
+    // Columns, each cut into lengths, so that drips begin all over the page and not only at its top.
+    shapes: o => columns(o, 9).flatMap((c, i) => { const x0 = Math.min(...c.map(q => q[0])), x1 = Math.max(...c.map(q => q[0])), out = []; for (let y = 0, j = 0, l; y < o.h; y += l, j++) { l = Math.max(4, Math.round((26 + 80 * hash2(i, j)) * o.u * Math.sqrt(o.q))); out.push(inPage(rect(x0, y, x1 - x0, l), o.w, o.h)); } return out; }),
+    init: (p, o, d, i) => { const ys = p.pts.map(q => q[1]); p.tall = Math.max(...ys) - Math.min(...ys); p.fast = .35 + .9 * hash2(i, 5); p.hold = .5 + .8 * hash2(i, 7); p.delay += .9 * hash2(i, 9); },
+    delay: (o, d) => d / (BLAST.wave * 1.2 * o.u), order: LATE_FIRST, round: .25, life: 2.6, even: true, flat: true,
+    move: (p, a, s) => { const run = t => t > 0 ? thrown(0, BLAST.gravity * .6 * p.fast * p.u, .5, t) : 0, low = run(a), high = run(a - p.hold); s.y += (low + high) / 2; s.sy = 1 + (low - high) / p.tall; }
   },
   inkrun: {
     label: 'Ink run', about: 'Wet ink runs down over its own picture', peek: .85, own: { meet: 'multiply', echo: 'stay', echoEnd: 'fade' },
@@ -468,9 +484,9 @@ export const GROUPS = {
   all: ['All explosions', Object.keys(MODES)],
   circles: ['Circles and shapes', ['rings', 'bullseye', 'neon', 'frames', 'flowers', 'diamonds', 'splats', 'popart', 'vacuum']],
   pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'pixelpop', 'mosaic']],
-  lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'mosaic', 'glitch']],
+  lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'pixeldrips', 'mosaic', 'glitch']],
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
-  melts: ['Melt and blend', ['drips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
+  melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
   slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip', 'melt']],
   color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]

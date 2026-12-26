@@ -140,7 +140,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 ## Lo-fi explosions, blends and dithered pieces
 
-- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
+- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Pixel drips, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
 - In a blend, the picture **stays behind** while a copy breaks up on top, and a blend mode mixes the two. The one behind thins out in a dither pattern of its own until nothing is left.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long, its pattern and pixel size) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
 - Pixel and drip explosions have **Detail** (a few big pieces, or very many small ones) beside Force, and most have **Mix of sizes**. **Color change** works on everything but the circles and liquids, which have their own. It can also grow with the distance a piece has moved.
@@ -149,7 +149,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 ## Melt and blend explosions
 
-Twelve explosions run, sag, stir or soak instead of breaking: Drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
+Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
 
 ## Liquid explosions
 
@@ -330,7 +330,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 |---|---|
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
-| `src/blast.js` | The 63 explosions, as formulas of time |
+| `src/blast.js` | The 65 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | Electric Mixers |
 | `src/blend.js` | Blend modes and ways to mix two colors |
