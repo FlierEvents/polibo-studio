@@ -14,13 +14,13 @@ Polibo Studio
 **Subtitle** (30)
 
 ```
-Paint it, then blow it up
+Make art out of abstraction
 ```
 
 **Promotional text** (170, changeable any time without a new build)
 
 ```
-Paint a picture, then blow it up. Tap to freeze the explosion in mid-air and the pieces become paint you can keep drawing on. Every sound is made, never recorded.
+A paint box built on one idea: abstraction is raw material. Blow your picture apart, freeze it in mid-air, and paint with the pieces it leaves behind.
 ```
 
 **Keywords** (100 total, comma separated, no spaces after the commas)
@@ -35,9 +35,11 @@ repeating them wastes the budget.
 **Description** (4000)
 
 ```
-Polibo Studio is a paint box with one big idea: when a picture is finished, blow it up.
+Polibo Studio is a paint box built on one idea: abstraction is raw material, not a dead end.
 
-Tap once to light the fuse and the whole painting bursts apart. Tap again and the explosion freezes in mid-air. Those frozen pieces are not a picture of paint, they are paint. Keep drawing on them, blow them up again, or press Play and the explosion moves as part of the artwork.
+Paint something. Then blow it up. Tap once to light the fuse, tap again and the explosion freezes in mid-air, and what is left is no longer your picture. It is a field of abstract pieces. Those pieces are paint. Draw on them, blow them up again, or press Play and watch them move as part of the artwork. Every pass turns something into abstraction, then hands you the means to make something of it again.
+
+That loop is the whole app. The rest is there to serve it.
 
 SIXTEEN TOOLS
 Draw, Brush, Spray, Fill, Mixer, Smear, Stamp, Clone, Text, Select, Magic wand, Grab, Cut, Erase and Explode, plus Sound, which paints with your voice.
