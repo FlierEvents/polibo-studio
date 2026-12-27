@@ -127,8 +127,8 @@ The price in that file drives local testing only. The app shows whatever the sto
 local testing will mislead you.
 
 It also needs **a screenshot of the purchase screen**, which has to come from the running
-app. **`.shots/purchase-iphone.png` shows the old offer and must be made again.** Start the app like
-this, tap **Get Pro** in the gallery, and take a screenshot. With a price set, the pretend store shows
+app. It is made: `.shots/purchase-iphone.png`. To make it again, start the app like this, tap
+**Get Pro** in the gallery, and take a screenshot. With a price set, the pretend store shows
 that price and the real limit of 30:
 
 ```

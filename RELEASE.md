@@ -134,7 +134,7 @@ Go through this on at least one iPhone, one iPad and one Android phone:
 - [ ] Turn on airplane mode, open the app and paint. The offer says that the store cannot be reached, and nothing else breaks.
 - [ ] Start a call or switch apps while painting. The picture is still there.
 - [ ] Tap Record without Pro. The offer opens. Subscribe: the row says "Pro is on" at once and after closing the app, and Record works.
-- [ ] **Let it end.** Cancel with **Manage**, wait until the test month is over (minutes, in the test stores) and go back to the app: the count is back and Record asks for Pro again.
+- [ ] **Let it end.** Cancel with **Manage**, wait until the test month is over (up to a day in TestFlight, which renews once a day) and go back to the app: the count is back and Record asks for Pro again.
 - [ ] Cancel a purchase. No error appears.
 - [ ] Android: pay with the *slow test card*. It says "Waiting for approval" and unlocks by itself later.
 - [ ] Delete the app, install it again, tap **Get Pro > Restore purchase**.
