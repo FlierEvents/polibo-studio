@@ -72,7 +72,7 @@ https://polibostudio.com/privacy.html
 **Support URL** (required; a page that exists and offers a way to get help)
 
 ```
-https://polibostudio.com/
+https://polibostudio.com/support.html
 ```
 
 **Marketing URL** (optional, can be left empty)
