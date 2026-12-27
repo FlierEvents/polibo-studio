@@ -22,5 +22,5 @@ export async function shareFile(name, blob) { tell('file', { name, mime: blob.ty
 
 // Which happenings are worth a buzz, and how strong. Painting itself is silent: a phone
 // that never stops buzzing is a nuisance and an empty battery.
-const BUZZ = { blast: 'heavy', freeze: 'medium', stamp: 'light', cheer: 'success' };
+const BUZZ = { blast: 'heavy', freeze: 'medium', stamp: 'light', won: 'success' };
 export const buzz = type => { if (host && BUZZ[type]) tell('tap', { kind: BUZZ[type] }); };
