@@ -109,7 +109,9 @@ const app = {
   async movie() {
     if (!globalThis.MediaRecorder || !canvas.captureStream) return ui.note('This browser cannot record movies.'); this.unzoom();
     const [W, H] = this.movieSize(), v = g.canvas, [X, Y] = view.toScreen(v.x, v.y), d = view.renderer.getPixelRatio(), c = el('canvas', { width: W, height: H }), x = c.getContext('2d'), s = c.captureStream(30); if (sound.tap && g.pageSound) s.addTrack(sound.tap.stream.getAudioTracks()[0]);
-    const type = ['video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(s, { mimeType: type, videoBitsPerSecond: 6e6 }), parts = [];
+    // MP4 first, since phones cannot keep WebM. AAC is named because Chrome would otherwise put Opus sound in it.
+    // H.264 counts in blocks of 16 pixels and stops at 36864 of them (4096 x 2304). Past that the file comes out empty, so WebM goes first.
+    const mp4 = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'], big = Math.ceil(W / 16) * Math.ceil(H / 16) > 36864, type = (big ? ['video/webm', ...mp4] : [...mp4, 'video/webm']).find(t => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(s, { mimeType: type, videoBitsPerSecond: 6e6 }), parts = [];
     r.ondataavailable = e => parts.push(e.data); r.onstop = async () => { this.film = null; g.stop(); try { await saveFile('picture.' + (type.includes('mp4') ? 'mp4' : 'webm'), new Blob(parts, { type: type.split(';')[0] })); } catch { ui.note('The movie was not saved.'); } };
     this.film = () => x.drawImage(canvas, Math.round(X * d), Math.round(Y * d), c.width, c.height, 0, 0, c.width, c.height);       // pixel for pixel, so the dots stay sharp
     g.play(); r.start(); setTimeout(() => r.stop(), 6000);

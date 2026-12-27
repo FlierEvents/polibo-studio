@@ -462,5 +462,5 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 - One undo step for a whole-page change is about 4 MB, so memory limits undo to roughly 30 of those.
 - Each layer takes about 4 MB, and more on top while an explosion is held. Eight layers may be slow on an old phone.
 - Merging keeps the look exactly when the lower layer is plain. If that one has its own blend mode, opacity or mask, colors can shift.
-- Movies are WebM or MP4, whichever the browser can record.
+- Movies are MP4 where the browser can record it, otherwise WebM.
 - Browser spelling checks and voices depend on the device.
