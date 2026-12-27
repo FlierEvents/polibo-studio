@@ -75,6 +75,17 @@ const shells = o => o.shells ??= [[o.x, o.y], ...Array.from({ length: 6 }, (_, i
 // A liquid mode: one page-sized sheet.
 // `best` says what to use it on, and `on` is a page to try it with.
 const liquid = (sheet, label, about, best, on, own, life = 1.9, peek = life * .97) => ({ label, about, best, on, peek, own: { burst: 0, trail: 0, ...own }, sheet, shapes: o => [rect(0, 0, o.w, o.h)], init: p => { p.sheet = sheet; }, delay: () => 0, move: () => {}, round: 0, life, even: true, flat: true, spin: 0 });
+// For the 1998 style: choppy frames and plain surfaces, and the things several of them share.
+const RETRO = { fps: 12, weave: 'plain' };
+const drawn = (o, p) => ({ extra: true, cx: o.x, cy: o.y, vx: 0, vy: 0, spin: 0, ...p });
+const grayOf = k => [255, 250, 242].map(v => Math.round(v * k));
+// Shrinks in four steps at the end of its life. Old machines could not fade.
+const stepsDown = k => k < .7 ? 1 : 1 - Math.floor((k - .7) / .3 * 4) / 4;
+const hopOut = (p, a, s, k) => { const q = 8 * p.u * p.jerk, z = k * (1 - Math.exp(-1.6 * a)); s.x += hop((p.cx - p.ox) * z, q); s.y += hop((p.cy - p.oy) * z, q); };
+const flyLine = (p, a, s) => { const r = p.v * a * p.f, l = Math.min(p.long, r); s.x = p.cx + (r - l / 2) * Math.cos(p.turn); s.y = p.cy + (r - l / 2) * Math.sin(p.turn); s.rot = p.turn; s.sx = l / p.long; s.sy = stepsDown(a / p.life); };
+// Clouds are eight-cornered puffs that swell, drift and climb. make(i, share of the way through the list)
+const puffs = (o, n, make) => Array.from({ length: many(o, n) }, (_, i) => { const p = drawn(o, make(i, (i + .5) / many(o, n))); return { ...p, pts: circle(8).map(q => [q[0] * p.size, q[1] * p.size]), go: p.go || billow }; });
+const billow = (p, a, s) => { const k = 1 - Math.exp(-2.5 * a); s.x = p.cx + p.dx * k * p.f; s.y = p.cy + (p.dy * k - p.up * a) * p.f; s.sx = s.sy = Math.min(1, .3 + 1.4 * a) * stepsDown(a / p.life); };
 export const MODES = {
   firecracker: {
     label: 'Firecracker', about: 'Shards burst from where you tap',
@@ -471,7 +482,90 @@ export const MODES = {
   bubbles: liquid('bubble', 'Rising bubbles', 'Round lenses swell up, with a negative ring in each', 'Dots, flowers and other small patterns', 'petals', { flow: 'negative', flowStep: 60, flowSoft: .1, area: 240 }),
   funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow and its colors trade places', 'Faces, animals, words, plaid', 'plaid', { flow: 'trade', flowStep: 40, area: 420 }),
   wetglass: liquid('glass', 'Wet glass', 'Long panes of the picture shoot past each other, all one way', 'Full pages with many colors, and photos', 'terrazzo', { turn: 25, area: 320 }),
-  hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 })
+  hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 }),
+  // --- 1998 style. Big flat colors, chunky pixels, hard edges and choppy motion: how a paint
+  // program for children blew things up when screens were small. `extra` pieces with a `go` of
+  // their own fly by that formula and not by the usual throw: go(p, age, place).
+  colorrays: {
+    label: 'Color rays', about: 'Lines of color shoot out of your tap and push the picture away', peek: .5, own: { ...RETRO, border: 0 },
+    shapes: o => tilesOf(o, 22), delay: (o, d) => .12 + d / (BLAST.wave * 1.1 * o.u), round: 0, life: 1.1, even: true, hard: true, chunk: 1,
+    move: (p, a, s) => { hopOut(p, a, s, 1.7); s.sx = s.sy = stepsDown(a / p.life); },
+    // Three volleys. A ray grows to its full length while it leaves the tap, then flies on.
+    over: o => Array.from({ length: many(o, 96) }, (_, i) => { const t = golden(i) * TAU, long = (50 + 150 * o.rand()) * o.u, wide = (3 + 6 * o.rand()) * o.u;
+      return drawn(o, { delay: i % 3 * .28 + .12 * o.rand(), life: 1.1, long, v: (430 + 420 * o.rand()) * o.u, turn: t, color: goldenColor(i), pts: rect(-long / 2, -wide / 2, long, wide), go: flyLine }); })
+  },
+  shockrings: {
+    label: 'Shock waves', about: 'Rings of dashes roll out and shake the picture as they pass', peek: .75, own: RETRO,
+    shapes: o => ringBlocks(o, 14, 40, 1), init: (p, o, d) => { p.far = d; }, delay: (o, d) => d / (420 * o.u), round: 0, life: 1.7, even: true, seams: true, hard: true, zoom: true,
+    // Every wave that passes knocks the ring out and lets it fall back, harder each time; the last one takes it along.
+    move: (p, a, s) => { const k = Math.min(60, 1 + 26 * p.u / (p.far + 30 * p.u) * Math.max(0, Math.sin(a * 11)) + 2.2 * Math.max(0, a - 1) ** 2 * 4); s.x = p.ox + (p.cx - p.ox) * k; s.y = p.oy + (p.cy - p.oy) * k; s.sx = s.sy = k; },
+    over: o => Array.from({ length: 5 }, (_, i) => Array.from({ length: 30 }, (_, j) => { const far = farCorner(o) * 1.1, t = (j + i % 2 / 2) * TAU / 30, wide = far * TAU / 30 * .55;
+      return drawn(o, { delay: i * .3, life: far / (420 * o.u), v: 420 * o.u, far, turn: t, color: goldenColor(i * 2 + 1), pts: rect(-6 * o.u, -wide / 2, 12 * o.u, wide),
+        go: (p, a, s) => { const r = p.v * a * p.f; s.x = p.cx + r * Math.cos(p.turn); s.y = p.cy + r * Math.sin(p.turn); s.rot = p.turn; s.sy = Math.min(1, r / p.far) + .02; } }); })).flat()
+  },
+  zigzag: {
+    label: 'Zigzag lightning', about: 'Colored bolts crack across the picture and it falls to bits', peek: .6, own: RETRO,
+    loose: true, shapes: o => scatter(o, 130), delay: (o, d) => .35 + d / (BLAST.wave * .9 * o.u), round: 0, hard: true, chunk: 1,
+    // A bolt is a walk away from the tap that keeps turning left and right. Its pieces switch
+    // on one after another and go out together.
+    over: o => Array.from({ length: many(o, 13) }, (_, i) => { const n = 9, t = (i + .6 * o.rand()) / many(o, 13) * TAU, step = farCorner(o) / n * 1.1, wide = (5 + 6 * o.rand()) * o.u, late = o.rand() * .5; let x = o.x, y = o.y;
+      return Array.from({ length: n }, (_, k) => { const a = t + (k & 1 ? 1 : -1) * (.45 + .4 * o.rand()), l = step * (.8 + .4 * o.rand()), cx = x + l / 2 * Math.cos(a), cy = y + l / 2 * Math.sin(a), w = wide * (1 - k / n * .7); x += l * Math.cos(a); y += l * Math.sin(a);
+        return drawn(o, { cx, cy, delay: late + k * .035, life: 1.15 - k * .035, color: goldenColor(i * 2), turn: a, pts: rect(-l / 2 - w * .3, -w / 2, l + w * .6, w), go: (p, a, s) => { s.rot = p.turn; s.sy = stepsDown(a / p.life); } }); }); }).flat()
+  },
+  kaboom: {
+    label: 'Kaboom', about: 'A comic-book star jumps out of your tap', peek: .55, own: RETRO,
+    shapes: o => tilesOf(o, 24), delay: (o, d) => .2 + d / (BLAST.wave * o.u), round: 0, life: 1.4, even: true, hard: true, flat: true, chunk: 1,
+    move: (p, a, s) => { hopOut(p, a, s, 1.5); s.y += 220 * p.u * a * a; s.sx = s.sy = stepsDown(a / p.life); },
+    // Four stars, one inside the other: ink, two colors, and a pale middle. A star is not
+    // convex, so it is dealt out in slices: middle, valley, point, next valley.
+    over: o => { const n = 15, long = Array.from({ length: n }, () => .72 + .28 * o.rand()), R = 185 * o.u;
+      return [[1.07, [24, 22, 28]], [1, goldenColor(0)], [.74, goldenColor(4)], [.46, [255, 250, 226]]].flatMap(([k, color], j) => long.flatMap((q, i) => { const at = (r, t) => [r * R * k * Math.cos(t * TAU / n), r * R * k * Math.sin(t * TAU / n)], poly = [[0, 0], at(.5, i - .52), at(q, i), at(.5, i + .52)], c = centroid(poly);
+        return drawn(o, { mx: c[0], my: c[1], delay: j * .05, life: 1.3 - j * .05, color, pts: poly.map(z => [z[0] - c[0], z[1] - c[1]]), go: (p, a, s) => { const z = p.f * Math.min(1, .35 + a * 5) * (1 + .07 * Math.sin(a * 26) * Math.exp(-3 * a)) * stepsDown(a / p.life); s.x = p.cx + p.mx * z; s.y = p.cy + p.my * z; s.sx = s.sy = z; } }); })); }
+  },
+  smokebomb: {
+    label: 'Smoke bomb', about: 'Dithered smoke billows up and the picture is gone behind it', peek: .8, own: { ...RETRO, skin: 'usual', skinSteps: 3 },
+    shapes: o => tilesOf(o, 13), delay: (o, d) => .35 + turnOf(o, [d, d * .7]) * .4 + d / (BLAST.wave * .55 * o.u), round: 0, life: .3, even: true, hard: true, chunk: 1, move: () => {},
+    over: o => puffs(o, 120, (i, k) => { const t = golden(i) * TAU, r = Math.sqrt(k) * farCorner(o) * .95; return { delay: k * 1.15, life: 1.3 + .5 * o.rand(), size: (26 + 34 * o.rand()) * o.u, dx: r * Math.cos(t), dy: r * Math.sin(t) * .8, up: (50 + 70 * o.rand()) * o.u, color: grayOf(.28 + .62 * o.rand()) }; })
+  },
+  mushroomcloud: {
+    label: 'Mushroom cloud', about: 'A column of fire and smoke climbs and rolls over at the top', peek: .85, own: { ...RETRO, skin: 'coarse', skinSteps: 4 },
+    shapes: o => tilesOf(o, 20), delay: (o, d) => .25 + d / (BLAST.wave * .8 * o.u), round: 0, life: 1.5, even: true, hard: true, chunk: 1,
+    move: (p, a, s) => { hopOut(p, a, s, 1.3); s.y += 260 * p.u * a * a; s.sx = s.sy = stepsDown(a / p.life); },
+    // Two in five make the column, the rest the cap: up first, then out to the side and back under.
+    over: o => puffs(o, 120, (i, k) => { const cap = i % 5 > 1, side = o.rand() * 2 - 1; return { delay: k * .9, life: 2.1 - k * .6, size: (cap ? 24 + 20 * o.rand() : 15 + 9 * o.rand()) * o.u, high: (cap ? 185 : 165 * o.rand()) * o.u, wide: cap ? side * 125 * o.u : side * 14 * o.u, roll: cap ? Math.abs(side) * 48 * o.u : 0, color: i % 3 ? grayOf(.35 + .5 * o.rand()) : pick(HEAT, .15 + .55 * o.rand()),
+      go: (p, a, s) => { const up = 1 - Math.exp(-3.2 * a), out = smooth((a - .15) / .9); s.x = p.cx + p.wide * (p.roll ? out : 1) * p.f; s.y = p.cy - (p.high * up - p.roll * out ** 2) * p.f; s.sx = s.sy = Math.min(1, .3 + a * 2) * stepsDown(a / p.life); } }; })
+  },
+  rubble: {
+    label: 'Dust and rubble', about: 'It crashes to the floor in blocks and throws up clouds of dust', peek: .95, own: RETRO,
+    loose: true, shapes: o => scatter(o, 120), delay: (o, d) => d / (BLAST.wave * o.u) + o.rand() * .15, round: 0, life: 2.3, even: true, hard: true, chunk: 1,
+    init: (p, o, d) => { MODES.bounce.init(p, o, d); p.spin = Math.sign(p.spin) * Math.min(1.5, Math.abs(p.spin)); }, move: (p, a, s) => MODES.bounce.move(p, a, s),
+    over: o => [...puffs(o, 60, (i, k) => ({ cx: golden(i) * o.w, cy: o.h, delay: .75 + .8 * o.rand(), life: .8 + .5 * o.rand(), size: (18 + 26 * o.rand()) * o.u, dx: (o.rand() - .5) * 70 * o.u, dy: 0, up: (16 + 50 * o.rand()) * o.u, color: grayOf(.55 + .35 * o.rand()) })),
+      ...Array.from({ length: many(o, 90) }, (_, i) => { const t = golden(i) * TAU, v = (130 + 260 * o.rand()) * o.u, z = (2 + 4 * o.rand()) * o.u; return { extra: true, cx: o.x, cy: o.y, delay: .15 * o.rand(), life: 1.6, vx: v * Math.cos(t), vy: v * Math.sin(t) - 90 * o.u, spin: 0, color: i % 3 ? grayOf(.2 + .4 * o.rand()) : goldenColor(i), pts: rect(-z, -z, 2 * z, 2 * z) }; })]
+  },
+  accordion: {
+    label: 'Accordion', about: 'The picture folds up like a paper fan and shoots away', peek: .6, own: RETRO,
+    shapes: o => { const out = [], s = Math.max(2, Math.round((o.fold = 42 * o.u * o.q) / 7)); for (let x = 0; x < o.w; x += s) out.push(inPage(rect(x, 0, s, o.h), o.w, o.h)); return out; },
+    // near: 0 on a fold far from you, 1 on one close by. In between, the sheet slants.
+    init: (p, o) => { const v = (p.cx - o.x) / o.fold, k = Math.floor(v), f = v - k; p.near = k & 1 ? 1 - f : f; p.dim = k & 1; p.mid = o.h / 2; p.high = o.h; p.wide = Math.max(...p.pts.map(q => q[0])) * 2; }, delay: () => 0, round: 0, life: 1.9, even: true, hard: true, flat: true,
+    // A leaf turned by t looks cos t as wide. Its near edge also looks taller than its far one.
+    move: (p, a, s) => { const k = clamp(a / 1.35), t = 1.5 * smooth(k), c = Math.cos(t), e = Math.sin(t), go = Math.max(0, a - 1.4) / .5; s.x = p.ox + (p.cx - p.ox) * c; s.sx = c + 1.2 / p.wide; s.sy = 1 + e * (.42 * p.near - .3); s.y = p.mid + (p.cy - p.mid) * s.sy - 1.7 * p.high * go * go; if (p.dim) { s.color = DARK; s.mix = .34 * e; } }
+  },
+  foldover: {
+    label: 'Paper fold', about: 'The page folds over itself, corner first, and shows its colored back', peek: .55, own: { ...RETRO, turn: -25 },
+    shapes: o => { const s = Math.max(2, Math.round(4 * o.u * o.q)), out = []; for (let y = 0; y < o.h; y += s) out.push(inPage(rect(0, y, o.w, s), o.w, o.h)); return out; },
+    init: (p, o) => { p.high = o.h; p.tall = Math.max(...p.pts.map(q => q[1])) * 2; p.color = goldenColor(3 + (Math.floor(p.cy / (22 * o.u)) & 1) * 4); }, delay: () => 0, round: 0, life: 1.9, even: true, hard: true, flat: true,
+    // A MIRROR THAT MOVES. The fold is a line sliding up. What it has passed lands as far
+    // above it as it was below:      new = 2 fold - old
+    move: (p, a, s) => { const q = a / p.life, fold = p.high * (1 - q * (1.15 - .15 * q)); s.moved = p.cy > fold; if (s.moved) { s.y = 2 * fold - p.cy; s.sy = 1 + 1.2 / p.tall; s.mix = .92; } }
+  },
+  wackybend: {
+    label: 'Wacky bend', about: 'The picture wobbles like rubber, wilder and wilder, until it snaps', peek: .6, own: RETRO,
+    shapes: o => { const s = Math.max(2, Math.round(5 * o.u * o.q)), out = []; for (let y = 0; y < o.h; y += s) out.push(inPage(rect(0, y, o.w, s), o.w, o.h)); return out; },
+    init: (p, o) => { p.at = (p.cy - o.y) / (46 * o.u); p.wide = o.w; }, delay: () => 0, round: 0, life: 2, even: true, hard: true, flat: true,
+    // Two waves run through the rows. They swing farther all the time, and squeeze and stretch
+    // the rows as they go; at the end each row lets go to the side it was swinging to.
+    move: (p, a, s) => { const w = Math.sin(p.at + 5 * a) + .45 * Math.sin(p.at * 2.3 - 7 * a), far = 78 * p.u * a ** 1.5, go = Math.max(0, a - 1.35) / .65; s.x = p.ox + (p.cx - p.ox) * (1 + .5 * Math.sin(p.at * .8 - 4 * a) * Math.min(1, a)) + far * w + Math.sign(w) * p.wide * 1.7 * go * go; s.sx = 1 + .5 * Math.sin(p.at * .8 - 4 * a) * Math.min(1, a); }
+  }
 };
 // The controls as a mode likes them: the usual values with its own on top.
 export const normalOf = mode => ({ ...BLAST_DEFAULTS, ...MODES[mode]?.own });
@@ -485,6 +579,7 @@ export const GROUPS = {
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
+  retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'kaboom', 'smokebomb', 'mushroomcloud', 'rubble', 'accordion', 'foldover', 'wackybend']],
   slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],
   color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
 };
@@ -573,7 +668,7 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
     p.delay /= ctl.wave; p.spin *= ctl.spin; if (!p.star) p.life *= ctl.life;
     // Blocks: sample the picture on a coarse grid centered on the piece.
     if (!p.star && !p.extra) p.chunk = (m.chunk ? PIXEL : ctl.chunk) * u;
-    if (p.vx !== undefined) { p.vx *= ctl.force; p.vy *= ctl.force; }
+    if (p.vx !== undefined) { p.vx *= ctl.force; p.vy *= ctl.force; } p.f = ctl.force;
     if (ctl.color === 'picture' || p.window || p.star && p.color === paper) return;
     const d = Math.hypot(p.cx - x, p.cy - y) / far, k = p.star ? (i - own) / Math.max(1, pieces.length - own - 1) : p.extra ? tone() : clamp(d);
     p.color = ctl.color === 'rainbow' ? oklch(.68, .15, 360 * (p.star ? k * 2 : k + Math.atan2(p.cy - y, p.cx - x) / TAU))
@@ -679,7 +774,8 @@ export function pose(b, p, t) {
   if (age >= 1) return null;
   // Whole-page prints keep the page's square corners.
   if (p.r * p.r < .9 * b.w * b.h) s.round = Math.min(.5, (m.round ?? .22) + (m.seams ? 0 : c.round)) * smooth(a / .25);
-  if (m.move && !p.extra) {
+  if (p.go) p.go(p, a, s);
+  else if (m.move && !p.extra) {
     if (p.loc) {        // let the mode move the piece in its own frame, then turn the result
       const q = p.loc; s.x = q.cx; s.y = q.cy; s.rot = 0; m.move(q, a, s); const z = rotate(s.x - b.OX, s.y - b.OY, b.tilt); s.x = b.x + z[0]; s.y = b.y + z[1]; s.rot += b.tilt;
     } else m.move(p, a, s);
@@ -838,7 +934,11 @@ export function paintBlast(dst, b, t, src, film = false) {
     const y0 = Math.max(0, Math.floor(Math.min(...pts.map(q => q[1])) - 1)), y1 = Math.min(h - 1, Math.ceil(Math.max(...pts.map(q => q[1])) + 1));
     const tilt = p.loc ? p.tilt : 0, ct = Math.cos(tilt), st = Math.sin(tilt);     // the cut was turned, but the picture on the piece was not
     const co = Math.cos(s.rot), si = Math.sin(s.rot), rimW = BLAST.border * b.ctl.border, L = p.sheet && s.moved ? liquidMaps(liquidAt(b, p, t, src)) : null;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      // A long slanted strip fills little of the box around it. Each edge says how far left or
+      // right this row can reach, so start and stop there (one pixel wider, to be safe).
+      let from = x0, to = x1; for (const e of edges) { const c = (y + .5 - e[3]) * e[1] + .5; if (e[0] > 1e-6) from = Math.max(from, Math.floor(e[2] - c / e[0] - 1.5)); else if (e[0] < -1e-6) to = Math.min(to, Math.ceil(e[2] - c / e[0] + .5)); }
+      for (let x = from; x <= to; x++) {
       const X = x + .5, Y = y + .5;
       let d = 1e9, gx = 0, gy = 0;
       // A seam gets no soft edge: a pixel belongs to one side or the other. Two
@@ -866,7 +966,7 @@ export function paintBlast(dst, b, t, src, film = false) {
       if (p.skin) dither(px, gx, gy, p.skin, b.ctl, b.u);
       const k = d < rimW && !flat ? .62 : 1;
       over(data, i, px[0] * k, px[1] * k, px[2] * k, Math.min(1, d + .5) * s.alpha * thin * whole * (see && !p.extra ? px[3] / 255 : 1));
-    }
+    } }
   }
   lofi(dst, b, t, film);
 }

@@ -13,7 +13,7 @@ describe('dithered pieces', () => {
       expect(at(255)[0]).toBe(255); expect(at(0)[0]).toBe(0); expect(Math.abs(at(100)[0] - 100), SKINS[skin]).toBeLessThan(33); expect(at(100)[1].size).toBe(2); }
   });
   test.each(GROUPS.lofi[1])('%s is dithered by default, and can be switched off', mode => { expect(normalOf(mode).skin).not.toBe('off'); expect(same(frozen(mode).page.data, frozen(mode, { skin: 'off' }).page.data)).toBe(false); });
-  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
+  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !GROUPS.retro[1].includes(m) && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
 });
 describe('melt and blend', () => {
   test.each(GROUPS.melts[1])('%s is smooth, keeps to its picture, and runs out', mode => { const n = normalOf(mode); expect(n.skin).toBe('off'); if (n.echo === 'stay') { expect(n.echoEnd).toBe('fade'); expect(n.meet).not.toBe('normal'); } const a = frozen(mode, {}, .4).page.data, b = frozen(mode, {}, .7).page.data; expect(same(a, b)).toBe(false); });

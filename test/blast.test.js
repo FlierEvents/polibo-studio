@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildBlast, inPage, MODES, normalOf, paintBlast, pose } from '../src/blast.js';
+import { buildBlast, GROUPS, inPage, MODES, normalOf, paintBlast, pose } from '../src/blast.js';
 import { Studio } from '../src/game.js';
 import { finish } from '../src/autopilot.js';
 import { LEVELS, parseLevel } from '../src/levels.js';
@@ -57,4 +57,9 @@ test.each(Object.keys(MODES).filter(m => MODES[m].stars))('%s: leaving out what 
     const [a, b] = [false, true].map(see => { const out = { w, h, data: new Uint8ClampedArray(w * h * 4).fill(255) }, q = buildBlast({ mode, w, h, x: 110, y: 90, seed: 4, ctl: { ...normalOf(mode), ...own } }); paintBlast(out, q, q.end * t, { w, h, data, see }); return out.data; });
     expect(Buffer.compare(Buffer.from(a.buffer), Buffer.from(b.buffer))).toBe(0);
   }
+});
+
+test.each(GROUPS.retro[1])('1998 style, %s: starts in full color, moves in choppy steps and keeps hard edges', mode => {
+  const g = picture(), b = buildBlast({ mode, w: 300, h: 200, x: 150, y: 100, seed: 4, ctl: normalOf(mode) }), at = t => { const out = new Page(300, 200); out.data.fill(255); paintBlast(out, b, t, g.page); return out.data; }, light = d => d.reduce((a, v) => a + v, 0) / d.length;
+  expect(light(at(.09)) - light(g.page.data)).toBeLessThan(2.5); expect(same(at(.6), at(.65))).toBe(true); expect(same(at(.6), at(.7))).toBe(false); for (const p of b.pieces) for (const t of [.3, .8, 1.3]) { const s = pose(b, p, t); if (s) expect(s.alpha).toBe(1); }
 });

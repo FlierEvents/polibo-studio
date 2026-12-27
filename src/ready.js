@@ -71,7 +71,17 @@ export const BLASTS = {
   bubbles: { 'Fizzy': { cell: .4, bend: 1.4 }, 'Soap film': { flow: 'shift', flowStep: 25, split: .5 }, 'Giant bubbles': { cell: 2.4, area: 420 } },
   funhouse: { 'Tall and thin': { cell: .5, bend: 2, flow: 'none' }, 'Carnival': { flow: 'shift', flowStep: 30, bend: 1.4 }, 'Broken mirror': { split: .8, bend: 2.4, cell: .6 } },
   wetglass: { 'Drizzle': { cell: .5 }, 'Storm window': { cell: 2, bend: 1.8, split: .6 }, 'Night drive': { flow: 'negative', flowStep: 40, area: WHOLE } },
-  hotwax: { 'Crayon box': { flow: 'poster', levels: 4, bend: 1.6 }, 'Lost candle': { flow: 'gray', trail: 6 }, 'Runny': { cell: .5, bend: 2.2, tear: .4 } }
+  hotwax: { 'Crayon box': { flow: 'poster', levels: 4, bend: 1.6 }, 'Lost candle': { flow: 'gray', trail: 6 }, 'Runny': { cell: .5, bend: 2.2, tear: .4 } },
+  colorrays: { 'Laser show': { behind: 'black', pieces: 2, force: 1.6 }, 'Pinwheel': { swirl: .6 }, 'Slow rays': { force: .5, detail: .5 } },
+  shockrings: { 'Alarm': { color: 'heat' }, 'Whirling waves': { swirl: .5 }, 'Soft drum': { force: .4, pieces: .6 } },
+  zigzag: { 'Thunderstorm': { behind: 'black', pieces: 2 }, 'One big crack': { pieces: .4, shape: 'splinters' }, 'Toy storm': { pixel: 1.5, look: 'sixteen' } },
+  kaboom: { 'Pow': { force: 1.6, detail: .5 }, 'Little pop': { force: .5, detail: 2 }, 'Spinning star': { swirl: .4, color: 'rainbow' } },
+  smokebomb: { 'Magic smoke': { color: 'rainbow', skinSteps: 2 }, 'Thick fog': { pieces: 2.2, skin: 'coarse' }, 'Windy day': { wind: .8, skin: 'off' } },
+  mushroomcloud: { 'Candy cloud': { color: 'rainbow', skin: 'off' }, 'Black and white': { recolor: 'gray', color: 'shadow', skinSteps: 2 }, 'Tower': { force: 1.5, pieces: 1.8 } },
+  rubble: { 'Demolition': { pieces: 2.2, shape: 'crumbs' }, 'Heavy blocks': { pieces: .4, shape: 'chunks', border: 3 }, 'Moon rubble': { gravity: -.8, life: 1.8 } },
+  accordion: { 'Paper fan': { swirl: .3 }, 'Tiny pleats': { detail: 2.5 }, 'Blinds': { turn: 90, detail: .6 } },
+  foldover: { 'Straight up': { turn: 0 }, 'Gift wrap': { turn: 45, color: 'rainbow' }, 'Negative side': { turn: -90, recolor: 'negative' } },
+  wackybend: { 'Jelly': { force: .5, detail: 2 }, 'Sideways': { turn: 90 }, 'Rubber band': { force: 2, detail: .5 } }
 };
 
 // EFFECTS have two sliders, Strength and Size, and a way to blend with what is behind them.

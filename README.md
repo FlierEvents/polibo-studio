@@ -165,6 +165,23 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 - Choosing an explosion sets the controls it likes. Each explosion keeps controls of its own, so moving or randomizing them changes that explosion and no other. **Reset** goes back to what that explosion likes.
 - To give a mode its own starting controls, add `own: { ... }` to it in `src/blast.js`.
 
+## 1998 style explosions
+
+Ten explosions in the manner of the children's paint programs of the late nineties: flat colors, chunky pixels, hard edges and about twelve frames a second. Find them under **Kind > 1998 style**.
+
+| Explosion | What it does |
+|---|---|
+| Color rays | Lines of color shoot out of the tap and push the picture away |
+| Shock waves | Rings of dashes roll out and shake the picture as they pass |
+| Zigzag lightning | Colored bolts, then it falls to bits |
+| Kaboom | A comic-book star |
+| Smoke bomb | Dithered smoke billows up |
+| Mushroom cloud | A column of fire and smoke that rolls over at the top |
+| Dust and rubble | Blocks crash to the floor and throw up dust |
+| Accordion | The picture folds up like a paper fan |
+| Paper fold | The page folds over and shows its colored back |
+| Wacky bend | It wobbles like rubber until it snaps |
+
 ## Melt and blend explosions
 
 Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
@@ -349,7 +366,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 65 explosions, as formulas of time |
+| `src/blast.js` | The 75 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |
