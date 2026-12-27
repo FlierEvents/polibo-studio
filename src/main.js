@@ -230,12 +230,15 @@ addEventListener('keydown', e => {
   if (/^[1-6]$/.test(k)) return ui.takeMatch(+k - 1); if (k === 'o') return app.set('solid', !g.settings.solid);
   if (k === 'l') return ui.toggleLayers(); if (k === ',' || k === '.') { const l = g.layers[g.layers.indexOf(g.layer) + (k === '.' ? 1 : -1)]; if (l) g.pickLayer(l.id); return; }
   if (k === 'enter' && g.poly) return g.closePoly(); if (k === 'enter' && g.nib?.nodes.length > 2 && !g.nib.closed) { g.nib.closed = true; return g.penRedo(); } if ((k === 'delete' || k === 'backspace') && g.picked && !g.sel) return g.usePicked('erase'); if ((k === 'delete' || k === 'backspace') && g.sel) return g.deleteItem();
+// A slider reached with Tab keeps the arrows. One moved by mouse or finger gives them back to the brush.
+addEventListener('change', e => { if (e.target.matches('input[type=range]:not(:focus-visible)')) canvas.focus({ preventScroll: true }); });
   if (k === '[' || k === ']') return app.step(k === ']' ? 1 : -1);
   if (k === '+' || k === '=') return app.zoomBy(1.25); if (k === '-') return app.zoomBy(.8); if (k === '0') return app.unzoom();
   if (k === 'v' && g.tool === 'select') return ui.nextPick(e.shiftKey ? -1 : 1);
   if (KEYS[k]) ui.pickTool(KEYS[k]);
 });
 addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ' && penDown) { penDown = false; g.up(); } });
+  if (k.startsWith('arrow') && e.target.matches?.('input[type=range]')) return;      // the slider moves itself
 function keyMove(dt) {
   if (!held.size) return; const x = held.has('arrowright') - held.has('arrowleft'), y = held.has('arrowdown') - held.has('arrowup'); if (!x && !y) return;
   // NORMALIZE: right + down together has length sqrt(2). Divide by the length or
