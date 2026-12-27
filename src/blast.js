@@ -11,7 +11,7 @@
 //   view.js draws the same pose() with the graphics card while it moves.
 import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
 import { BLAST, BLAST_DEFAULTS, FINE_CUT, PIXEL, TURNS, UNIT_H } from './config.js';
-import { C, goldenColor, HEAT, oklch, pick, ramp } from './colors.js';
+import { C, goldenColor as paletteColor, HEAT, oklch, pick, ramp } from './colors.js';
 import { centroid, clamp, clipHalf, golden, hash2, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
 import { capsuleCover, over, polyCover, sample } from './raster.js';
 import { BLENDS } from './blend.js';
@@ -19,6 +19,8 @@ import { WEAVE_NAMES, weaveAt, weaveMark } from './weaves.js';
 import { lofi } from './lofi.js';
 import { SCREENS, SIDE, tableOf } from './screens.js';
 
+// Modes ask for color 0, 1, 2 ... of the palette. "Other colors" makes them start farther on.
+let firstColor = 0; const goldenColor = i => paletteColor(i + firstColor);
 const circle = (n, bump = () => 1) => Array.from({ length: n }, (_, k) => { const a = k * TAU / n, r = bump(a); return [r * Math.cos(a), r * Math.sin(a)]; });
 const farCorner = o => Math.hypot(Math.max(o.x, o.w - o.x), Math.max(o.y, o.h - o.y));
 // Cut into rings, then cut each ring into n blocks. With n = 4 the "rings" are
@@ -611,7 +613,7 @@ export function splitUp(cells, shape, u, rand) {
 }
 
 export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / UNIT_H, ctl = {} }) {
-  ctl = { ...BLAST_DEFAULTS, c1: C.clay, c2: C.teal, ...ctl };
+  ctl = { ...BLAST_DEFAULTS, c1: C.clay, c2: C.teal, ...ctl }; firstColor = ctl.tones;
   const paper = { white: [255, 255, 255], black: [20, 20, 22], first: ctl.c1, second: ctl.c2 }[ctl.behind];
   const m = MODES[mode], rand = rng(seed), o = { w, h, x, y, u, rand, paper, ctl, n: ctl.pieces, fine: FINE_CUT.includes(mode) ? 1 / ctl.detail : 1 }, pieces = []; o.q = o.fine / Math.sqrt(ctl.pieces);
   // TURNING THE CUT. Rather than teach forty modes about angles, turn the page under them.

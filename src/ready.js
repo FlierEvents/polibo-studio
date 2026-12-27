@@ -151,8 +151,8 @@ export function readyFor(g, t = g.tool) {
   const o = g.opts[t], [list, normal] = t === 'blast' ? [BLASTS[o.mode], normalOf(o.mode)] : t === 'mix' ? [(o.mode === 'mega' ? PAGE : BRUSH)[o.kind], EFFECT] : [];
   return list ? { Normal: normal, ...Object.fromEntries(Object.entries(list).map(([k, v]) => [k, { ...normal, ...v }])) } : null;
 }
-// Which one the controls match now, if any.
-export const readyNow = (g, t = g.tool) => Object.entries(readyFor(g, t) || {}).find(([, v]) => Object.keys(v).every(k => v[k] === g.adv[t][k]))?.[0];
+// Which one the controls match now, if any. Other colors of the palette do not make it another.
+export const readyNow = (g, t = g.tool) => Object.entries(readyFor(g, t) || {}).find(([, v]) => Object.keys(v).every(k => k === 'tones' || v[k] === g.adv[t][k]))?.[0];
 export const useReady = (g, name, t = g.tool) => { g.adv[t] = { ...readyFor(g, t)[name] }; };
 // The dice: any named one but the one in use.
 export function rollReady(g, t = g.tool) { const l = Object.keys(readyFor(g, t)).filter(k => k !== 'Normal' && k !== readyNow(g, t)), k = l[Math.random() * l.length | 0]; useReady(g, k, t); return k; }

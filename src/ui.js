@@ -80,7 +80,7 @@ export function textBitmap(o) {
 }
 
 // The explosion controls that change how a mode's little picture looks.
-const LOOK_KEYS = ['detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
+const LOOK_KEYS = ['tones', 'detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
 
 export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
@@ -216,9 +216,9 @@ export class UI {
     const put = (list, f) => { list.forEach((c, i) => set(c[0], f(c), i === list.length - 1)); this.moreKey = null; this.more(); };
     // The way back covers every control, also those that are hidden just now: changing one can
     // bring others in or out of the panel.
-    const whole = [...ADV[t], ...shape], place = [t, it?.id, t === 'blast' && g.opts.blast.mode, art, every].join(), keep = () => { this.wasBefore = { place, v: Object.fromEntries(whole.map(c => [c[0], value(c)])) }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
+    const whole = [...ADV[t], ...shape], place = [t, it?.id, t === 'blast' && g.opts.blast.mode, art, every].join(), keep = () => { this.wasBefore = { place, v: Object.fromEntries(whole.map(c => [c[0], value(c)])), colors: [g.color, g.color2] }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
     // Randomize one group, or everything in the panel. The kind of brush or explosion stays.
-    const any = c => geo(c[0]) && c[0] === 'lean' ? 0 : geo(c[0]) && c[0] === 'detail' ? 1 : tame(c), shuffle = (list, f = any) => { keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, f); };
+    const any = c => geo(c[0]) && c[0] === 'lean' ? 0 : geo(c[0]) && c[0] === 'detail' ? 1 : tame(c), shuffle = (list, f = any) => { keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, f); this.diceColors(); };
     const make = c => {
       const [k, label, , a, b, st, unit] = c, id = 'a-' + k, choice = typeof a === 'object';
       const pill = el('button.pill', { title: 'Back to normal', ariaLabel: 'Reset ' + label, onclick: () => { reset([c]); $('#' + id)?.focus({ preventScroll: true }); } });
@@ -245,7 +245,7 @@ export class UI {
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
     box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
-      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(all, c => half(c, any))), resetAll, wide('back', 'Go back', () => { const v = before; keep(); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...hasPresets(t) && this.presets[t].length ? [this.presetCard()] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
+      el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(all, c => half(c, any))), resetAll, wide('back', 'Go back', () => { const v = before, c = this.wasBefore.colors; keep(); this.wearColors(c); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...hasPresets(t) && this.presets[t].length ? [this.presetCard()] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
   // A word layer's own controls. Built once for each layer; after that only the values are
@@ -323,19 +323,19 @@ export class UI {
   // under: the explosion it landed on, and the controls that one had, which come back too.
   // same: only the controls changed, so the picker can stay in the group it shows.
   jump(f, same) {
-    const g = this.g, t = g.tool, was = take(g), blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
+    const g = this.g, t = g.tool, was = { ...take(g), colors: [g.color, g.color2] }, blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
     this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped(same);
   }
   jumped(same) { this.wasBefore = null; this.moreKey = null; this.showOn = !same; const g = this.g, o = g.opts; if (g.tool === 'blast' && !same) this.kind = 'all'; if (g.tool === 'mix' && !same) this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
-  rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => roll(g)); g.report('corner', { i: Math.random() * 7 | 0 }); }
-  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
+  rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => { roll(g); this.diceColors(); }); g.report('corner', { i: Math.random() * 7 | 0 }); }
+  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
   // READY-MADE PRESETS of the chosen explosion or effect: a menu of names, and a dice that picks
   // one. They change only its controls. Back takes them back, like the big dice.
   ready() {
     const g = this.g, all = readyFor(g); if (!all) return null; const now = readyNow(g), use = f => { this.jump(f, true); g.report('switch', { on: true }); };
     return [el('label.named', {}, 'Preset', el('select', { id: 'ready', ariaLabel: 'Preset', onchange: e => use(() => useReady(g, e.target.value)) }, ...now ? [] : [el('option', { value: '', selected: true, disabled: true }, 'My own')], ...Object.keys(all).map(k => el('option', { value: k, selected: k === now }, k)))),
-      el('button.line.die', { id: 'rollReady', title: 'Pick a preset at random', ariaLabel: 'Pick a preset at random', onclick: () => use(() => rollReady(g)) }, icon(I.dice))];
+      el('button.line.die', { id: 'rollReady', title: 'Pick a preset at random', ariaLabel: 'Pick a preset at random', onclick: () => use(() => { rollReady(g); this.diceColors(); }) }, icon(I.dice))];
   }
   // i: overwrite that one. Without it, add one.
   savePreset(i = this.presets[this.g.tool].length) { const g = this.g; this.presets[g.tool][i] = take(g); this.presetsChanged(); g.report('door', { open: true }); }
@@ -491,6 +491,13 @@ export class UI {
     else { g.color = rollColor(r, g.mood, g.color); const f = matches(g.color, g.match).slice(1); g.color2 = [...f[r() * 3 | 0][1]]; }
     this.picking = false; this.pick = null; this.root = null; this.wearIt(); this.used(g.color2); this.used(g.color); g.report('corner', { i: 5 }); g.report('color', { color: g.color, x: .5 }); g.emit('change');
   }
+  // NEW COLORS WITH EVERY RANDOMIZE, if Settings says so. Both come straight from the palette,
+  // and an explosion starts at another place in it. A color that is held stays.
+  diceColors() {
+    const g = this.g, r = Math.random, held = this.held; if (!g.settings.diceColors) return;
+    this.wearColors([held[1] ? g.color : rollColor(r, 'palette', g.color), held[2] ? g.color2 : rollColor(r, 'palette', g.color2)]); if (g.tool === 'blast') g.adv.blast.tones = r() * 41 | 0; this.moreKey = null; this.app.keepControls(); g.emit('change');
+  }
+  wearColors([a, b]) { const g = this.g; if (hex(a) === hex(g.color) && hex(b) === hex(g.color2)) return; this.remember(); [g.color, g.color2] = [a, b]; this.picking = false; this.pick = null; this.root = null; this.wearIt(); g.emit('change'); }
   other(list, not, r) { const l = list.filter(c => hex(c) !== hex(not)); return [...l[r() * l.length | 0]]; }
   setPalette(k) { const was = this.g.settings.colorSet; if (k === was) return; this.sets = [...this.sets.slice(-19), was]; this.app.set('colorSet', k); this.g.report('color', { color: PALETTE.colors[16], x: .5 }); }
   rollPalette() { this.setPalette(Math.random() < .5 ? 'mix-' + (1 + Math.random() * 99999 | 0) : paletteName(rollColor(Math.random, 'any'), ['opposite', 'near', 'triangle', 'square', 'neighbors'][Math.random() * 5 | 0])); }
