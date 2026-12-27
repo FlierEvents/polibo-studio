@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildBlast, inPage, MODES, paintBlast, pose } from '../src/blast.js';
+import { buildBlast, inPage, MODES, normalOf, paintBlast, pose } from '../src/blast.js';
 import { Studio } from '../src/game.js';
 import { finish } from '../src/autopilot.js';
 import { LEVELS, parseLevel } from '../src/levels.js';
@@ -50,3 +50,11 @@ test('big rings only ever move outward, and an inner ring never catches an outer
   for (let t = 0; t < b.end; t += .05) { let last = 0; for (const p of ring) { const s = pose(b, p, t); if (!s) continue; const d = Math.hypot(s.x - 300, s.y - 200); expect(d).toBeGreaterThan(far(p) - 1e-6); expect(d).toBeGreaterThan(last - 1); last = d; } }
 });
 test('a growing ring has no cracks between its blocks', () => { const w = 300, h = 200, src = new Page(w, h), out = new Page(w, h), b = buildBlast({ mode: 'rings', w, h, x: 150, y: 100 }); src.data.fill(0); for (let i = 3; i < src.data.length; i += 4) src.data[i] = 255; const b1 = { ...b, pieces: b.pieces.filter(p => Math.round(Math.hypot(p.cx - 150, p.cy - 100) / (27 * b.u) - .5) === 3) }; const t = b1.pieces[0].delay + .5; paintBlast(out, b1, t, src); const r = Math.hypot(b1.pieces[0].cx - 150, b1.pieces[0].cy - 100) * Math.exp(1.5 * .25); let light = 0, seen = 0; for (let a = 0; a < 6.28; a += .01) { const x = Math.floor(150 + r * Math.cos(a)), y = Math.floor(100 + r * Math.sin(a)); if (x < 0 || y < 0 || x >= w || y >= h) continue; seen++; if (out.data[(y * w + x) * 4] > 3) light++; } expect(seen).toBeGreaterThan(300); expect(light).toBe(0); });
+// A layer that may have holes is painted in full, so it shows what the shortcut must give.
+test.each(Object.keys(MODES).filter(m => MODES[m].stars))('%s: leaving out what later shapes cover changes nothing', mode => {
+  const w = 300, h = 200, data = new Uint8ClampedArray(w * h * 4).map((_, i) => i % 4 === 3 ? 255 : i * 7 + (i / 1200 | 0) * 5);
+  for (const own of [{}, { feather: 0 }, { feather: .4, edge: 'dots', glass: 'shift' }, { glass: 'poster', swirl: .5, meet: 'multiply', by: .6 }]) for (const t of [.3, .5, .7]) {
+    const [a, b] = [false, true].map(see => { const out = { w, h, data: new Uint8ClampedArray(w * h * 4).fill(255) }, q = buildBlast({ mode, w, h, x: 110, y: 90, seed: 4, ctl: { ...normalOf(mode), ...own } }); paintBlast(out, q, q.end * t, { w, h, data, see }); return out.data; });
+    expect(Buffer.compare(Buffer.from(a.buffer), Buffer.from(b.buffer))).toBe(0);
+  }
+});

@@ -629,12 +629,18 @@ const lumOf = c => .3 * c[0] + .59 * c[1] + .11 * c[2], tintOf = (l, c, k) => l 
 // TURNING A HUE WITHOUT TABLES. Gray lies along the line r = g = b. Turning a color about
 // that line leaves its brightness roughly alone and changes only its hue (Rodrigues' formula
 // for the axis (1,1,1) / sqrt 3).
-export function glassy(kind, c, own, layer, ctl) {
+// The answer goes into `out`, not into a new array: this runs for every pixel.
+export function glassy(out, kind, c, own, layer, ctl) {
   const n = ctl.levels - 1, step = v => Math.min(n, Math.floor(v * ctl.levels)) / n, l = lumOf(c);
-  if (kind === 1) return c.map(v => 1 - v); if (kind === 2) return c.map(step); if (kind === 3) return c.map(v => 1 - step(v));
-  if (kind === 4) { const a = ctl.hueBy * (layer + 1) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a) / Math.sqrt(3), m = (c[0] + c[1] + c[2]) / 3 * (1 - co); return [0, 1, 2].map(k => clamp(c[k] * co + (c[(k + 2) % 3] - c[(k + 1) % 3]) * si + m)); }
-  if (kind === 5) return [c[1], c[2], c[0]]; if (kind === 6) return [0, 1, 2].map(k => tintOf(l, own, k));
-  if (kind === 7) { const [d, e] = lumOf(ctl.c1) < lumOf(ctl.c2) ? [ctl.c1, ctl.c2] : [ctl.c2, ctl.c1]; return [0, 1, 2].map(k => (d[k] + (e[k] - d[k]) * l) / 255); } return [l, l, l];
+  if (kind === 1) for (let k = 0; k < 3; k++) out[k] = 1 - c[k];
+  else if (kind === 2) for (let k = 0; k < 3; k++) out[k] = step(c[k]);
+  else if (kind === 3) for (let k = 0; k < 3; k++) out[k] = 1 - step(c[k]);
+  else if (kind === 4) { const a = ctl.hueBy * (layer + 1) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a) / Math.sqrt(3), m = (c[0] + c[1] + c[2]) / 3 * (1 - co); for (let k = 0; k < 3; k++) out[k] = clamp(c[k] * co + (c[(k + 2) % 3] - c[(k + 1) % 3]) * si + m); }
+  else if (kind === 5) for (let k = 0; k < 3; k++) out[k] = c[(k + 1) % 3];
+  else if (kind === 6) for (let k = 0; k < 3; k++) out[k] = tintOf(l, own, k);
+  else if (kind === 7) { const swap = lumOf(ctl.c1) >= lumOf(ctl.c2), d = swap ? ctl.c2 : ctl.c1, e = swap ? ctl.c1 : ctl.c2; for (let k = 0; k < 3; k++) out[k] = (d[k] + (e[k] - d[k]) * l) / 255; }
+  else out[0] = out[1] = out[2] = l;
+  return out;
 }
 // CHANGED PIECES. The same rules for ordinary pieces: which one, or 0 for none.
 // ALONG THE WAY. The change can also grow with the distance a spot has come from its own place in
@@ -734,6 +740,7 @@ export function rounded(pts, r) {
 // PULLING COLORS APART: the top print reads red from a moment ago and blue from a moment ahead,
 // so wherever the paint moves they no longer lie on top of each other.
 function liquidMaps(L) { L.maps = Array.from({ length: L.prints }, (_, n) => { const a = L.a - n * L.gap; return n && a <= 0 ? null : mapOf(L, a); }); if (L.split) L.sides = [1 - .3 * L.split, 1 + .3 * L.split].map(k => mapOf(L, L.a * k)); return L; }
+const FROM = [0, 0, 0], TO = [0, 0, 0];      // one pixel's color before and after glassy(), from 0 to 1
 const ONE = [0, 0, 0, 0], SIDE_INK = [0, 0, 0, 0], MIX = [0, 0, 0];
 function liquidPixel(L, src, x, y, px, o, ctl) {
   let full = 0; MIX[0] = MIX[1] = MIX[2] = 0; const over = L.kind === 2, thin = L.clean && (L.prints > 1 || over) && !src.see;
@@ -745,7 +752,7 @@ function liquidPixel(L, src, x, y, px, o, ctl) {
     // Clean paper: the closer a color is to white, the less it changes. The slope is long
     // because a half-covered rim pixel is a pale color, and its negative would draw a dark line.
     let k = L.flow ? changed(L, far) : 0; if (L.clean) k *= smooth(ink * 1.7);
-    if (k > 0) { const c = [ONE[0] / 255, ONE[1] / 255, ONE[2] / 255], q = glassy(L.flow, c, c, L.flow === 4 ? far / L.step - 1 : 0, ctl); for (let i = 0; i < 3; i++) ONE[i] += (q[i] * 255 - ONE[i]) * k; }
+    if (k > 0) { for (let i = 0; i < 3; i++) FROM[i] = ONE[i] / 255; const q = glassy(TO, L.flow, FROM, FROM, L.flow === 4 ? far / L.step - 1 : 0, ctl); for (let i = 0; i < 3; i++) ONE[i] += (q[i] * 255 - ONE[i]) * k; }
     // White paper in a trail is see-through. A pale rim is paint thinned with white: take the
     // white out again, or every print would wear a light outline.
     if (thin) { const thick = clamp(ink * 6); if (thick < .004) continue; if (thick < 1) for (let i = 0; i < 3; i++) ONE[i] = clamp((ONE[i] - 255 * (1 - thick)) / thick / 255) * 255; cover *= thick; }
@@ -754,6 +761,23 @@ function liquidPixel(L, src, x, y, px, o, ctl) {
   // Drips run over the picture, so the picture is still there beside them.
   if (over && full < 1) { sample(src, x, y, ONE); const add = (1 - full) * (src.see ? ONE[3] / 255 : 1); for (let i = 0; i < 3; i++) MIX[i] += ONE[i] * add; full += add; }
   px[3] = 255; if (full > 0) for (let i = 0; i < 3; i++) px[i] = MIX[i] / full; return full;
+}
+
+// How far a big shape's outline reaches in each of AROUND directions, looked up once.
+const AROUND = 720;
+const reachOf = p => p.reach ??= (() => { const N = AROUND, R = new Float32Array(N + 1), n = p.pts.length; for (let i = 0; i <= N; i++) { const a = i / N * TAU, c = Math.cos(a), q = Math.sin(a); for (let k = 0; k < n; k++) { const [ax, ay] = p.pts[k], [bx, by] = p.pts[(k + 1) % n], ex = bx - ax, ey = by - ay, z = c * ey - q * ex; if (Math.abs(z) < 1e-12) continue; const d = (ax * ey - ay * ex) / z, v = (ax * q - ay * c) / z; if (d > 0 && v >= -1e-6 && v <= 1.000001) R[i] = Math.max(R[i], d); } } return R; })();
+const unit = (d, i) => { for (let k = 0; k < 3; k++) FROM[k] = d[i + k] / 255; return FROM; };
+// DO NOT PAINT WHAT WILL BE COVERED. Big shapes grow over one another, a dozen deep, and
+// each one takes its color from the picture, not from the shapes below it. So under the
+// solid middle of a later shape nothing needs painting. For every piece: the largest such
+// middle that is still to come, as a circle, one pixel smaller to be safe.
+function hiders(b, list, t, thin) {
+  const out = []; let top = null; if (thin) return out;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const p = list[i]; out[i] = top; if (!p.star || p.last || !(p.glass || p.soft)) continue;
+    const s = pose(b, p, t), r = s ? reachOf(p).reduce((a, v) => Math.min(a, v)) * s.sx * (1 - p.soft) - 1 : 0; if (r > (top?.r || 0)) top = { x: s.x, y: s.y, r };
+  }
+  return out;
 }
 
 // Draw one moment of the blast into real pixels. `src` is the picture before.
@@ -770,22 +794,25 @@ export function paintBlast(dst, b, t, src, film = false) {
   // narrowest point (.6 of its size) reaches past the farthest corner.
   const spot = {}, change = recolorOf(b.ctl), few = b.ctl.recolorBy, along = b.ctl.along === 'yes' ? ALONG * b.u : 0;
   const from = thin < 1 ? 0 : Math.max(0, b.pieces.findLastIndex(p => p.star && !p.pop && !p.window && (pose(b, p, t)?.sx ?? 0) * .6 * (1 - (p.soft || 0)) > p.far));
-  for (const p of b.pieces.slice(from)) {
+  const list = b.pieces.slice(from), hider = hiders(b, list, t, see || thin < 1);
+  for (const [at, p] of list.entries()) {
     const s = pose(b, p, t);
     if (!s || s.sx < .02 || s.sy < .02 || s.alpha <= 0) continue;
     const local = s.round ? rounded(p.pts, s.round) : p.pts;
     const pts = local.map(q => { const r = rotate(q[0] * s.sx, q[1] * s.sy, s.rot); return [r[0] + s.x, r[1] + s.y]; });
-    // Glass, or any soft shape: ask of every pixel how far out it is. The outline's reach in
-    // each of 720 directions is looked up once; the pixel's distance over that is 0 to 1.
+    // Glass, or any soft shape: ask of every pixel how far out it is: its distance over
+    // the outline's reach in that direction, 0 to 1.
     if (p.star && !p.last && (p.glass || p.soft)) {
-      const N = 720, reach = p.reach ??= (() => { const R = new Float32Array(N + 1), n = p.pts.length; for (let i = 0; i <= N; i++) { const a = i / N * TAU, c = Math.cos(a), q = Math.sin(a); for (let k = 0; k < n; k++) { const [ax, ay] = p.pts[k], [bx, by] = p.pts[(k + 1) % n], ex = bx - ax, ey = by - ay, z = c * ey - q * ex; if (Math.abs(z) < 1e-12) continue; const d = (ax * ey - ay * ex) / z, v = (ax * q - ay * c) / z; if (d > 0 && v >= -1e-6 && v <= 1.000001) R[i] = Math.max(R[i], d); } } return R; })();
+      const N = AROUND, reach = reachOf(p), top = hider[at], q = [0, 0, 0];
       const far = Math.max(...reach) * s.sx, x0 = Math.max(0, Math.floor(s.x - far)), x1 = Math.min(w - 1, Math.ceil(s.x + far)), y0 = Math.max(0, Math.floor(s.y - far)), y1 = Math.min(h - 1, Math.ceil(s.y + far)), own = s.color.map(v => v / 255), g = b.ctl.glassBy, keep = p.window || !p.glass;
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) { const half = top ? top.r * top.r - (y + .5 - top.y) ** 2 : 0, skip = half > 0 ? Math.sqrt(half) : 0; for (let x = x0; x <= x1; x++) {
+        if (skip && Math.abs(x + .5 - top.x) < skip) { x = Math.floor(top.x + skip - .5); continue; }
         const dx = x + .5 - s.x, dy = y + .5 - s.y, r = Math.hypot(dx, dy), a = mod(Math.atan2(dy, dx) - s.rot, TAU) / TAU * N, k = a | 0, R = (reach[k] + (reach[k + 1] - reach[k]) * (a - k)) * s.sx; if (r > R + .5) continue;
-        const i = (y * w + x) * 4, al = see && (p.glass || p.window) ? src.data[i + 3] / 255 : 1; let q; if (p.window) q = [src.data[i], src.data[i + 1], src.data[i + 2]]; else if (!p.glass) q = [...s.color]; else { const f = glassy(p.glass, [src.data[i] / 255, src.data[i + 1] / 255, src.data[i + 2] / 255], own, p.layer, b.ctl); q = f.map((v, k) => (own[k] + (v - own[k]) * g) * 255); }
+        const i = (y * w + x) * 4, al = see && (p.glass || p.window) ? src.data[i + 3] / 255 : 1;
+        if (p.glass && !p.window) { glassy(TO, p.glass, unit(src.data, i), own, p.layer, b.ctl); for (let k = 0; k < 3; k++) q[k] = (own[k] + (TO[k] - own[k]) * g) * 255; } else for (let k = 0; k < 3; k++) q[k] = p.window ? src.data[i + k] : s.color[k];
         if (!p.window) { mixIn(q, i); if (p.skin) dither(q, x + .5, y + .5, p.skin, b.ctl, b.u); }
         const c = (p.soft > .004 ? rimOf(b.ctl, p.soft, 1 - r / R, x + .5, y + .5, b.u) : Math.min(1, R + .5 - r)) * al * (p.window ? 1 : thin); if (c > 0) over(data, i, q[0], q[1], q[2], c);
-      }
+      } }
       continue;
     }
     if (p.star && film && (p.last || p.window)) {
@@ -831,7 +858,7 @@ export function paintBlast(dst, b, t, src, film = false) {
         if (p.chunk >= 1) { lx = Math.floor(lx / p.chunk + .5) * p.chunk; ly = Math.floor(ly / p.chunk + .5) * p.chunk; }
         if (L) whole = liquidPixel(L, src, lx + p.cx, ly + p.cy, px, spot, b.ctl);
         else sample(src, clamp(lx + p.cx, .5, w - .5), clamp(ly + p.cy, .5, h - .5), px);
-        if (change && !p.sheet && !p.extra) { const far = along ? Math.hypot(X - ux - p.cx, Y - uy - p.cy) / along : 1, q = glassy(change, [px[0] / 255, px[1] / 255, px[2] / 255], null, far - 1, b.ctl), by = change === 4 ? few : few * Math.min(1, far); for (let k = 0; k < 3; k++) px[k] += (q[k] * 255 - px[k]) * by; }
+        if (change && !p.sheet && !p.extra) { const far = along ? Math.hypot(X - ux - p.cx, Y - uy - p.cy) / along : 1, q = glassy(TO, change, unit(px, 0), null, far - 1, b.ctl), by = change === 4 ? few : few * Math.min(1, far); for (let k = 0; k < 3; k++) px[k] += (q[k] * 255 - px[k]) * by; }
       }
       if (s.mix) for (let q = 0; q < 3; q++) px[q] = (s.mix < 1 ? px[q] * (1 - s.mix) : 0) + s.color[q] * s.mix;
       if (mark) weaveMark(px, mark);
