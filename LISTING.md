@@ -42,7 +42,7 @@ Paint something. Then blow it up. Tap once to light the fuse, tap again and the 
 That loop is the whole app. The rest is there to serve it.
 
 SIXTEEN TOOLS
-Draw, Brush, Spray, Fill, Mixer, Smear, Stamp, Clone, Text, Select, Magic wand, Grab, Cut, Erase and Explode, plus Sound, which paints with your voice.
+Draw, Brush, Spray, Fill, Effects, Smear, Stamp, Clone, Text, Select, Magic wand, Grab, Cut, Erase and Explode, plus Sound, which paints with your voice.
 
 EVERY SOUND IS MADE, NOT RECORDED
 Colours have notes. Each column of the palette is one step of the scale, so a picture plays as you paint it. Explosions are heard piece by piece as they fly, so slow motion and freezing stay in time.

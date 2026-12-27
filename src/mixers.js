@@ -124,7 +124,7 @@ export const MEGA = {
 };
 // How the picker sorts them.
 const FIRST = { mirror: 'mirrors', flip: 'mirrors', kaleido: 'mirrors', many: 'mirrors', ripple: 'bends', twist: 'bends', wobble: 'bends', frosted: 'texture', blocks: 'pieces', opposite: 'color', hue: 'color', sketch: 'texture', newsprint: 'texture' };
-export const FAMILIES = Object.fromEntries(Object.entries({ all: 'All mixers', mirrors: 'Mirrors and folds', bends: 'Bends', pieces: 'Cut to pieces', color: 'Color', texture: 'Texture' }).map(([k, l]) => [k, [l, Object.keys(MEGA).filter(m => k === 'all' || (MEGA[m][2] || FIRST[m]) === k)]]));
+export const FAMILIES = Object.fromEntries(Object.entries({ all: 'All effects', mirrors: 'Mirrors and folds', bends: 'Bends', pieces: 'Cut to pieces', color: 'Color', texture: 'Texture' }).map(([k, l]) => [k, [l, Object.keys(MEGA).filter(m => k === 'all' || (MEGA[m][2] || FIRST[m]) === k)]]));
 export function mega(page, kind, u, { strength = 1, detail = 1 } = {}) { page.strength = strength; page.detail = detail; setTurn(1.2 * strength); MEGA[kind][1](page, u); page.markAll(); }
 
 // "once" mixers change each spot only once per drag; the others build up.

@@ -86,7 +86,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | | Mouse or touch | Keyboard |
 |---|---|---|
 | Paint | Drag | Arrow keys move, hold Space to paint |
-| Tools | Tap a button | D draw, B brush, S spray, A sound, F fill, M mixer, W smear, R stamp, N clone, T text, G grab, V select, X cut, E erase, K explode |
+| Tools | Tap a button | D draw, B brush, S spray, A sound, F fill, M effects, W smear, R stamp, N clone, T text, G grab, V select, X cut, E erase, K explode |
 | Colors and palettes | Tap your two colors | Q |
 | Matching colors | The six swatches beside them, or the little wheel | 1 to 6, H for the next, J for a matching second color |
 | Random colors, palette | Dice | U, Shift+U. Z goes back |
@@ -191,7 +191,7 @@ Color circles and the other modes with big colored shapes show the picture throu
 
 - **Shape** (first button for Draw, Brush, Erase and Clone) opens 35 tips: polygons, flat and slanted nibs, combs, dots, stars, hearts, gears, arrows and more. Solid tips leave a line; pictures like stars leave separate prints. **Leaves** can force either.
 - Under the shapes: turn, squash, point along the stroke, space between prints, mix of sizes, scatter.
-- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, Mixer, Spray and cookie cutters stop at 120 and 360.
+- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, Effects, Spray and cookie cutters stop at 120 and 360.
 - To add a tip, add polygons inside a circle of radius 1 to `TIPS` in `src/tips.js`.
 
 ## Turning and varying explosions
@@ -217,7 +217,7 @@ Pick **Select (V)** and choose how, with the icons above the picture or the butt
 
 **To work on the whole layer again,** press **Ctrl+D** or tap **Whole layer** at the top of the picture. The button is there whenever a selection or *Stay in shape* limits your paint. If a tool finds nothing to change, the same place says why: outside the selection, a hidden layer, or an empty one, with a button to put it right.
 
-Then **Move, Cut, Copy, Paste, Fill, Erase** or **To new layer**. Fill uses whatever the Fill tool is set to. While something is selected, every painting tool, mixer and eraser only works inside it. 
+Then **Move, Cut, Copy, Paste, Fill, Erase** or **To new layer**. Fill uses whatever the Fill tool is set to. While something is selected, every painting tool, effect and eraser only works inside it. 
 
 - **Double-click** a color to select that patch. **Ctrl-click** adds or takes away a patch, **Ctrl+double-click** takes that color everywhere. Hold **Shift** while dragging to add, **Alt** to take away.
 - **Everything on a layer:** Ctrl-click the layer's row, or **Select its content** in the Layers panel.
@@ -255,7 +255,7 @@ The arithmetic is in `src/frame.js`, the window in `src/exporter.js`, the vintag
 
 Pick **Text**, then **Squash, Puff, Bits, Headline** or **Slash**. Each has its own typeface and its own way to bend. You choose the size, two colors, the style (solid, outline, hollow, shadow, stacked, stripes, fade), the warp, the kerning and the letter spacing.
 
-The words become paint on a layer of their own. Brushes, mixers, smears, explosions and **Pull into shape** (the grab points) treat them like any paint. Tap them with the Text tool to change them later: they are drawn again in the same place, with the same bend, and if they were exploded last, the new words explode the same way. Paint added on top is not kept, but Undo brings it back.
+The words become paint on a layer of their own. Brushes, effects, smears, explosions and **Pull into shape** (the grab points) treat them like any paint. Tap them with the Text tool to change them later: they are drawn again in the same place, with the same bend, and if they were exploded last, the new words explode the same way. Paint added on top is not kept, but Undo brings it back.
 
 **Kerning** here works by eye: it measures the white between the letters and evens it out. To add a look, add a line to `LOOKS` in `src/wordart.js` and its font to `src/textstyles.js`.
 
@@ -277,7 +277,7 @@ The words become paint on a layer of their own. Brushes, mixers, smears, explosi
 
 ## Mixing with the layer behind
 
-Smear, Mixer, Erase, Cut and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. The Mixer works with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and mixers pick up the layers below too.
+Smear, Effects, Erase, Cut and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. Effects work with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and effects pick up the layers below too.
 
 ## The dots
 
@@ -335,8 +335,8 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/blast.js` | The 65 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
-| `src/mixers.js` | Electric Mixers |
-| `src/menus.js` | Which explosions and mixers share a button |
+| `src/mixers.js` | The Effects tool |
+| `src/menus.js` | Which explosions and effects share a button |
 | `src/blend.js` | Blend modes and ways to mix two colors |
 | `src/layers.js` | The layer list, masks, and looking down through the stack |
 | `src/stack.js` | The same on the graphics card, for moving pictures |
@@ -439,7 +439,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | Turning a hue by an angle | Colors that go well together | `colors.js` `friends` |
 | Counting in bins | The main colors of a picture | `colors.js` `mainColors` |
 | Surface normal and light | Shaded balls in the spray can | `brushes.js` `solid` |
-| Ordered dithering | Newsprint mixer | `mixers.js` |
+| Ordered dithering | Newsprint effect | `mixers.js` |
 | Fourier-style shapes | Flower and blob cutters, paint splats | `game.js` `COOKIES`, `blast.js` `splats` |
 | Autocorrelation, logarithms | Hearing pitch for Sound Art | `math.js` `pitchOf`, `brushes.js` `pitchColor` |
 | Twelfth root of 2 | Musical notes | `math.js` `semitone`, `tuning.js` |
