@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { buildBlast, GROUPS, MODES, normalOf, paintBlast } from '../src/blast.js';
 import { TURNS } from '../src/config.js';
 import { Studio } from '../src/game.js';
-import { calmDown, changed, field, FIELDS, liquidAt, mapOf, settle, warp as raw, WHOLE } from '../src/liquid.js';
+import { changed, field, FIELDS, liquidAt, mapOf, settle, warp as raw, WHOLE } from '../src/liquid.js';
 
 const warp = (L, x, y, a, o) => settle(L, raw(L, x, y, a, o), a), still = { burst: 0, tear: 0, trail: 0, area: WHOLE };
 const modes = GROUPS.liquid[1], blast = (mode, ctl = {}, o = {}) => buildBlast({ mode, w: 300, h: 200, x: 140, y: 90, seed: 6, ctl: { ...normalOf(mode), ...ctl }, ...o }), now = (b, t) => liquidAt(b, b.pieces.find(p => p.sheet), t, src);

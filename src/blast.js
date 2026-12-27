@@ -12,7 +12,7 @@
 import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
 import { BLAST, BLAST_DEFAULTS, FINE_CUT, PIXEL, TURNS, UNIT_H } from './config.js';
 import { C, goldenColor, HEAT, oklch, pick, ramp } from './colors.js';
-import { centroid, clamp, clipHalf, golden, hash2, inPoly, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
+import { centroid, clamp, clipHalf, golden, hash2, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
 import { capsuleCover, over, polyCover, sample } from './raster.js';
 import { BLENDS } from './blend.js';
 import { WEAVE_NAMES, weaveAt, weaveMark } from './weaves.js';
@@ -624,7 +624,7 @@ export function backOf(b, src, film) {
 
 // WHAT A BIG SHAPE DOES TO THE PICTURE UNDER IT. One rule per kind, on red, green and blue
 // from 0 to 1; shapes.js has the same list for the graphics card.
-export const GLASS = ['paint', 'negative', 'poster', 'posterneg', 'shift', 'trade', 'tint', 'duo', 'gray'], CYCLE = [1, 2, 4, 3, 6, 5, 7].map(i => i);
+export const GLASS = ['paint', 'negative', 'poster', 'posterneg', 'shift', 'trade', 'tint', 'duo', 'gray'], CYCLE = [1, 2, 4, 3, 6, 5, 7];
 const lumOf = c => .3 * c[0] + .59 * c[1] + .11 * c[2], tintOf = (l, c, k) => l < .5 ? c[k] * (.2 + 1.6 * l) : c[k] + (1 - c[k]) * (2 * l - 1);
 // TURNING A HUE WITHOUT TABLES. Gray lies along the line r = g = b. Turning a color about
 // that line leaves its brightness roughly alone and changes only its hue (Rodrigues' formula
@@ -890,4 +890,3 @@ export function timeline(b) {
   }
   return list.sort((a, c) => a.t - c.t);
 }
-export const pieceAt = (b, t, x, y) => b.pieces.findLast(p => { if (p.echo) return false; const s = pose(b, p, t); return s && inPoly(...rotate(x - s.x, y - s.y, -s.rot), p.pts); });

@@ -7,7 +7,7 @@
 //      left  (cx - 7, y)  ->  nudge (-dx, dy)        right (cx + 7, y)  ->  (dx, dy)
 // Both sides ask with the same numbers and get mirrored answers. A corner on the middle
 // line only moves up or down. The same shape is also rough the same way every time.
-import { hash2, TAU } from './math.js';
+import { hash2 } from './math.js';
 
 export const seedOf = name => [...name].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0;
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { chirp, lossOf, MATERIALS, pluck, rattle, resonate, reverbTime, room, rubble, strike, t60, touch, wallPitch } from '../src/synth.js';
+import { chirp, lossOf, MATERIALS, pluck, rattle, resonate, reverbTime, room, strike, t60, touch, wallPitch } from '../src/synth.js';
 import { detune, nearest, note, scaleFor, SCALES, stairs } from '../src/tuning.js';
 import { kick, tom } from '../src/drums.js';
 import { blastSound, colorStep, EVENTS, recipe, render, TUNES, tuneBeat } from '../src/recipes.js';

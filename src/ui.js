@@ -5,12 +5,12 @@ import { isNative } from './native.js';
 import { install } from './offline.js';
 import { WHOLE } from './liquid.js';
 import { finish, isLofi, wholeLook } from './lofi.js';
-import { placed, TIP_NAMES, TIPS } from './tips.js';
+import { TIP_NAMES, TIPS } from './tips.js';
 import { fontsReady, TEXT_STYLES } from './textstyles.js';
 import { DIALS, fresh, LOOKS, WORD_STYLES } from './wordart.js';
 import { drawWords } from './words.js';
 import { FINISHES } from './lofi.js';
-import { ADV, DEFAULTS, detailOf, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf, STAMP_SIZES } from './config.js';
+import { ADV, DEFAULTS, detailOf, NAME, NEEDS, PAGE_SHAPES, quickOf, SECTIONS, SETTINGS, sizeOf, sizesOf } from './config.js';
 import { C, COLOR_MODES, fromPick, hex, mainColors, MATCHES, matches, MOODS, PALETTE, paletteName, paletteOf, rollColor, SETS, shade, toPick, tune, unhex } from './colors.js';
 import { ART, artBitmap, clearArt, editGrid, EDITED, FOLDERS, geoOf, saveGrid } from './art.js';
 import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO } from './geometry.js';
@@ -84,7 +84,7 @@ export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
   constructor(g, app) {
     this.lastOf = {}; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
-    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.lastOf = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
+    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.sayAs = {}; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), el('span', { id: 'm-clock', hidden: true }), b('record', 'Record a clip', () => app.record()), b('hold', 'Pause the recording', () => app.holdClip()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn(); this.recording();
     for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k); } }, icon(I[k] ?? I['p_' + k]), label));
@@ -274,7 +274,6 @@ export class UI {
       const row = el('div.field', {}, el('label', { htmlFor: id }, l.name), s, pill), show = () => { const q = g.fillLayer(l.id); fillRange(s); row.classList.toggle('moved', q.own); pill.disabled = !q.own; pill.textContent = q.tol; }; row.follow = () => { if (!g.fillLayer(l.id).own) { s.value = g.adv.fill.tol; show(); } }; show(); return row;
     }));
   }
-  styled(s) { return textBitmap({ ...s, text: s.sample, size: 60, color: this.g.color }); }
   // --- the shape of the brush's tip ---
   tipPic(k) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-1.15 -1.15 2.3 2.3'); s.setAttribute('aria-hidden', 'true'); s.classList.add('tip'); s.innerHTML = TIPS[k][1].map(q => `<polygon points="${q.map(p => p.map(v => v.toFixed(3)).join()).join(' ')}"/>`).join(''); return s; }
   hasTip(t = this.g.tool) { return ['draw', 'erase', 'clone'].includes(t) || t === 'brush' && !!REAL[this.g.opts.brush.kind]; }

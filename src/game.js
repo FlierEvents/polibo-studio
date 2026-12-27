@@ -4,7 +4,7 @@
 // happened with events ('sound', 'change', 'freeze' ...). view.js only reads it.
 // Positions are in page pixels. That split is why the tests can paint in Node.
 import { advDefaults, BLAST, DEFAULTS, MAX_FRAME, SIZES, sizeOf, SLOW_GAP, STAMP_SIZES, STEP, UNDO_BYTES, UNDO_STEPS, UNIT_H } from './config.js';
-import { bendThrough, bezier, clamp, inPoly, mod, noise2, rng, rotate, smooth, TAU } from './math.js';
+import { bendThrough, bezier, clamp, mod, noise2, rng, rotate, TAU } from './math.js';
 import { modeLoop, OWN_COLORS, PALETTE, pick, ramp } from './colors.js';
 import { MONO, MULTI } from './patterns.js';
 import { fewer, nudge, seedOf } from './crude.js';
@@ -19,7 +19,7 @@ import { cloneSeg, drawFill, drawLine, MOVES, pitchColor, REAL, SMEAR, SOUNDART,
 import { mega, mini } from './mixers.js';
 import { around, moved, seeThrough } from './frame.js';
 import { bent, drag, inQuad, isConvex, isRect, middle, points, rectQuad, through, warpInto } from './free.js';
-import { fresh, LOOKS, samePlace } from './wordart.js';
+import { fresh, samePlace } from './wordart.js';
 import { finish, isLofi, wholeLook } from './lofi.js';
 import { layTip, tipOf } from './tips.js';
 import { buildBlast, MODES, normalOf, paintBlast, timeline } from './blast.js';
@@ -681,7 +681,6 @@ export class Studio {
     this.layerDo(() => { const l = makeLayer(++this.names, name, this.w, this.h, false, this.shared); l.lock = true; blit(l.page, this.itemBitmap(it), it.x, it.y, it.w, it.h, it.rot, it.flip, it.alpha ?? 1); l.page.markAll(); this.layers.push(l); this.active = l.id; this.items = this.items.filter(i => i.id !== it.id); this.selected = null; this.also = []; }, ['door', { open: true }]);
     this.pickPaint(); this.setTool('brush');
   }
-  // A ready-made look for words: on the selected words, or on new ones in the middle.
   // FIT ON THE PAGE. A line of type twice as wide as the page needs letters half the size:
   // width grows in step with letter size, so the new size is size * room / width. Changing
   // the letters, not stretching their picture, keeps them sharp.
@@ -689,10 +688,6 @@ export class Studio {
     const c = this.canvas, by = Math.min(1, c.w * .94 / it.w, c.h * .94 / it.h); if (by === 1) return;
     it.size = Math.max(6, Math.floor(it.size * by)); this.layoutText(it);
     it.x = clamp(it.x, c.x + Math.min(it.w, c.w) / 2, c.x + c.w - Math.min(it.w, c.w) / 2);
-  }
-  styleText(s) {
-    const { label, sample, spacing, leading, outline, shadow, tall, ...look } = s, adv = { spacing, leading, outline, shadow, tall }; Object.assign(this.opts.text, look); Object.assign(this.adv.text, adv);
-    if (this.sel?.type === 'text') this.edit(i => { Object.assign(i, look, adv); this.layoutText(i); }); else this.addText(...this.center);
   }
   // --- word layers ---
   // Ordinary paint on a layer of its own, plus a note of what it says: `words`. Brushes,

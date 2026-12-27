@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Studio } from '../src/game.js';
-import { around, canvasOf, corners, covered, frameIn, pull, reshape, seeThrough, SIZES, zoomed } from '../src/frame.js';
+import { around, corners, covered, frameIn, pull, reshape, seeThrough, SIZES, zoomed } from '../src/frame.js';
 import { composite } from '../src/layers.js';
 import { pack, unpack } from '../src/storage.js';
 import { FINISHES, isVintage, vintage } from '../src/lofi.js';

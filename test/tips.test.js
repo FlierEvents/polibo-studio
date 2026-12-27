@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ADV, SIZES, sizesOf, sizeOf, TURNS, UNIT_H } from '../src/config.js';
+import { SIZES, sizesOf, sizeOf, TURNS, UNIT_H } from '../src/config.js';
 import { REAL } from '../src/brushes.js';
 import { Page } from '../src/raster.js';
 import { heading, mapOf, outAt, placed, swept, TIPS, tipOf, unionCover } from '../src/tips.js';
