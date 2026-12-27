@@ -25,7 +25,7 @@ import { bitmap, cloneBitmap } from './raster.js';
 import { BLEND_NAMES } from './blend.js';
 import { MOST_LAYERS, WAYS } from './layers.js';
 import { TUNES } from './sound.js';
-import { half, hasPresets, nameOf, put as putSetup, roll, same, take, tame } from './presets.js';
+import { half, hasPresets, nameOf, put as putSetup, roll, same, take, tame, wildShape } from './presets.js';
 import { readyFor, readyNow, rollReady, useReady } from './ready.js';
 import { loadMine, loadPresets, saveMine, savePresets, toCanvas } from './storage.js';
 
@@ -218,7 +218,7 @@ export class UI {
     // bring others in or out of the panel.
     const whole = [...ADV[t], ...shape], place = [t, it?.id, t === 'blast' && g.opts.blast.mode, art, every].join(), keep = () => { this.wasBefore = { place, v: Object.fromEntries(whole.map(c => [c[0], value(c)])), colors: [g.color, g.color2] }; }, reset = list => { keep(); g.report('switch', { on: false }); put(list, c => c[2]); };
     // Randomize one group, or everything in the panel. The kind of brush or explosion stays.
-    const any = c => geo(c[0]) && c[0] === 'lean' ? 0 : geo(c[0]) && c[0] === 'detail' ? 1 : tame(c), shuffle = (list, f = any) => { keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, f); this.diceColors(); };
+    const any = c => geo(c[0]) ? wildShape(c) : tame(c), shuffle = (list, f = any) => { keep(); g.report('corner', { i: Math.random() * 7 | 0 }); put(list, f); this.diceColors(); };
     const make = c => {
       const [k, label, , a, b, st, unit] = c, id = 'a-' + k, choice = typeof a === 'object';
       const pill = el('button.pill', { title: 'Back to normal', ariaLabel: 'Reset ' + label, onclick: () => { reset([c]); $('#' + id)?.focus({ preventScroll: true }); } });
@@ -323,12 +323,12 @@ export class UI {
   // under: the explosion it landed on, and the controls that one had, which come back too.
   // same: only the controls changed, so the picker can stay in the group it shows.
   jump(f, same) {
-    const g = this.g, t = g.tool, was = { ...take(g), colors: [g.color, g.color2] }, blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
+    const g = this.g, t = g.tool, was = { ...take(g), colors: [g.color, g.color2], ...t === 'stamp' && { shapes: structuredClone(g.shapes) } }, blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
     this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped(same);
   }
   jumped(same) { this.wasBefore = null; this.moreKey = null; this.showOn = !same; const g = this.g, o = g.opts; if (g.tool === 'blast' && !same) this.kind = 'all'; if (g.tool === 'mix' && !same) this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
   rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => { roll(g); this.diceColors(); }); g.report('corner', { i: Math.random() * 7 | 0 }); }
-  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
+  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.shapes) g.shapes = was.shapes; this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
   // READY-MADE PRESETS of the chosen explosion or effect: a menu of names, and a dice that picks
   // one. They change only its controls. Back takes them back, like the big dice.

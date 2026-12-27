@@ -3,6 +3,7 @@ import { ART, artBitmap, geoOf, isAnimal, outlines } from '../src/art.js';
 import { Studio } from '../src/game.js';
 import { GEO, GEO_KEYS, GEO_LOOKS, NORMAL_GEO, OLD_GEO, roundCorners } from '../src/geometry.js';
 import { rng } from '../src/math.js';
+import { put, roll, take } from '../src/presets.js';
 import { cleanShapes, pack, unpack } from '../src/storage.js';
 
 const make = () => new Studio({ w: 240, h: 160 }), flat = o => JSON.stringify(o);
@@ -28,4 +29,6 @@ describe('the shape controls', () => {
   test('stickers from before these controls look as they did', () => { const g = make(), it = g.addSticker('fish'); delete it.geo; const b = g.itemBitmap(it); expect(b).toBe(artBitmap('fish', b.w, it.look, OLD_GEO)); });
   test('saved shape controls: nonsense is dropped', () => { expect(cleanShapes({ all: { round: 9, corners: 4, eyes: 'constructor', x: 1 }, each: { fish: { eyes: 'square' }, nobody: { round: 1 }, constructor: { round: 1 }, bird: { round: 'a' } } })).toEqual({ all: { corners: 4 }, each: { fish: { eyes: 'square' } } }); expect(cleanShapes(undefined)).toEqual({ all: {}, each: {} }); });
   test('no name is used twice in the panels', () => { const g = make(); for (const t of ['stamp', 'grab']) for (const k of GEO_KEYS) expect(k in g.adv[t]).toBe(false); });
+  test('the stamp dice give one animal many different bodies, and Back brings the first one back', () => { const g = make(); g.setTool('stamp'); const was = take(g), seen = new Set(); for (let i = 0; i < 40; i++) { roll(g); const n = g.opts.stamp.name; seen.add(flat(outlines('frog', g.shapeOf(n)))); for (const [x, y] of outlines(n, g.shapeOf(n)).flatMap(p => p.pts)) expect(x > -.01 && x < 32.01 && y > -.01 && y < 32.01).toBe(true); } expect(seen.size).toBeGreaterThan(35); put(g, was); expect(flat(take(g))).toBe(flat(was)); });
+  test('mixed shapes give the parts different numbers of corners, but equal ears stay equal', () => { const o = outlines('frog', { mix: 1, rough: 0 }), n = o.map(p => p.corners.length); expect(new Set(n).size).toBeGreaterThan(2); expect(n[0]).toBe(n[1]); expect(n[3]).toBe(n[4]); });
 });

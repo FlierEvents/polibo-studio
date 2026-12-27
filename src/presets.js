@@ -4,8 +4,8 @@
 import { ADV, NEEDS } from './config.js';
 import { GROUPS, MODES, normalOf } from './blast.js';
 import { MEDIA, MOVING, REAL, SMEAR, SOUNDART, SPRAY, STYLES, WACKY } from './brushes.js';
-import { ART } from './art.js';
-import { GEO_KEYS, NORMAL_GEO } from './geometry.js';
+import { ART, geoOf } from './art.js';
+import { GEO, GEO_KEYS, NORMAL_GEO } from './geometry.js';
 import { BRUSHED, PAGED } from './menus.js';
 import { MEGA, MINI } from './mixers.js';
 import { MONO, MULTI } from './patterns.js';
@@ -53,6 +53,9 @@ export function put(g, p, t = g.tool) {
 // mostly clean paper, no huge outlines, no specks.
 const wild = ([, , def, a, b, st]) => typeof a === 'object' ? one(keys(a)) : +(Math.round((def + a + Math.random() * (b - a)) / 2 / st) * st).toFixed(3);
 export const tame = c => c[0] === 'behind' && Math.random() < .6 ? c[2] : c[0] === 'border' ? Math.min(2, wild(c)) : c[0] === 'grow' ? Math.max(-.1, wild(c)) : wild(c);
+// The shape of an animal or thing. Few or many corners are as likely as the usual number, and
+// at least half of the small parts stay, or it would no longer read as what it is.
+export const wildShape = c => c[0] === 'corners' ? one([3, 4, 5, 6, 8, 11, 16]) : c[0] === 'detail' ? one([.5, .75, 1, 1]) : wild(c);
 // Rolling many controls at once moves about half and rests the others: with all of them
 // moved, every roll ends up as the same mud.
 export const half = (c, f = tame) => Math.random() < .5 ? f(c) : c[2];
@@ -60,6 +63,7 @@ export const half = (c, f = tame) => Math.random() < .5 ? f(c) : c[2];
 export function roll(g, t = g.tool) {
   const now = take(g, t), opts = { ...now.opts, ...TOOLS[t].roll(now.opts) }, rest = normal(t, opts); put(g, { opts, size: now.size, adv: rest }, t);
   for (const c of ADV[t]) if (NEEDS[t]?.[c[0]]?.(g) ?? true) g.adv[t][c[0]] = half(c.with(2, rest[c[0]]));
+  if (t === 'stamp') for (const c of GEO) if (geoOf(opts.name).includes(c[0])) g.setShape(opts.name, c[0], half(c, wildShape));
 }
 
 // Presets as saved. One whose kind is gone is dropped; a control that is new since then, or

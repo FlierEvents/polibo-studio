@@ -301,7 +301,7 @@ The words become paint on a layer of their own. Brushes, effects, smears, explos
 
 ## Crude shapes and their colors
 
-- Animals and things are simple geometric shapes with few corners, rounded off, upright and with matching sides. **Shape** in the Stamp options opens their controls: **Only the fish** changes one, **All animals and things** changes the rest too.
+- Seventeen animals, from a cat to an octopus. Animals and things are simple geometric shapes with few corners, softly rounded, upright and with matching sides. They can also be a mix of shapes, wavy, narrow at the top or bottom, or bent, and the dice of the Stamp tool rolls a new body as well as another stamp. **Shape** in the Stamp options opens their controls: **Only the fish** changes one, **All animals and things** changes the rest too.
 - Start from a ready-made look (Soft, Circles, Blocks, Gems, Triangles, Pebbles, Sharp, Tall, Wide, Apart, Bold), then tune rounded corners, number of corners, what they stand on, tall or wide, lean, size of parts, space between parts, small parts, unevenness, eyes, and line thickness. Only controls that do something for that shape are shown.
 - What is already on the page stays as it is. To reshape a placed sticker, select it and press **Shape**. That can be undone.
 - The lists in `art.js` stay tidy; `geometry.js` shapes them. Add a look to `GEO_LOOKS` or a control to `GEO` there.

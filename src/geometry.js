@@ -1,16 +1,20 @@
 // geometry.js - the basic geometry of animals and things: how many corners, how round
 // they are, how wide, how far apart. Numbers in, corner points out. No drawing here.
-import { clamp, TAU } from './math.js';
+import { clamp, hash2, TAU } from './math.js';
 import { crudeOval, fewer, nudge } from './crude.js';
 
 // Every control: [key, label, normal value, smallest, largest, step, unit] or a menu.
 // The Controls panel is built from this list, for all shapes or for one of them.
 export const GEO = [
-  ['round', 'Rounded corners', .6, 0, 1, .05, '%'],
-  ['corners', 'Corners', 6, 3, 16, 1],
+  ['round', 'Rounded corners', .8, 0, 1, .05, '%'],
+  ['corners', 'Corners', 7, 3, 16, 1],
+  ['mix', 'Mix of shapes', 0, 0, 1, .05, '%'],
   ['stand', 'Stands on', 'flat', { flat: 'A flat side', point: 'A corner' }],
   ['stretch', 'Tall or wide', 0, -.4, .4, .05],
   ['lean', 'Lean', 0, -.4, .4, .05],
+  ['taper', 'Narrow top or bottom', 0, -.6, .6, .05],
+  ['bow', 'Bend up or down', 0, -1, 1, .05],
+  ['wave', 'Wavy sides', 0, 0, 1, .05, '%'],
   ['chunk', 'Size of parts', 1, .7, 1.4, .05, 'x'],
   ['spread', 'Parts apart', 0, -.3, .5, .05],
   ['detail', 'Small parts', 1, 0, 1, .05, '%'],
@@ -29,6 +33,12 @@ export const GEO_LOOKS = {
   tents: ['Triangles', { corners: 3, round: .45, rough: 0 }],
   pebbles: ['Pebbles', { corners: 5, round: 1, rough: 1.4 }],
   sharp: ['Sharp', { corners: 8, round: 0, rough: 1, eyes: 'match', eye: 1, line: 1 }],
+  jumble: ['Jumble', { mix: 1, round: .3, rough: 0 }],
+  jelly: ['Jelly', { wave: .7, round: 1, corners: 12 }],
+  pear: ['Pear', { taper: .5 }],
+  cone: ['Top-heavy', { taper: -.5 }],
+  smile: ['Curled up', { bow: -.7 }],
+  droop: ['Drooping', { bow: .7 }],
   tall: ['Tall', { stretch: -.25 }],
   wide: ['Wide', { stretch: .25 }],
   apart: ['Apart', { spread: .35, chunk: .85 }],
@@ -73,8 +83,14 @@ export const isEye = ([kind, color, , , rx]) => kind === 'e' && (color === 'ink'
 // Which controls do something for this piece of art.
 export function geoFor(list, animal) {
   const oval = list.some(p => p[0] === 'e'), eyes = animal && list.some(isEye), line = list.some(p => p[0] === 'l');
-  return GEO_KEYS.filter(k => k === 'corners' || k === 'stand' ? oval : k === 'eyes' || k === 'eye' ? eyes : k === 'line' ? line : k === 'detail' || k === 'spread' || k === 'chunk' ? list.length > 1 : true);
+  return GEO_KEYS.filter(k => k === 'corners' || k === 'stand' || k === 'mix' ? oval : k === 'eyes' || k === 'eye' ? eyes : k === 'line' ? line : k === 'detail' || k === 'spread' || k === 'chunk' ? list.length > 1 : true);
 }
+
+// Points along every side, at most 1.5 apart, so that a straight side can bend.
+const dense = (pts, closed) => pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length]; if (!closed && i === pts.length - 1) return [a]; const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5)); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+// WAVY SIDES. Move each point in and out along the line from the middle of its part, by a
+// cosine of its angle. Counted from straight down, left and right get the same wave.
+const wavy = (pts, by) => { const b = boxOf(pts), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; return dense(pts, true).map(p => { const k = 1 + .13 * by * Math.cos(7 * Math.atan2(p[0] - x, p[1] - y)); return [x + (p[0] - x) * k, y + (p[1] - y) * k]; }); };
 
 // Turn a list from art.js into outlines. Each part is changed about its own middle, and
 // everything asks for its distance from the middle line x = 16, so halves stay equal.
@@ -84,6 +100,8 @@ export function build(list, geo, seed, animal = false) {
     const [kind, color, ...v] = p, eye = animal && isEye(p); let pts = [], wide = 0;
     if (kind === 'e') {
       let [cx, cy, rx, ry] = v, n = g.corners, point = g.stand === 'point', size = 1;
+      // MIX OF SHAPES. Each oval gets its own number of corners, looked up from its size and height, so two equal ears stay equal.
+      if (g.mix) { const h = hash2(Math.round(rx * 7 + ry * 13), Math.round(cy * 10) + seed); n = clamp(Math.round(n + (h < .5 ? -1 : 1) * (1 + 7 * Math.abs(h * 2 - 1)) * g.mix), 3, 16); }
       if (eye) { size = g.eye; if (g.eyes === 'round') n = 16; else if (g.eyes === 'square') { n = 4; point = false; } else if (g.eyes === 'diamond') { n = 4; point = true; } else if (g.eyes === 'sleepy') { n = 16; ry *= .4; } }
       pts = crudeOval(cx, cy, rx * size, ry * size, g.rough, seed, 16, n, point);
     } else {
@@ -105,6 +123,9 @@ export function build(list, geo, seed, animal = false) {
   // The coin is measured against the part, so a big body and a small ear look alike.
   // For a circle of radius R, half the root of its area is .89 R.
   for (const p of parts) { const size = p.kind === 'l' ? 8 : Math.sqrt(areaOf(p.pts)) / 2; p.corners = p.pts; p.pts = roundCorners(p.pts, p.soft * size, p.kind !== 'l'); }
+  if (g.wave) for (const p of parts) if (p.kind !== 'l' && !p.eye) p.pts = wavy(p.pts, g.wave);
+  // Narrower toward the top (or the bottom), and the sides higher or lower than the middle.
+  if (g.taper || g.bow) for (const p of parts) { const f = ([x, y]) => [16 + (x - 16) * (1 + g.taper * (y - 16) / 16), y + 9 * g.bow * ((x - 16) / 16) ** 2]; p.pts = dense(p.pts, p.kind !== 'l').map(f); p.corners = p.corners.map(f); }
   // KEEP IT IN THE BOX. Shrink and slide the whole thing, the same amount both ways, only
   // if some of it sticks out of the 32 x 32 square. Lines need half their width more.
   const all = parts.map(p => { const b = boxOf(p.pts), w = p.wide / 2; return [b[0] - w, b[1] - w, b[2] + w, b[3] + w]; }), x0 = Math.min(...all.map(b => b[0])), y0 = Math.min(...all.map(b => b[1])), x1 = Math.max(...all.map(b => b[2])), y1 = Math.max(...all.map(b => b[3]));
