@@ -170,7 +170,7 @@ export class Shards {
             float r = clamp(vLook.x / vBit.z, 0.0, 1.0); r = r * r * (3.0 - 2.0 * r); if (uGlass.w > 1.5 && uGlass.w < 2.5) r = floor(r * 4.0 + .5) / 4.0;
             if (uGlass.w > 2.5) { vec2 g = mod(floor(vAt.xy / (2.0 * uUnit)), ${SIDE}.0); r = r > (floor(texture2D(uSkins, (g + vec2(.5, .5 + ${SKINS.indexOf('usual')}.0 * ${SIDE}.0)) / vec2(${SIDE}.0, ${SIDE * SKINS.length}.0)).r * 255.0 + .5) + .5) / 256.0 ? 1.0 : 0.0; } a *= r;
           }
-          float k = vLook.z > .5 && !big ? (vLook.x < uBorder ? .62 : 1.0) : 1.0;
+          float k = vLook.z > .5 && !big ? (uBorder > 0.0 && vLook.x < uBorder ? .62 : 1.0) : 1.0;
           if (cloth > 0 && vLook.z > .5) { float on = clamp(weave(cloth, spot / uUnit) * uUnit + .5, 0.0, 1.0) * clamp((.988 - min(c.r, min(c.g, c.b))) * 12.75, 0.0, 1.0); c = mix(c, dot(c, vec3(.3, .59, .11)) > .4314 ? c * .68 : c + (1.0 - c) * .3, on); }
           // Mixing with the layers below, or with the paper where there are none.
           if (vLook.z > .5 && vLook.z < 1.5 && sort < 1.5) { if (uBy > 0.0) c = mix(c, meet(uMeet, uDeep > .5 ? texture2D(uUnder, vAt.xy / uClip).rgb : uBack, c), uBy); a *= uThin; }

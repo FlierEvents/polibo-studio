@@ -38,7 +38,6 @@ export const BLASTS = {
   pixelpop: { 'Big blocks': { detail: .4, mixed: .6 }, 'Pixel dust': { detail: 2.5, skin: 'rough', grow: -.3 }, 'Pocket console': { look: 'four', skin: 'off', detail: .8 } },
   dissolve: { 'Newspaper': { order: 'dots', look: 'two', detail: .7 }, 'Woven fade': { order: 'cross', skin: 'cross', detail: .6 }, 'Sandstorm': { order: 'rough', detail: 2.5, wind: .6 } },
   pixelrain: { 'Downpour': { force: 2, wind: .5, detail: 1.8 }, 'Rising steam': { turn: 180, jerk: .5, vspeed: .4 }, 'Green screen': { look: 'four', behind: 'black', jerk: 2 } },
-  pixeldrips: { 'Thick syrup': { detail: .4, force: .6 }, 'Sideways leak': { turn: 90, mixed: .7 }, 'Color leak': { recolor: 'shift', along: 'yes', hueBy: 180 } },
   mosaic: { 'Roman floor': { color: 'heat', tint: .35, border: 2, detail: .6 }, 'Fine tiles': { detail: 2.2, skin: 'fine' }, 'Spiral tiles': { swirl: .7, detail: .7 } },
   glitch: { 'Bad signal': { force: 2, scan: .4, jerk: 2.5 }, 'Lost colors': { recolor: 'trade', detail: .6 }, 'Tape stop': { turn: 90, jerk: .4, life: 2 } },
   inverse: { 'Huge windows': { detail: .35, skin: 'off' }, 'Burnt edges': { meet: 'multiply', color: 'heat', tint: .5 }, 'Static': { detail: 2.6, skin: 'rough', mixed: .8 } },

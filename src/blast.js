@@ -55,6 +55,18 @@ const turnOf = (o, c) => tableOf(o.ctl.order)[(Math.floor(c[1] / o.tile) % SIDE)
 // Mixed, most get thinner and a few get up to four times as wide.
 const columns = (o, wide) => { const s = Math.max(2, Math.round(wide * o.u * o.q)), out = []; for (let x = 0, i = 0, w; x < o.w; x += w, i++) { w = Math.max(2, Math.round(s * (1 + o.ctl.mixed * (3.6 * hash2(i, 3) ** 4 - .6)))); out.push(inPage(rect(x, 0, w, o.h), o.w, o.h)); } return out; };
 const noise = v => noise2(v, 7.3);
+// SMOOTH DRIPS. Cut the page into bars and slide each one down, and every edge in the picture
+// turns into stairs. So the bars here are strands about one unit wide, and how far a strand
+// runs is a smooth curve across the page. Each lane has one drip, with half a circle for a foot:
+//      lane      |   a   |   b   |        run = length * sqrt(1 - z z)
+//      foot      '\_____/'\     /'         z = -1 .. 1 across the drip
+//                          '---'
+// Mixed, some drips are much thinner than their lanes. Returns 0 (between drips) to 1.
+const strands = o => { const s = Math.max(1, Math.round(o.u)); return Array.from({ length: Math.ceil(o.w / s) }, (_, i) => inPage(rect(i * s, 0, s, o.h), o.w, o.h)); };
+const dripOf = (p, o, wide) => {
+  const lane = wide * o.u * o.q, salt = o.salt ??= o.rand() * 1e4 | 0, i = p.lane = Math.floor(p.cx / lane), r = .5 - .4 * o.ctl.mixed * hash2(i, salt), z = (p.cx / lane - i - .5 - (.5 - r) * (2 * hash2(i, salt + 1) - 1)) / r;
+  return Math.sqrt(Math.max(0, 1 - z * z)) * hash2(i, salt + 2);
+};
 // Pieces are drawn in order, so whatever leaves first must come last, or its neighbours would hide it.
 const LATE_FIRST = (a, b) => b.delay - a.delay;
 // JERKY MOTION. Rounding a smooth trip to whole steps makes it hop like an old game.
@@ -227,9 +239,9 @@ export const MODES = {
   },
   melt: {
     label: 'Melt', about: 'Runs down the page like wet paint',
-    shapes: o => { const s = Math.max(2, Math.round(9 * o.u * o.q)), out = []; for (let x = 0; x < o.w; x += s) out.push(inPage(rect(x, 0, s, o.h), o.w, o.h)); return out; },
-    delay: (o, d, c) => .5 * Math.abs(Math.sin(c[0] / o.u * .035 + 1)) + o.rand() * .3 + Math.abs(c[0] - o.x) / (BLAST.wave * 1.6 * o.u), round: 0, life: 2.6, flat: true, peek: .95,
-    move: (p, a, s) => { s.y += thrown(0, BLAST.gravity * .55 * p.u, .5, a) ; s.sy = 1 + a * .35; }
+    strands: true, shapes: strands, init: (p, o) => { p.fast = .45 + .3 * noise(p.cx / (60 * o.u)) + .7 * dripOf(p, o, 16); },
+    delay: (o, d, c) => .5 * noise(c[0] / (45 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 1.6 * o.u), round: 0, life: 2.6, even: true, flat: true, peek: .95,
+    move: (p, a, s) => { s.y += thrown(0, BLAST.gravity * .55 * p.fast * p.u, .5, a); s.sy = 1 + a * .35 * p.fast; }
   },
   popart: {
     label: 'Pop art', about: 'Colored starbursts swallow the picture',
@@ -326,14 +338,6 @@ export const MODES = {
     init: (p, o) => { p.step = Math.max(1, Math.round(o.tile * o.ctl.jerk)); }, own: { skin: 'upright', skinSteps: 3 },
     move: (p, a, s) => { s.y += Math.floor(thrown(0, BLAST.gravity * p.u, .3, a) / p.step) * p.step; }      // rounding down to whole tiles is the jerk
   },
-  pixeldrips: {
-    label: 'Pixel drips', about: 'Tiles run down in steps and draw streaks behind them', peek: .75, shapes: o => tilesOf(o, 14),
-    // Three in ten run early, by a throw of the dice; the rest follow, column by column.
-    init: (p, o) => { const i = Math.floor(p.cx / o.tile), j = Math.floor(p.cy / o.tile), ys = p.pts.map(q => q[1]); p.tall = Math.max(...ys) - Math.min(...ys); p.step = Math.max(1, Math.round(o.tile * o.ctl.jerk)); p.fast = .5 + hash2(i, 5); p.hold = .35 + .7 * hash2(i, j + 9); if (hash2(i, j) > .3) p.delay += .7 + .8 * hash2(i, 11) + .3 * (1 - p.cy / o.h); },
-    delay: (o, d) => d / (BLAST.wave * 1.3 * o.u), order: LATE_FIRST, round: 0, life: 2.2, even: true, hard: true, flat: true, chunk: 1, own: { skin: 'usual', skinSteps: 5 },
-    // The lower end runs at once and the upper end holds on for a while: what lies between is the streak.
-    move: (p, a, s) => { const run = t => t > 0 ? hop(thrown(0, BLAST.gravity * .8 * p.fast * p.u, .4, t), p.step) : 0, low = run(a), high = run(a - p.hold); s.y += (low + high) / 2; s.sy = 1 + (low - high) / p.tall; }
-  },
   mosaic: {
     label: 'Mosaic burst', about: 'Tiny squares near your tap, huge ones far away', peek: .6,
     // QUADTREE: cut a square into four, and each of those into four, but only where
@@ -404,9 +408,8 @@ export const MODES = {
   // --- Melt and blend. Long smooth pieces that run, sag, stir and soak, most of them over
   // the picture they came from, which then fades away.
   drips: {
-    label: 'Long drips', about: 'Streaks of every width stretch down the page', peek: .9,
-    shapes: o => { const out = []; for (let x = 0; x < o.w;) { const s = Math.max(2, Math.round((3 + 17 * o.rand() ** 2) * o.u * o.q)); out.push(inPage(rect(x, 0, s, o.h), o.w, o.h)); x += s; } return out; },
-    init: (p, o) => { p.high = o.h; p.fast = .35 + .9 * o.rand(); }, delay: (o, d, c) => .5 * noise(c[0] / (40 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 1.4 * o.u), round: 0, life: 2.8, even: true, flat: true,
+    label: 'Long drips', about: 'Drips of every width stretch down the page', peek: 1.1, own: { mixed: .8 },
+    strands: true, shapes: strands, init: (p, o) => { p.high = o.h; p.fast = .2 + .3 * noise(p.cx / (70 * o.u)) + 1.1 * dripOf(p, o, 20); }, delay: (o, d, c) => .5 * noise(c[0] / (40 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 1.4 * o.u), round: 0, life: 2.8, even: true, flat: true,
     // Pinned at the top and pulled at the bottom, then the top lets go as well.
     move: (p, a, s) => { const k = p.fast * .55 * a * a, go = Math.max(0, a - 1.1); s.sy = 1 + k; s.y += p.high * k / 2 + p.high * .62 * go * go; }
   },
@@ -419,18 +422,18 @@ export const MODES = {
     move: (p, a, s) => { const run = t => t > 0 ? thrown(0, BLAST.gravity * .6 * p.fast * p.u, .5, t) : 0, low = run(a), high = run(a - p.hold); s.y += (low + high) / 2; s.sy = 1 + (low - high) / p.tall; }
   },
   inkrun: {
-    label: 'Ink run', about: 'Wet ink runs down over its own picture', peek: .85, own: { meet: 'multiply', echo: 'stay', echoEnd: 'fade' },
-    shapes: o => columns(o, 5), init: (p, o) => { p.fast = .3 + 1.1 * noise(p.cx / (26 * o.u)); }, delay: (o, d, c) => Math.abs(c[0] - o.x) / (BLAST.wave * o.u) + .3 * noise(c[0] / (9 * o.u)), round: 0, life: 2.6, even: true, flat: true,
+    label: 'Ink run', about: 'Wet ink runs down over its own picture', peek: .85, own: { mixed: .6, meet: 'multiply', echo: 'stay', echoEnd: 'fade' },
+    strands: true, shapes: strands, init: (p, o) => { p.fast = .3 + .7 * noise(p.cx / (26 * o.u)) + .8 * dripOf(p, o, 12); }, delay: (o, d, c) => Math.abs(c[0] - o.x) / (BLAST.wave * o.u) + .3 * noise(c[0] / (30 * o.u)), round: 0, life: 2.6, even: true, flat: true,
     move: (p, a, s) => { s.y += thrown(0, BLAST.gravity * .6 * p.fast * p.u, .6, a); s.sy = 1 + .3 * a * p.fast; }
   },
   negmelt: {
     label: 'Negative melt', about: 'The picture melts and turns itself inside out', peek: .8, own: { meet: 'difference', echo: 'stay', echoEnd: 'fade' },
-    shapes: o => columns(o, 8), init: (p, o) => { p.fast = .4 + noise(p.cx / (34 * o.u)); }, delay: (o, d, c) => Math.abs(c[0] - o.x) / (BLAST.wave * 1.3 * o.u), round: 0, life: 2.5, even: true, flat: true,
+    strands: true, shapes: strands, init: (p, o) => { p.fast = .3 + .7 * noise(p.cx / (34 * o.u)) + .6 * dripOf(p, o, 18); }, delay: (o, d, c) => Math.abs(c[0] - o.x) / (BLAST.wave * 1.3 * o.u), round: 0, life: 2.5, even: true, flat: true,
     move: (p, a, s) => { s.y += thrown(0, BLAST.gravity * .5 * p.fast * p.u, .5, a); }
   },
   acid: {
     label: 'Acid melt', about: 'Bright colors run down and stain what is under them', peek: .85, own: { meet: 'darken', echo: 'stay', echoEnd: 'fade' },
-    shapes: o => columns(o, 11), init: (p, o, d, i) => { p.fast = .4 + .9 * o.rand(); p.color = oklch(.78, .15, p.cx / o.w * 540 + 20); }, delay: (o, d, c) => .7 * noise(c[0] / (50 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 2 * o.u), round: 0, life: 2.4, even: true, flat: true,
+    strands: true, shapes: strands, init: (p, o) => { p.fast = .35 + .3 * noise(p.cx / (50 * o.u)) + dripOf(p, o, 15); p.color = oklch(.78, .15, p.cx / o.w * 540 + 20); }, delay: (o, d, c) => .7 * noise(c[0] / (50 * o.u)) + Math.abs(c[0] - o.x) / (BLAST.wave * 2 * o.u), round: 0, life: 2.4, even: true, flat: true,
     move: (p, a, s) => { s.y += thrown(0, BLAST.gravity * .5 * p.fast * p.u, .5, a); s.sy = 1 + .4 * a; s.mix = .75 * smooth(a / .6); }
   },
   slump: {
@@ -577,7 +580,7 @@ export const GROUPS = {
   all: ['All explosions', Object.keys(MODES)],
   circles: ['Circles and shapes', ['rings', 'bullseye', 'neon', 'frames', 'flowers', 'diamonds', 'splats', 'popart', 'vacuum']],
   pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'pixelpop', 'mosaic']],
-  lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'pixeldrips', 'mosaic', 'glitch']],
+  lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'mosaic', 'glitch']],
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
@@ -663,8 +666,9 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
   else if (tilt && p.star) p.tilt = tilt;
   // VARIATION. Each piece draws its own five numbers from -1 to 1, once, from a separate
   // list. Sliders only say how much they count, so nothing jumps while you try them.
-  const luck = rng(seed + 71), any = () => luck() * 2 - 1;
-  for (const p of pieces) { const [a, b, c, d, e] = [any(), any(), any(), any(), any()]; p.lucky = [a, b, c, d]; if (!p.last && !p.sheet) p.delay += ctl.vtime * .45 * (a + 1); if (!p.star) p.life *= 1 + ctl.vlife * .7 * e; }
+  // Strands take theirs from slow noise instead, or neighbours would part and the drips would fray.
+  const luck = rng(seed + 71), any = () => luck() * 2 - 1, slow = p => [1, 2, 3, 4, 5].map(k => 2 * noise2(p.cx / (40 * u), seed + 9 * k) - 1);
+  for (const p of pieces) { const [a, b, c, d, e] = m.strands ? slow(p) : [any(), any(), any(), any(), any()]; p.lucky = [a, b, c, d]; if (!p.last && !p.sheet) p.delay += ctl.vtime * .45 * (a + 1); if (!p.star) p.life *= 1 + ctl.vlife * .7 * e; }
   const lut = ctl.color === 'blend' ? ramp(ctl.c1, ctl.c2) : ctl.color === 'heat' ? HEAT : null, far = farCorner(o), tone = rng(seed + 99);
   pieces.forEach((p, i) => {
     p.delay /= ctl.wave; p.spin *= ctl.spin; if (!p.star) p.life *= ctl.life;

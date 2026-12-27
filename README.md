@@ -158,7 +158,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 - **No pixel is ever coarser than a 16-bit console's.** At least 224 rows of them always fit on the screen (`PIXEL` in `src/config.js`), in every explosion, effect and whole-picture filter. Saved *Vintage* pictures have the same limit. Square pieces can be bigger, but the picture on them keeps its detail.
 
-- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Pixel drips, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
+- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
 - In a blend, the picture **stays behind** while a copy breaks up on top, and a blend mode mixes the two. The one behind thins out in a dither pattern of its own until nothing is left.
 - Close relatives share one button, and a **Style** menu beside it picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots) and *Sliding strips* (Left and right, Up and down, Torn video). The lists here use their full names.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long and its pattern) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
@@ -185,7 +185,7 @@ Ten explosions in the manner of the children's paint programs of the late nineti
 
 ## Melt and blend explosions
 
-Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
+Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth: drips are made of strands about a pixel wide, so their feet are round and their sides are curves. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
 
 ## Liquid explosions
 
@@ -367,7 +367,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 75 explosions, as formulas of time |
+| `src/blast.js` | The 74 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |
