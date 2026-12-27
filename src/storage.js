@@ -1,6 +1,6 @@
 // storage.js - saving, opening, exporting. Browser only.
 import { isNative, shareFile } from './native.js';
-import { buildBlast, normalOf } from './blast.js';
+import { buildBlast, MODES, normalOf } from './blast.js';
 import { BLENDS } from './blend.js';
 import { byId, makeLayer } from './layers.js';
 import { advDefaults, LOFI } from './config.js';
@@ -78,8 +78,9 @@ export const saveSettings = s => { try { localStorage.setItem(APP + '-settings',
 const NORMAL = advDefaults();
 export const loadControls = () => { try { return JSON.parse(read('controls-2')) || {}; } catch { return {}; } };
 export const saveControls = g => { try {
-  const adv = {}; const rest = { ...NORMAL, blast: normalOf(g.opts.blast.mode) }; for (const t in g.adv) for (const k in g.adv[t]) if (g.adv[t][k] !== rest[t][k] && !(t === 'blast' && LOFI.includes(k))) (adv[t] ??= {})[k] = g.adv[t][k];
-  localStorage.setItem(APP + '-controls-2', JSON.stringify({ adv, colorMode: g.colorMode, match: g.match, mood: g.mood, shapes: g.shapes }));
+  const moved = (now, rest, skip = []) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== rest[k] && !skip.includes(k))), some = l => Object.fromEntries(l.filter(q => Object.keys(q[1]).length));
+  const adv = some(Object.keys(g.adv).filter(t => t !== 'blast').map(t => [t, moved(g.adv[t], NORMAL[t])])), blasts = some(Object.keys(MODES).map(m => [m, moved(g.ownControls(m), normalOf(m), LOFI)]));
+  localStorage.setItem(APP + '-controls-2', JSON.stringify({ adv, blasts, colorMode: g.colorMode, match: g.match, mood: g.mood, shapes: g.shapes }));
 } catch { /* not allowed here */ } };
 // Shape controls as saved, keeping only names and values that still make sense.
 export function cleanShapes(s) {

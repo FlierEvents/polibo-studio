@@ -33,7 +33,7 @@ test('explosions can be stacked', () => { const g = picture(); for (const m of m
 // The autopilot colors every page, blows it up, freezes it, plays it, wipes it.
 describe.each([['wide', 480, 200], ['desktop', 360, 230], ['phone', 200, 360]])('%s window', (_, w, h) => {
   test.each(LEVELS.map((l, i) => [l.name, l, modes[(i * 5 + w) % modes.length]]))('%s can be finished', (_, level, mode) => {
-    const g = new Studio({ w, h, calm: false }); let cheers = 0; g.on('finished', () => cheers++); g.adv.blast.after = 'go'; const r = finish(g, level, mode);
+    const g = new Studio({ w, h, calm: false }); let cheers = 0; g.on('finished', () => cheers++); g.setBlast(mode); g.adv.blast.after = 'go'; const r = finish(g, level, mode);
     expect(r.colored).toBe(true); expect(cheers).toBe(1); expect(r.steady).toBe(true); expect(r.blank).toBe(true); expect(g.page.data.length).toBe(w * h * 4);
   });
   test.each(LEVELS.map(l => [l.name, l]))('%s has no leaks', (_, level) => { const p = new Page(w, h), regions = drawStarter(p, level); let sum = 0; for (const r of regions) { const { count } = flood(p, ...r.seed); expect(Math.abs(count / r.area - 1), r.letter).toBeLessThan(.12); sum += count; } expect(sum).toBeLessThan(w * h); });

@@ -18,11 +18,11 @@ describe('explosion controls', () => {
       const bl = buildBlast({ mode, w: 300, h: 200, x: 100, y: 90, seed: 3, ctl: { [k]: v } }); expect(bl.pieces.length).toBeGreaterThan(0); expect(Number.isFinite(bl.end)).toBe(true);
       for (let i = 0; i <= 12; i++) for (const p of bl.pieces) { const s = pose(bl, p, bl.end * i / 12); if (s && ![s.x, s.y, s.rot, s.sx, s.sy, s.alpha].every(Number.isFinite)) throw new Error(`${k}=${v} gave a bad number`); }
     }
-    const g = make(); g.setPattern('quilt'); g.adv.blast = Object.fromEntries(ADV.blast.map(c => [c[0], typeof c[3] === 'number' ? c[4] : Object.keys(c[3]).at(-1)])); g.explode(100, 80, mode, 4);
+    const g = make(); g.setPattern('quilt'); g.setBlast(mode); g.adv.blast = Object.fromEntries(ADV.blast.map(c => [c[0], typeof c[3] === 'number' ? c[4] : Object.keys(c[3]).at(-1)])); g.explode(100, 80, mode, 4);
     for (let i = 0; i < 4000 && g.blast; i++) g.tick(.1); expect(g.blast).toBe(null); expect([...g.page.data.slice(0, 3)]).toEqual([20, 20, 22]); expect(new Set(g.page.data).size).toBeLessThan(4);
   });
   test('every piece color choice changes a frozen explosion, and none moves a piece', () => {
-    for (const mode of Object.keys(MODES)) { const run = c => { const g = make(); g.setPattern('quilt'); g.adv.blast.color = c; g.explode(100, 80, mode, 4); g.blast.t = g.blast.b.end * .45; const at = g.blast.b.pieces.map(p => pose(g.blast.b, p, 1)?.x); g.freeze(); return [g.page.data, at]; }, [plain, at] = run('picture');
+    for (const mode of Object.keys(MODES)) { const run = c => { const g = make(); g.setPattern('quilt'); g.setBlast(mode); g.adv.blast.color = c; g.explode(100, 80, mode, 4); g.blast.t = g.blast.b.end * .45; const at = g.blast.b.pieces.map(p => pose(g.blast.b, p, 1)?.x); g.freeze(); return [g.page.data, at]; }, [plain, at] = run('picture');
       for (const c of Object.keys(lists[0][3]).slice(1)) { const [d, b] = run(c); expect(same(plain, d), mode + ' ' + c).toBe(false); expect(b).toEqual(at); } }
   });
   test('controls leave a frozen explosion alone until you ask, and that is a step of its own', () => {

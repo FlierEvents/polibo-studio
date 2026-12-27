@@ -22,7 +22,7 @@ import { bent, drag, inQuad, isConvex, isRect, middle, points, rectQuad, through
 import { fresh, LOOKS, samePlace } from './wordart.js';
 import { finish, isLofi, wholeLook } from './lofi.js';
 import { layTip, tipOf } from './tips.js';
-import { buildBlast, MODES, paintBlast, timeline, refit } from './blast.js';
+import { buildBlast, MODES, normalOf, paintBlast, timeline } from './blast.js';
 import { LEVELS } from './levels.js';
 import { drawStarter, isColored, liftLines } from './starter.js';
 import { byId, composite, isPlain, makeLayer, mergeInto, MOST_LAYERS, pixelAt } from './layers.js';
@@ -69,6 +69,7 @@ let nextId = 1;
 export class Studio {
   constructor({ w, h, u, settings = {}, services = {}, seed = 7, calm = false, adv = {} }) {
     this.adv = advDefaults(); for (const t in adv) if (this.adv[t]) Object.assign(this.adv[t], adv[t]);
+    this.blasts = {};      // the controls of every explosion but the chosen one, whose controls are in adv.blast
     this.colorMode = 'mine'; this.match = 'opposite'; this.mood = 'palette';      // which colors count as matching, and what the dice pick from
     this.keys = {}; this.zoom = 1;      // keys: which of Shift, Ctrl and Alt are down. zoom: how much larger the page is shown
     this.settings = { ...DEFAULTS, ...settings }; this.services = { text: blockText, words: (w, px) => blockText({ ...w, size: px, color: w.c1 }), ...services };
@@ -815,7 +816,7 @@ export class Studio {
       for (let i = 0; i < m.length; i++) { const k = m[i] / 255, j = i * 4; src[j + 3] = d[j + 3] * k; if (solid) for (let c = 0; c < 3; c++) rest[j + c] += (255 - rest[j + c]) * k; else rest[j + 3] *= 1 - k; } q.src = { w: this.w, h: this.h, data: src, see: true, under: rest };
     } }
     this.clearParts(this.blast);       // clean paper, or nothing, waits underneath
-    this.arm(); const c = this.adv.blast; this.emit('blast', { mode }); this.report('blast', { mode, p: [x, y], speed: BLAST.wave * Math.sqrt(c.force * c.wave) }); this.emit('change');
+    this.arm(); const c = this.ownControls(mode); this.emit('blast', { mode }); this.report('blast', { mode, p: [x, y], speed: BLAST.wave * Math.sqrt(c.force * c.wave) }); this.emit('change');
   }
   // WHO LEAVES WHEN. The list of piece departures is known as soon as the picture is
   // cut up. tick() walks along it with the explosion's own clock, so the reports
@@ -829,9 +830,11 @@ export class Studio {
     bl.group = {};
   }
   // The explosion's own copy of the controls, so a frozen or saved one keeps its look.
-  controlsFor(mode) { return { ...refit(this.adv.blast, this.opts.blast.mode, mode), ...this.settings.solid && { weave: 'plain', dither: 0, screen: 'usual', skin: 'off' }, c1: this.color, c2: this.color2 }; }
+  controlsFor(mode) { return { ...this.ownControls(mode), ...this.settings.solid && { weave: 'plain', dither: 0, screen: 'usual', skin: 'off' }, c1: this.color, c2: this.color2 }; }
   get blastControls() { return this.controlsFor(this.opts.blast.mode); }
-  setBlast(mode) { this.adv.blast = refit(this.adv.blast, this.opts.blast.mode, mode); this.opts.blast.mode = mode; }
+  // Each explosion has controls of its own. One you have not changed yet has its normal ones.
+  ownControls(mode) { return mode === this.opts.blast.mode ? this.adv.blast : this.blasts[mode] ?? normalOf(mode); }
+  setBlast(mode) { const next = { ...this.ownControls(mode) }; this.blasts[this.opts.blast.mode] = this.adv.blast; this.adv.blast = next; this.opts.blast.mode = mode; }
   // Does the paper behind this explosion count as "nothing"? On film, white does.
   isFilm(b, page, part) { return part?.how === 'out' || !page.solid && b.ctl.behind === 'white'; }
   clearParts(bl) { for (const q of bl.parts) { const p = byId(this.layers, q.id)?.page; if (!p) continue; if (q.how) { p.data.set(this.within(q, null, bl.b, p)); p.markAll(); continue; } if (this.isFilm(bl.b, p)) p.data.fill(0); else { const d = p.data, c = bl.b.paper; for (let i = 0; i < d.length; i += 4) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; } } p.markAll(); } }

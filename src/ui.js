@@ -317,12 +317,14 @@ export class UI {
     const row = box.querySelector('.saved'), mark = row.querySelector('.on'); row.scrollLeft = x; if (moved && mark) row.scrollLeft = Math.max(0, mark.offsetLeft - row.offsetLeft - 30);
   }
   // Every jump to another setup can be taken back, or a good one would be lost to the next roll.
+  // under: the explosion it landed on, and the controls that one had, which come back too.
   jump(f) {
-    const g = this.g, t = g.tool; (this.tries[t] ??= []).push(take(g)); this.tries[t] = this.tries[t].slice(-20); f(); this.jumped();
+    const g = this.g, t = g.tool, was = take(g), blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
+    this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped();
   }
   jumped() { this.wasBefore = null; this.moreKey = null; this.showOn = true; const g = this.g, o = g.opts; if (g.tool === 'blast') this.kind = 'all'; if (g.tool === 'mix') this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
   rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => roll(g)); g.report('corner', { i: Math.random() * 7 | 0 }); }
-  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); this.jumped(); g.report('switch', { on: false }); }
+  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
   // i: overwrite that one. Without it, add one.
   savePreset(i = this.presets[this.g.tool].length) { const g = this.g; this.presets[g.tool][i] = take(g); this.presetsChanged(); g.report('door', { open: true }); }

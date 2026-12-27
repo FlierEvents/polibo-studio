@@ -93,7 +93,7 @@ describe('explosions and layers', () => {
     expect(g.layers[0].page.data[0]).toBe(200); g.undo(); expect(at(g, 90, 60)).toEqual(BLUE);
   });
   it('run to the end, every kind leaves a clear layer over untouched paper', () => {
-    for (const mode in MODES) { const g = make(); g.adv.blast.after = 'go'; flood(g, 1, RED); g.addLayer(); flood(g, g.active, BLUE, 255, x => x > 40); g.setTool('blast'); g.explode(90, 60, mode, 5); while (g.blast) g.tick(1 / 20); const d = g.page.data; let left = 0; for (let i = 3; i < d.length; i += 4) left += d[i] > 0; expect(left, mode).toBe(0); expect(at(g, 90, 60)).toEqual(RED); }
+    for (const mode in MODES) { const g = make(); g.setBlast(mode); g.adv.blast.after = 'go'; flood(g, 1, RED); g.addLayer(); flood(g, g.active, BLUE, 255, x => x > 40); g.setTool('blast'); g.explode(90, 60, mode, 5); while (g.blast) g.tick(1 / 20); const d = g.page.data; let left = 0; for (let i = 3; i < d.length; i += 4) left += d[i] > 0; expect(left, mode).toBe(0); expect(at(g, 90, 60)).toEqual(RED); }
   }, 60000);
   it('all layers together stay apart as layers, and one undo brings all back', () => {
     const g = make(); flood(g, 1, RED); g.addLayer(); flood(g, g.active, BLUE, 255, x => x > 90); const was = all(g); g.opts.blast.reach = 'all'; bang(g, 'glass'); expect(g.live.parts.length).toBe(2); expect(all(g)).not.toEqual(was); g.undo(); expect(all(g)).toEqual(was);

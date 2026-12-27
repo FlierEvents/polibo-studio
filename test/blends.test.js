@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { backOf, buildBlast, dither, GROUPS, MODES, normalOf, pose, refit, SKINS } from '../src/blast.js';
+import { backOf, buildBlast, dither, GROUPS, MODES, normalOf, pose, SKINS } from '../src/blast.js';
 import { BLAST_DEFAULTS, FINE_CUT, LOFI, NEEDS, SECTIONS, ADV } from '../src/config.js';
 import { Studio } from '../src/game.js';
 
@@ -49,8 +49,10 @@ describe('drips', () => {
   test('a change along the way starts from nothing', () => { for (const recolor of ['shift', 'negative']) { const run = (o, at) => frozen('colordrips', { recolor, ...o }, at).page.data; expect(same(run({ along: 'yes' }, .5), run({ along: 'no' }, .5))).toBe(false); let near = 0, all = 0; const plain = run({ recolorBy: 0 }, .12), a = run({ along: 'yes' }, .12), b = run({ along: 'no' }, .12); for (let i = 0; i < plain.length; i++) { near += Math.abs(a[i] - plain[i]); all += Math.abs(b[i] - plain[i]); } expect(near).toBeLessThan(all * .6); } });
 });
 describe('controls that know the mode', () => {
-  test('resting controls follow the mode, moved ones stay', () => { const g = make(); g.adv.blast.meet = 'screen'; g.setBlast('plates'); expect(g.adv.blast).toMatchObject({ meet: 'screen', skin: 'dots', echo: 'stay' }); g.setBlast('firecracker'); expect(g.adv.blast).toEqual({ ...BLAST_DEFAULTS, meet: 'screen' }); });
-  test('there and back changes nothing, for every pair', () => { for (const a in MODES) for (const b in MODES) expect(refit(refit(normalOf(a), a, b), b, a)).toEqual(normalOf(a)); });
+  test('each explosion has its own controls', () => {
+    const g = make(); g.adv.blast.meet = 'screen'; expect(g.controlsFor('plates')).toMatchObject(normalOf('plates')); g.setBlast('plates'); expect(g.adv.blast).toEqual(normalOf('plates'));
+    g.adv.blast.force = 2; g.setBlast('firecracker'); expect(g.adv.blast).toEqual({ ...BLAST_DEFAULTS, meet: 'screen' }); g.setBlast('plates'); expect(g.adv.blast).toEqual({ ...normalOf('plates'), force: 2 });
+  });
   test('every control sits in exactly one group', () => { const all = SECTIONS.blast.flatMap(s => s[1]); expect(new Set(all).size).toBe(all.length); expect([...all].sort()).toEqual(ADV.blast.map(c => c[0]).sort()); for (const k of LOFI) expect(all).toContain(k); });
   test('Solid look keeps the pieces plain', () => { const g = make({ settings: { solid: true } }); g.setBlast('mosaic'); expect(g.blastControls.skin).toBe('off'); });
 });

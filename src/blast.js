@@ -475,9 +475,6 @@ export const MODES = {
 };
 // The controls as a mode likes them: the usual values with its own on top.
 export const normalOf = mode => ({ ...BLAST_DEFAULTS, ...MODES[mode]?.own });
-// Going from one mode to another: a control still at its resting place moves to the new
-// mode's resting place. One you have moved yourself stays as you left it.
-export function refit(adv, from, to) { if (from === to) return { ...adv }; const a = normalOf(from), b = normalOf(to), out = { ...adv }; for (const k in b) if (adv[k] === a[k]) out[k] = b[k]; return out; }
 
 // How the picker groups them. A mode may sit in more than one group.
 export const GROUPS = {

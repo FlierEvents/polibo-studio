@@ -147,7 +147,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 - Close relatives share one button, and a **Style** menu beside it picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots) and *Sliding strips* (Left and right, Up and down, Torn video). The lists here use their full names.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long, its pattern and pixel size) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
 - Pixel and drip explosions have **Detail** (a few big pieces, or very many small ones) beside Force, and most have **Mix of sizes**. **Color change** works on everything but the circles and liquids, which have their own. It can also grow with the distance a piece has moved.
-- Choosing an explosion sets the controls it likes. Any control you have moved yourself stays where you put it. **Reset** goes back to what that explosion likes.
+- Choosing an explosion sets the controls it likes. Each explosion keeps controls of its own, so moving or randomizing them changes that explosion and no other. **Reset** goes back to what that explosion likes.
 - To give a mode its own starting controls, add `own: { ... }` to it in `src/blast.js`.
 
 ## Melt and blend explosions
