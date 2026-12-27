@@ -205,6 +205,9 @@ export class Studio {
   // PAINT ONLY ON WHAT IS THERE. The colors may change, but how much paint each spot holds
   // may not: put the old amount back. Clear spots stay clear, and soft edges stay soft.
   keepInside(p, f) { const d = p.data, b = p.base; for (let y = f.y0; y <= f.y1; y++) for (let j = (y * this.w + f.x0) * 4, e = (y * this.w + f.x1) * 4; j <= e; j += 4) { d[j + 3] = b[j + 3]; if (!b[j + 3]) { d[j] = b[j]; d[j + 1] = b[j + 1]; d[j + 2] = b[j + 2]; } } }
+  get fullBox() { return { x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1 }; }
+  // One layer's part of an undo step that changes the whole page: how all of it looked before.
+  wholePatch(l, px = l.page.data.slice()) { return { id: l.id, ...this.fullBox, px }; }
   commit() {
     if (!this.open) return; this.open = false; this.develop(); this.scratch = this.aside = null;
     // Usually one layer changed, and its rectangle is enough. Actions that touch
@@ -224,7 +227,7 @@ export class Studio {
   // that silently does nothing looks broken, so find the reason and say it.
   missed() {
     const l = this.layer, p = l.page; if (this.wording || this.freeing || this.pre || !PAINTERS.includes(this.tool)) return null; if (!l.visible && !this.layers.some(q => q.visible && q.mask?.id === l.id)) return p.box ? { why: 'hidden', layer: l } : null;
-    const box = p.box || (this.tool === 'mix' && this.opts.mix.mode === 'mega' ? { x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1 } : null); if (!box) return null;
+    const box = p.box || (this.tool === 'mix' && this.opts.mix.mode === 'mega' ? this.fullBox : null); if (!box) return null;
     const { x0, y0, x1, y1 } = box, a = new Uint32Array(p.data.buffer), b = new Uint32Array(p.base.buffer); let paint = p.solid; for (let y = y0; y <= y1; y++) for (let i = y * p.w + x0, e = y * p.w + x1; i <= e; i++) { if (a[i] !== b[i] && (a[i] >>> 24 || b[i] >>> 24)) return null; if (!paint && p.data[i * 4 + 3] > 8) paint = true; }
     if (JSON.stringify(this.before.items, slim) !== JSON.stringify(this.items, slim)) return null; if (this.picked) return { why: 'picked', layer: l }; if (l.lock && !paint) return { why: 'lock', layer: l }; if (paint || !['mix', 'smear', 'erase'].includes(this.tool)) return null;
     return { why: 'empty', layer: l, other: this.layerAt((x0 + x1) >> 1, (y0 + y1) >> 1) };
@@ -566,7 +569,7 @@ export class Studio {
   // look as good as one. Painting, or any other action, lets go of it.
   layerBox() {
     const key = [this.active, this.undoStack.length, this.redoStack.length, this.strokes, this.w, this.h].join() + (this.picked ? 'p' + this.picked.box.x0 + ',' + this.picked.box.y0 + ',' + this.picked.box.x1 : ''); if (this.boxKey === key) return this.boxNow; this.boxKey = key;
-    const p = this.layer.page, m = this.picked?.mask; let b = null; if (p.solid && !m) b = { x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1 }; else for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const i = y * this.w + x; if (p.data[i * 4 + 3] > 8 && (!m || m[i] > 8)) b = grow(b, x, y); } return this.boxNow = b;
+    const p = this.layer.page, m = this.picked?.mask; let b = null; if (p.solid && !m) b = this.fullBox; else for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const i = y * this.w + x; if (p.data[i * 4 + 3] > 8 && (!m || m[i] > 8)) b = grow(b, x, y); } return this.boxNow = b;
   }
   layerQuad() { if (this.free) return this.free.quad; const b = this.layerBox(); return b && [[b.x0, b.y0], [b.x1 + 1, b.y0], [b.x1 + 1, b.y1 + 1], [b.x0, b.y1 + 1]]; }
   liftLayer() {
@@ -800,7 +803,7 @@ export class Studio {
     let targets = o.reach === 'all' ? this.layers.filter(l => l.visible) : [this.layer], mask = null;
     if (o.as !== 'paint') mask = this.blastMask(); if (mask) ctl.cut = true;
     if (mask) targets = [mask];
-    this.pre = targets.map(l => ({ id: l.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: l.page.data.slice() }));
+    this.pre = targets.map(l => this.wholePatch(l));
     if (mask) { if (MODES[mode].stars) mask.page.data.fill(0); else mask.page.data.set(this.layer.page.data); mask.page.markAll(); }
     // Stickers float above every layer, so they go down with the highest one hit.
     else if (this.settings.blastItems && targets.length && !this.picked) { const p = targets.at(-1).page; this.drawItems(p); p.markAll(); this.items = []; this.selected = null; }
@@ -856,13 +859,13 @@ export class Studio {
   retune() {
     this.land(); if (!this.canScrub || !this.live) return false; if (this.playing) this.stop(); const old = this.live, { b, t, parts } = old;
     const nb = buildBlast({ ...b, u: undefined, ctl: { ...this.controlsFor(b.mode), cut: b.ctl.cut } });
-    this.begin(false); this.pre = parts.map(q => ({ id: q.id, p: byId(this.layers, q.id)?.page })).filter(q => q.p).map(q => ({ id: q.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: q.p.data.slice() }));
+    this.begin(false); this.pre = parts.map(q => byId(this.layers, q.id)).filter(Boolean).map(l => this.wholePatch(l));
     this.bake({ ...old, b: nb }, Math.min(t / b.end, .98) * nb.end); this.commit(); this.canScrub = true; this.emit('change'); return true;
   }
   // LO-FI AND BLUR ON THE WHOLE PICTURE, or on the selected part. One step, like any paint.
   treat() {
     const s = this.settings; if (!isLofi(wholeLook(s, this.color, this.color2))) return false; this.begin(false); const mask = this.picked?.mask, seen = this.layers.filter(l => l.visible);
-    this.pre = seen.map(l => ({ id: l.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: l.page.data.slice() }));
+    this.pre = seen.map(l => this.wholePatch(l));
     seen.forEach((l, k) => {
       const d = l.page.data, was = this.pre[k].px; finish(l.page, s, this.color, this.color2, this.u, !l.page.solid, Math.max(2, Math.round(1.4 * this.u)));      // a dither dot never smaller than two pixels, or it turns to gray mush
       if (mask) for (let i = 0; i < d.length; i++) { const m = mask[i >> 2] / 255; if (m < 1) d[i] = was[i] + (d[i] - was[i]) * m; } l.page.markAll();
@@ -904,7 +907,7 @@ export class Studio {
   resume() {
     this.land(); if (!this.canScrub || !this.live) return; if (this.playing) this.stop();
     const { b, t, parts } = this.live, e = this.undoStack.pop();
-    this.loose = null; this.pre = e.patches.map(q => { const p = byId(this.layers, q.id)?.page; return p ? { id: q.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: p.before(q) } : q; }); this.before = { items: e.items, live: e.live, layers: e.layers, active: e.active }; this.open = true; this.canScrub = false; this.live = e.live;
+    this.loose = null; this.pre = e.patches.map(q => { const l = byId(this.layers, q.id); return l ? this.wholePatch(l, l.page.before(q)) : q; }); this.before = { items: e.items, live: e.live, layers: e.layers, active: e.active }; this.open = true; this.canScrub = false; this.live = e.live;
     this.blast = { b, t, parts }; this.clearParts(this.blast); this.arm(); this.report('resume', { mode: b.mode, p: [b.x, b.y] }); this.emit('change');
   }
 
@@ -941,8 +944,8 @@ export class Studio {
   // copy, so each has to take its own turn with it.
   megaMix() {
     const { kind, reach } = this.opts.mix, all = reach === 'all' && this.layers.length > 1; if (!all) return mega(this.page, kind, this.u, this.adv.mix);
-    this.pre = []; for (const l of this.layers.filter(q => q.visible)) { l.page.begin(); this.pre.push({ id: l.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: l.page.data.slice() }); mega(l.page, kind, this.u, this.adv.mix); l.page.markAll();
-      if (this.picked || this.meets('mix')) fuse({ out: l.page.data, tool: l.page.data.slice(), base: l.page.base, box: { x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1 }, w: this.w, behind: this.underOf(l.id), inside: this.picked?.mask, meet: this.adv.mix.meet, by: this.adv.mix.by, solid: l.page.solid }); }
+    this.pre = []; for (const l of this.layers.filter(q => q.visible)) { l.page.begin(); this.pre.push(this.wholePatch(l)); mega(l.page, kind, this.u, this.adv.mix); l.page.markAll();
+      if (this.picked || this.meets('mix')) fuse({ out: l.page.data, tool: l.page.data.slice(), base: l.page.base, box: this.fullBox, w: this.w, behind: this.underOf(l.id), inside: this.picked?.mask, meet: this.adv.mix.meet, by: this.adv.mix.by, solid: l.page.solid }); }
   }
 
   // --- layers ---
@@ -964,7 +967,7 @@ export class Studio {
   shiftLayer(by) { const i = this.layers.indexOf(this.layer), to = i + by; if (i < 1 || to < 1 || to >= this.layers.length) { this.report('nothing'); return; } this.layerDo(() => { const [l] = this.layers.splice(i, 1); this.layers.splice(to, 0, l); }, ['switch', { on: by > 0 }]); }
   mergeDown() {
     const i = this.layers.indexOf(this.layer); if (i < 1) { this.report('nothing'); return; }
-    this.layerDo(() => { const top = this.layers[i], low = this.layers[i - 1], p = low.page; this.pre = [{ id: low.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: p.data.slice() }]; if (top.visible) mergeInto(low, top, this.layers); p.markAll(); this.layers.splice(i, 1); this.unmask(top.id); if (this.ink === top.id) this.ink = null; this.active = low.id; }, ['shove']);
+    this.layerDo(() => { const top = this.layers[i], low = this.layers[i - 1], p = low.page; this.pre = [this.wholePatch(low)]; if (top.visible) mergeInto(low, top, this.layers); p.markAll(); this.layers.splice(i, 1); this.unmask(top.id); if (this.ink === top.id) this.ink = null; this.active = low.id; }, ['shove']);
   }
   // Sliders send many values and then `done`: keep it one undo step.
   setLayer(id, props, done = true) { if (!this.setting) { this.cancel(); this.begin(false); this.setting = true; } const l = byId(this.layers, id); if (l) { Object.assign(l, props); } if (done) { this.setting = false; this.commit(); } this.emit('change'); }
