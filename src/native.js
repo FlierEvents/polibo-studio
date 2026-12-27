@@ -10,7 +10,9 @@
 //      tell('file', { name, data })   -->          opens the share sheet
 //      tell('tap', { kind })          -->          a short buzz
 //      tell('home')                   -->          shows the native gallery
+//      tell('pro')                    -->          opens the page that sells Pro
 //      polibo.start({ id, json })     <--          a new or saved picture
+//      polibo.pro(true)               <--          Pro is on or off
 //      polibo.sleep() .back() .leave()    <--      hidden, Android's back button, save now
 const host = globalThis.ReactNativeWebView;
 export const isNative = !!host;

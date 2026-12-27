@@ -19,7 +19,7 @@ in the project. As of the last run it says:
 
 ```
 ok    App ID com.polibostudio.app, the same on both systems
-ok    Product ID com.polibostudio.app.unlimited
+ok    Product ID com.polibostudio.app.pro.monthly
 ok    The purchase library is built in
 ok    30 free pictures a month
 ok    No pretend store in the release
@@ -135,10 +135,10 @@ rating still reaches parents searching for children's apps. See `RELEASE.md`, se
 
 ### 3d. Pricing, and the purchase
 
-The app itself is **Free**. The money comes from the one unlock, so a price on the app as
+The app itself is **Free**. The money comes from the subscription, so a price on the app as
 well would charge twice for the same thing.
 
-Then create the in-app purchase as section 4 describes.
+Then create the subscription as section 4 describes.
 
 ### 3e. App Privacy
 
@@ -158,14 +158,16 @@ there is no analytics library, and the source contains no `fetch`, `XMLHttpReque
   that nothing is collected and the app makes no network calls, and how to reach the
   purchase screen. A reviewer who cannot find the thing being sold may reject the build.
 
-## 4. Create the purchase
+## 4. Create the subscription
 
-One purchase, paid once: unlimited new pictures. Without it, 30 new pictures a month.
+One subscription, **Polibo Studio Pro, $12.00 a month**: unlimited new pictures, and recording
+clips. Without it, 30 new pictures a month and no clips.
 
-Under In-App Purchases, add a **Non-Consumable** with exactly this product ID:
+Under Subscriptions, add a group *Polibo Studio Pro* and in it an **auto-renewable
+subscription** of **1 month** with exactly this product ID:
 
 ```
-com.polibostudio.app.unlimited
+com.polibostudio.app.pro.monthly
 ```
 
 Copy it, do not type it. **A product ID can never be reused, even after deleting it.**
@@ -175,10 +177,10 @@ Two things gate purchases working at all:
 - The **Paid Apps Agreement** must show *Active* in App Store Connect > Business, with the
   bank and tax forms filled in as the company. Until then the sandbox store returns no
   products and the offer screen will look broken.
-- Apple requires the **first** in-app purchase to be submitted together with an app version,
+- Apple requires the **first** subscription to be submitted together with an app version,
   not on its own.
 
-The `$4.99` in `mobile/store/Polibo.storekit` is for local testing only. The app always
+The `$12.00` in `mobile/store/Polibo.storekit` is for local testing only. The app always
 shows whatever price the store gives it.
 
 ## 5. Build
@@ -283,10 +285,10 @@ left out of the build while it still has `[COMPANY NAME]`, `[DATE]` and `[EMAIL]
 Then, in App Store Connect: name, subtitle, description, keywords, icon, screenshots for
 phone and tablet, privacy answers (*no data collected* is true as the app stands), and the
 age ratings for both the app and the purchase. Say in the description that there is a
-purchase: "Free for 30 new pictures a month. One payment unlocks unlimited." Use no names of
+subscription: the text in `LISTING.md` does, with the links Apple asks for. Use no names of
 other paint programs anywhere in the listing.
 
-Add the in-app purchase to the same submission as the version, then submit for review.
+Add the subscription to the same submission as the version, then submit for review.
 
 If Apple refuses it under guideline **4.2** as "a website in a frame", answer with what is
 native: the gallery, saving to files, the share sheet, printing, haptics, the splash screen,
@@ -302,8 +304,8 @@ differences worth knowing before you start:
 
 - A **new personal** Play Console account must run a test with 12 people for 14 days before
   it can publish. An organization account does not. Open the right kind first.
-- The purchase is a **one-time product** with the same ID, and it must be activated, and one
-  build has to be uploaded to Internal testing before the product can be created.
+- The purchase is a **subscription** with the same ID and one auto-renewing monthly base plan
+  at $12.00. The base plan must be activated, and one build has to be uploaded to Internal testing before the product can be created.
 
 ## When something fails
 

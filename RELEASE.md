@@ -80,30 +80,30 @@ EXPO_PUBLIC_PRETEND_STORE=1 npm run android
 
   Only development builds can do this. On Windows, type `set EXPO_PUBLIC_PRETEND_STORE=1` first and `npm run android` on the next line.
 
-- [ ] **Then with Apple's real purchase window, still without an account.** Run `npm run ios` once so that the `ios` folder exists. Open the `.xcworkspace` in it with Xcode. Drag `mobile/store/Polibo.storekit` into the project, then choose Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > Polibo, and press Run in Xcode. In Debug > StoreKit you can refund, delay or refuse a purchase.
+- [ ] **Then with Apple's real purchase window, still without an account.** Run `npm run ios` once so that the `ios` folder exists. Open the `.xcworkspace` in it with Xcode. Drag `mobile/store/Polibo.storekit` into the project, then choose Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > Polibo, and press Run in Xcode. In Debug > StoreKit you can refund, delay, refuse or expire the subscription.
 - [ ] Put the project on GitHub (`git init`, commit, push). EAS also needs git to know which files to send.
 - [ ] `npm install -g eas-cli`, then in `mobile`: `eas login` and `eas init`. This writes the project's ID into `app.json`.
 
 ## 4. The thing for sale
 
-One purchase, paid once: unlimited new pictures. Without it, 30 new pictures a month.
+One subscription, **Polibo Studio Pro, $12 a month**: unlimited new pictures, and recording clips. Without it, 30 new pictures a month and no clips.
 
-- [ ] **Decide the price.** The $4.99 in `Polibo.storekit` is only for testing. The app always shows the price that the store gives it. At 15%, $4.99 leaves you $4.24 before tax.
-- [ ] **App Store Connect:** create the app with bundle ID `com.polibostudio.app`. Under In-App Purchases add a **Non-Consumable** with exactly this product ID:
+- [ ] **Set the price to $12.00 in both stores.** The one in `Polibo.storekit` is only for testing: the app always shows the price that the store gives it. At 15%, $12.00 leaves you $10.20 a month before tax.
+- [ ] **App Store Connect:** create the app with bundle ID `com.polibostudio.app`. Under Subscriptions add a group *Polibo Studio Pro* and in it an **auto-renewable subscription** of **1 month** with exactly this product ID:
 
 ```
-com.polibostudio.app.unlimited
+com.polibostudio.app.pro.monthly
 ```
 
   Add a name, a description, the price and a screenshot of the offer.
-- [ ] **Play Console:** create the app, upload one build to *Internal testing*, then add a **one-time product** with the same ID and activate it.
+- [ ] **Play Console:** create the app, upload one build to *Internal testing*, then add a **subscription** with the same ID, and in it one **auto-renewing base plan** of 1 month at $12.00. Activate the base plan.
 - [ ] Both stores: a product ID can never be reused, even after deleting it. Copy it, do not type it.
 - [ ] **Do not choose the Kids Category** (Apple) or an audience under 13 (Google) without advice. Both bring extra rules, including a check for a grown-up before buying. **Ask** whether the app counts as made for children under US law (COPPA). Collecting nothing helps a great deal.
 
 ## 5. The legal pages
 
 - [ ] **Privacy:** `public/privacy.html` is a draft of what the app really does. Put in the company's name and an email address, read it closely, and change it if the app changes. It goes online with the website, and the app links to it.
-- [ ] **Terms:** Apple's [standard agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies if you give none, and is enough for most small apps.
+- [ ] **Terms:** Apple's [standard agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies if you give none, and is enough for most small apps. With a subscription, Apple wants links to the terms and the privacy page both in the app (they are on the offer) and in the listing (they are in the description).
 - [ ] **A support page or email** that you read. Both stores require one.
 - [ ] **Licenses of others:** `npm run licenses` collects them into `public/licenses.txt`. The app links to that too.
 - [ ] **Texas, and soon others.** A Texas law in force since June 2026 puts duties on developers of any app offered there: age ratings for the app *and* the purchase, and using the age group that the store passes on. California and Alabama have laws dated January 2027, Utah May 2027 and Louisiana July 2027; court cases are running. **The app does not ask for the age group yet.** It treats everyone alike and the stores handle parents' consent. **Ask** whether that is enough, and read [Apple's notes](https://developer.apple.com/news/) before release.
@@ -133,24 +133,25 @@ Go through this on at least one iPhone, one iPad and one Android phone:
 - [ ] Paint, explode, freeze, go back to the pictures, open it again.
 - [ ] Turn on airplane mode, open the app and paint. The offer says that the store cannot be reached, and nothing else breaks.
 - [ ] Start a call or switch apps while painting. The picture is still there.
-- [ ] Buy. The count disappears at once, and is still gone after closing the app.
+- [ ] Tap Record without Pro. The offer opens. Subscribe: the row says "Pro is on" at once and after closing the app, and Record works.
+- [ ] **Let it end.** Cancel with **Manage**, wait until the test month is over (minutes, in the test stores) and go back to the app: the count is back and Record asks for Pro again.
 - [ ] Cancel a purchase. No error appears.
 - [ ] Android: pay with the *slow test card*. It says "Waiting for approval" and unlocks by itself later.
-- [ ] Delete the app, install it again, tap **Unlimited > Restore purchase**.
+- [ ] Delete the app, install it again, tap **Get Pro > Restore purchase**.
 - [ ] VoiceOver or TalkBack can read and use the gallery and the offer. Largest text size: nothing is cut off.
 - [ ] Listen with and without headphones.
 
 ## 7. Send it
 
 - [ ] Listing: name, subtitle, description, keywords, icon, screenshots for phone and tablet. The stores say which sizes.
-- [ ] Say in the description that there is a purchase: "Free for 30 new pictures a month. One payment unlocks unlimited."
+- [ ] Say in the description that there is a purchase: "Free for 30 new pictures a month. Pro, $12 a month, saves as many as you like and records clips. It renews until you cancel."
 - [ ] Privacy answers: *no data collected* on both stores. True as the app stands; adding statistics, ads or crash reports changes it.
 - [ ] Age rating questions, for the app and for the purchase.
 - [ ] `eas build --profile production --platform all`, `eas submit --platform ios`, `eas submit --platform android`.
 - [ ] **Apple: add the purchase to the same submission as the app.** The first one [must go together with a version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase).
 - [ ] Notes for the reviewer. Something like:
 
-> Polibo Studio works offline and needs no account. The gallery, saving, sharing and purchases are native. To see the purchase, tap "Unlimited" on the first screen. "Restore purchase" is on the same page. The free version allows 30 new pictures per calendar month.
+> Polibo Studio works offline and needs no account. The gallery, saving, sharing and purchases are native. To see the subscription, tap "Get Pro" on the first screen, or Record in the painter. "Restore purchase" is on the same page. The free version allows 30 new pictures per calendar month and no clips.
 
 - [ ] If Apple refuses it as "a website in a frame" (guideline 4.2): answer politely with what is native and that it works offline. If that fails, more native parts are needed.
 - [ ] Release by hand, not automatically, and in stages on Android.

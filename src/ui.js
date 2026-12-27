@@ -633,7 +633,7 @@ export class UI {
   // While a clip is recorded, its own pause stands where the button that pauses everything was.
   recording() {
     const c = this.app.recorder.now, r = $('#m-record'), h = $('#m-hold'), say = (b, t) => { b.title = b.ariaLabel = t; }; document.body.classList.toggle('recording', !!c); $('#m-clock').hidden = h.hidden = !c; $('#m-pause').hidden = !!c;
-    r.classList.toggle('on', !!c); r.replaceChildren(icon(c ? I.stop : I.record)); say(r, c ? 'Stop, and keep this clip' : 'Record a clip'); h.replaceChildren(icon(c?.paused ? I.record : I.hold)); say(h, c?.paused ? 'Go on recording' : 'Pause the recording'); this.clock();
+    r.classList.toggle('on', !!c); r.replaceChildren(icon(c ? I.stop : I.record)); say(r, c ? 'Stop, and keep this clip' : isNative && !this.app.pro ? 'Record a clip (Pro)' : 'Record a clip'); h.replaceChildren(icon(c?.paused ? I.record : I.hold)); say(h, c?.paused ? 'Go on recording' : 'Pause the recording'); this.clock();
   }
   clock() { const r = this.app.recorder, t = r.now ? (r.now.paused ? 'Paused ' : '') + clockText(r.length(this.app.timing())) : ''; if ($('#m-clock').textContent !== t) $('#m-clock').textContent = t; }
   clips() {

@@ -100,13 +100,13 @@ Until both read Active the sandbox store returns no products, so the offer scree
 broken and that cannot be told apart from a bug in the app. Do not try to test the purchase
 before then.
 
-### 6b. The purchase
+### 6b. The subscription
 
-A **Non-Consumable** with exactly this product ID, copied rather than typed, because an ID
+An **auto-renewable subscription** of 1 month, in a group called *Polibo Studio Pro*, with exactly this product ID, copied rather than typed, because an ID
 can never be reused even after deletion:
 
 ```
-com.polibostudio.app.unlimited
+com.polibostudio.app.pro.monthly
 ```
 
 `mobile/store/Polibo.storekit` already describes the product for local testing, so use it
@@ -114,10 +114,11 @@ as the source of truth and the sandbox will describe the same thing as the App S
 
 | Field | Value |
 |---|---|
-| Reference Name (internal, never shown) | `Unlimited pictures` |
-| Display Name (English, U.S.) | `Unlimited pictures` |
-| Description | `Save as many new pictures as you like.` |
-| Price | the test file assumes **$4.99** |
+| Reference Name (internal, never shown) | `Pro, monthly` |
+| Display Name (English, U.S.) | `Polibo Studio Pro` |
+| Description | `Unlimited pictures and video clips.` |
+| Duration | 1 month |
+| Price | **$12.00** |
 | Availability | all territories |
 | Tax category | App Store Software, the default |
 
@@ -126,23 +127,23 @@ The price in that file drives local testing only. The app shows whatever the sto
 local testing will mislead you.
 
 It also needs **a screenshot of the purchase screen**, which has to come from the running
-app. It is made: `.shots/purchase-iphone.png`. To make it again, start the app like this, tap
-**Unlimited** in the gallery, and take a screenshot. With a price set, the pretend store shows
+app. **`.shots/purchase-iphone.png` shows the old offer and must be made again.** Start the app like
+this, tap **Get Pro** in the gallery, and take a screenshot. With a price set, the pretend store shows
 that price and the real limit of 30:
 
 ```
 cd mobile
-EXPO_PUBLIC_PRETEND_STORE=1 EXPO_PUBLIC_PRETEND_PRICE='$4.99' npm run ios
+EXPO_PUBLIC_PRETEND_STORE=1 EXPO_PUBLIC_PRETEND_PRICE='$12.00' npm run ios
 ```
 
-Review notes for the purchase can be short: *Tap Unlimited on the gallery screen, or begin
-a new picture after the monthly free allowance is used. One payment, not a subscription.*
+Review notes can be short: *Tap Get Pro on the gallery screen, tap Record in the painter, or
+begin a new picture after the monthly free allowance is used.*
 
 The product will sit at **Waiting for Review** until a version carries it. That is correct,
 not a mistake.
 
 **Apple requires the first in-app purchase to be submitted together with an app version.**
-So 1.0 either ships with the unlock or ships with no way to buy it, which would leave users
+So 1.0 either ships with the subscription or ships with no way to buy it, which would leave users
 at 30 pictures facing an offer screen with no product behind it. That is why 6a is a hard
 blocker and not a nice-to-have.
 

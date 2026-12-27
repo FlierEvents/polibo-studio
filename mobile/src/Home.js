@@ -17,10 +17,10 @@ export default function Home({ pictures, allowance: a, onOffer, onNew, onOpen, o
         <Text style={styles.title} accessibilityRole="header">Polibo Studio</Text>
         <Pressable onPress={onNew} accessibilityRole="button" style={({ pressed }) => [styles.big, pressed && styles.bigDown]}><Text style={styles.bigText}>New picture</Text></Pressable>
       </View>
-      {!a.unlimited && <View style={styles.month}>
-        <Text style={styles.monthText}>{a.left ? `${Math.min(a.used, a.free)} of ${a.free} free pictures used this month` : `All ${a.free} free pictures used this month`}</Text>
-        <Pressable onPress={onOffer} accessibilityRole="button" accessibilityLabel="About unlimited pictures" hitSlop={8} style={({ pressed }) => pressed && styles.down}><Text style={styles.more}>Unlimited</Text></Pressable>
-      </View>}
+      <View style={styles.month}>
+        <Text style={styles.monthText}>{a.pro ? 'Pro is on' : a.left ? `${Math.min(a.used, a.free)} of ${a.free} free pictures used this month` : `All ${a.free} free pictures used this month`}</Text>
+        <Pressable onPress={onOffer} accessibilityRole="button" accessibilityLabel={a.pro ? 'Your Pro subscription' : 'About Pro'} hitSlop={8} style={({ pressed }) => pressed && styles.down}><Text style={styles.more}>{a.pro ? 'Manage' : 'Get Pro'}</Text></Pressable>
+      </View>
       <FlatList key={columns} data={pictures} numColumns={columns} keyExtractor={p => p.id} contentContainerStyle={[styles.list, { paddingBottom: 24 + insets.bottom }]} columnWrapperStyle={styles.row}
         ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>No pictures yet</Text><Text style={styles.emptyText}>Paint something, blow it up, and freeze the explosion halfway. Everything you make is kept here, on this device.</Text></View>}
         ListFooterComponent={<View style={styles.foot}>{[['Privacy', 'privacy.html'], ['Licenses', 'licenses.txt']].map(([name, page]) => <Pressable key={name} accessibilityRole="link" onPress={() => Linking.openURL('https://polibostudio.com/' + page).catch(() => {})} style={({ pressed }) => pressed && styles.down}><Text style={styles.link}>{name}</Text></Pressable>)}</View>}

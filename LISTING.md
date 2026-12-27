@@ -57,7 +57,10 @@ NOTHING LEAVES YOUR DEVICE
 No account. No advertising. No tracking. No analytics. The app makes no network calls at all. Your pictures stay on your device unless you share them yourself.
 
 PRICE
-Save 30 new pictures a month for free. One payment unlocks unlimited pictures for good. No subscription.
+Every tool is free, and so are 30 new pictures a month. Polibo Studio Pro saves as many pictures as you like and records video clips while you paint. It is a subscription of $12.00 (US) a month. It renews by itself every month until you cancel, which you can do any time in your App Store account, at least a day before the next month begins.
+
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://polibostudio.com/privacy.html
 ```
 
 **Privacy policy URL**
@@ -144,7 +147,7 @@ the App Information page. The answer everywhere is the lowest option: **None**, 
 | Contests | None |
 | Loot Boxes | None |
 
-Loot Boxes is None because the one purchase is a fixed unlock. Nothing in this app is random
+Loot Boxes is None because the one purchase is a subscription with fixed contents. Nothing in this app is random
 and paid for.
 
 ### The one judgment call: the bomb
@@ -206,9 +209,9 @@ out of it: the same panel has its own name, phone and email fields, and that is 
 looks.
 
 The purchase paragraph is the important one. A reviewer who cannot find the thing being sold
-may reject the build, so both routes to the offer are spelled out. They are real: the
-`Unlimited` button is in `mobile/src/Home.js`, and `room()` in `mobile/App.js` opens the same
-screen when a new picture is begun with none left.
+may reject the build, so all three routes to the offer are spelled out. They are real: the
+`Get Pro` button is in `mobile/src/Home.js`, and `room()` in `mobile/App.js` opens the same
+screen when a new picture is begun with none left. Record in the painter opens it too.
 
 ```
 Polibo Studio is a paint box: sixteen drawing tools, a gallery, and
@@ -217,18 +220,20 @@ offline and needs no account.
 
 FINDING THE IN-APP PURCHASE
 The app is free and saves 30 new pictures per calendar month. One
-non-consumable purchase, Unlimited pictures, removes that limit for
-good. It is not a subscription.
+auto-renewable subscription, Polibo Studio Pro (one month), removes
+that limit and allows recording video clips.
 
-Two ways to reach it:
-1. On the first screen (the gallery), tap "Unlimited" in the row
+Three ways to reach it:
+1. On the first screen (the gallery), tap "Get Pro" in the row
    below the header.
-2. Or save 30 new pictures. The offer appears when you begin the
+2. Or open a picture and tap Record at the top.
+3. Or save 30 new pictures. The offer appears when you begin the
    31st.
 
-"Restore purchase" is a button on that same screen. Every tool is
-free either way: the purchase affects only how many new pictures can
-be saved, never what the app can do.
+"Restore purchase" is a button on that same screen. Subscribers
+find "Manage" in the same place. Every drawing tool is free either
+way: Pro affects only how many new pictures can be saved, and
+recording clips.
 
 PERMISSIONS, ALL OPTIONAL
 Microphone: used only by the Sound tool, which turns the voice into

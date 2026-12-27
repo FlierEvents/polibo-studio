@@ -71,9 +71,9 @@ npm run android              # Android Studio: builds and opens the emulator
 npm run check                # bundles for both systems, to see that nothing is broken
 ```
 
-**Free and paid.** 30 new pictures a month are free; one payment unlocks unlimited. This is only in the phone and tablet app; the web version has no limit. A picture counts once, when it is first saved, and the limit is checked before a new one is begun, so finished work can always be saved. The rules are in `mobile/src/allowance.js`, the purchase in `mobile/src/shop.js`, and both are tested without a phone. To try it without a store account: `EXPO_PUBLIC_PRETEND_STORE=1 npm run ios` (or `android`).
+**Free and Pro.** 30 new pictures a month are free. Pro, $12 a month, saves as many as you like and records clips. This is only in the phone and tablet app; the web version has no shop, so there everything is free, clips too. A picture counts once, when it is first saved, and the limit is checked before a new one is begun, so finished work can always be saved. The rules are in `mobile/src/allowance.js`, the subscription in `mobile/src/shop.js`, and both are tested without a phone. To try it without a store account: `EXPO_PUBLIC_PRETEND_STORE=1 npm run ios` (or `android`).
 
-There is no server, so there are two known gaps: changing the device's clock, or deleting and reinstalling the app, starts the month again.
+There is no server, so Pro ends when the store stops listing it, which the app asks at every start and every return. There are two known gaps: changing the device's clock, or deleting and reinstalling the app, starts the month again.
 
 **To the stores.** [RELEASE.md](RELEASE.md) is the whole checklist: the company, the accounts, setting up your computer, the purchase, the legal pages, testing and sending. `npm run ready` in `mobile` shows what is missing.
 

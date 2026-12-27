@@ -29,15 +29,16 @@ export const nextStart = date => new Date(date.getFullYear(), date.getMonth() + 
 
 // `read` gives the notes back (or null) and `write` keeps them. See `notes` in library.js.
 export function allowance({ read, write, free = FREE, now = () => new Date() }) {
-  let months = {}, unlimited = false, loading = null;
-  const keep = () => write({ months, unlimited });
+  let months = {}, pro = false, loading = null;
+  const keep = () => write({ months, pro });
   const self = {
     // Asked for many times, read once. Unreadable notes start again from nothing: better to
     // give someone a few pictures too many than to lock them out.
-    load: () => loading ||= Promise.resolve().then(read).then(n => { if (n && typeof n === 'object') { months = { ...n.months }; unlimited = n.unlimited === true; } }).catch(() => {}),
-    look: () => { const used = months[monthOf(now())] || 0; return { free, used, unlimited, left: unlimited ? Infinity : Math.max(0, free - used), more: nextStart(now()) }; },
+    load: () => loading ||= Promise.resolve().then(read).then(n => { if (n && typeof n === 'object') { months = { ...n.months }; pro = n.pro === true; } }).catch(() => {}),
+    look: () => { const used = months[monthOf(now())] || 0; return { free, used, pro, left: pro ? Infinity : Math.max(0, free - used), more: nextStart(now()) }; },
     spend: async () => { await self.load(); const m = monthOf(now()); months[m] = (months[m] || 0) + 1; await keep(); },
-    unlock: async () => { await self.load(); unlimited = true; await keep(); }
+    // Remembered, so that Pro works without a network. shop.js says when it starts and ends.
+    setPro: async on => { await self.load(); if (on === pro) return; pro = on; await keep(); }
   };
   return self;
 }

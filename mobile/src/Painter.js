@@ -13,7 +13,7 @@ export default forwardRef(function Painter({ onMessage, reopen }, ref) {
   const web = useRef(null), waiting = useRef(null), ready = useRef(false), [life, setLife] = useState(0);
   // JSON.stringify makes the text safe to stand inside a program.
   const run = (name, data) => { const code = `polibo.${name}(${data === undefined ? '' : JSON.stringify(data)}); true;`; if (ready.current) web.current?.injectJavaScript(code); else if (name === 'start') waiting.current = code; };
-  useImperativeHandle(ref, () => ({ start: d => run('start', d), sleep: () => run('sleep'), leave: () => run('leave'), back: () => run('back') }));
+  useImperativeHandle(ref, () => ({ start: d => run('start', d), sleep: () => run('sleep'), leave: () => run('leave'), pro: on => run('pro', on), back: () => run('back') }));
   // Short of memory, the system may shut the page down. Start a new one and open the picture
   // again as it was last saved.
   const revive = async () => { ready.current = false; const p = await reopen(); if (p) run('start', p); setLife(n => n + 1); };

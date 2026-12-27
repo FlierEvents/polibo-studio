@@ -16,7 +16,7 @@ for (const [d, n] of [[web, 'main folder'], [app, 'mobile']]) tool(existsSync(d 
 
 console.log('\nThe project');
 const { expo } = JSON.parse(text(app + '/app.json')), eas = JSON.parse(text(app + '/eas.json')), kit = JSON.parse(text(app + '/store/Polibo.storekit'));
-must(expo.ios.bundleIdentifier === expo.android.package, `App ID ${expo.ios.bundleIdentifier}, the same on both systems`); must(PRODUCT.startsWith(expo.ios.bundleIdentifier + '.') && kit.products[0].productID === PRODUCT, `Product ID ${PRODUCT}`, 'src/shop.js and store/Polibo.storekit must agree.');
+must(expo.ios.bundleIdentifier === expo.android.package, `App ID ${expo.ios.bundleIdentifier}, the same on both systems`); must(PRODUCT.startsWith(expo.ios.bundleIdentifier + '.') && kit.subscriptionGroups[0].subscriptions[0].productID === PRODUCT, `Product ID ${PRODUCT}`, 'src/shop.js and store/Polibo.storekit must agree.');
 must(expo.plugins.flat().includes('expo-iap'), 'The purchase library is built in'); must(FREE === 30, `${FREE} free pictures a month`, 'The checklist and the store text say 30.');
 must(!eas.build.production.env?.EXPO_PUBLIC_PRETEND_STORE, 'No pretend store in the release');
 const engine = app + '/engine/html.js'; tool(existsSync(engine) && statSync(engine).mtimeMs > newest(web + '/src'), 'The painter inside the app is up to date', 'npm run engine');

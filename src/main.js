@@ -121,7 +121,7 @@ const app = {
   timing: () => ({ live: g.settings.recTime === 'live', pause: g.settings.recPause, ease: g.settings.recEase }),
   shot: (x, W, H) => view.copyTo(g, x, W, H),
   async record() {
-    const r = this.recorder; if (r.now) return this.endClip(true); if (r.busy) return; r.busy = true;
+    const r = this.recorder; if (r.now) return this.endClip(true); if (isNative && !this.pro) return tell('pro'); if (r.busy) return; r.busy = true;
     const ok = await r.start(...this.movieSize()).catch(() => false); r.busy = false; ok ? ui.recording() : ui.note('This browser cannot record clips.');
   },
   holdClip() { const r = this.recorder; r.pause(!r.now.paused); ui.recording(); },
@@ -283,6 +283,8 @@ globalThis.polibo = {
     if (json) try { unpack(g, await fromJson(json)); fit(); ui.refresh(); } catch { ui.note('This picture could not be opened.'); return; }
     clearTimeout(saveTimer); touched = false; current = id; if (!json) ui.askShape();
   },
+  // Clips are part of Pro in the phone app. The website has no shop, so there they are free.
+  pro(on) { app.pro = on; ui.recording(); },
   // Hidden behind the gallery: stop the clock, or the battery pays for frames nobody sees.
   sleep() { sound.pause(true); view.renderer.setAnimationLoop(null); }, wake() { sound.pause(false); g.paused = false; before = 0; view.renderer.setAnimationLoop(frame); },
   leave() { app.endClip(false); if (g.blast) g.freeze(); g.cancel(); keepPicture(); },

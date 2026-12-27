@@ -1,30 +1,37 @@
 {
   "identifier" : "9C41B7E2",
-  "nonRenewingSubscriptions" : [
-
-  ],
-  "products" : [
-    {
-      "displayPrice" : "4.99",
-      "familyShareable" : false,
-      "internalID" : "5D20A6F1",
-      "localizations" : [
-        {
-          "description" : "Save as many new pictures as you like.",
-          "displayName" : "Unlimited pictures",
-          "locale" : "en_US"
-        }
-      ],
-      "productID" : "com.polibostudio.app.unlimited",
-      "referenceName" : "Unlimited pictures",
-      "type" : "NonConsumable"
-    }
-  ],
-  "settings" : {
-
-  },
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {},
   "subscriptionGroups" : [
-
+    {
+      "id" : "7C1E94A3",
+      "localizations" : [],
+      "name" : "Polibo Studio Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "12.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3F8B27D5",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited pictures and video clips.",
+              "displayName" : "Polibo Studio Pro",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.polibostudio.app.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro, monthly",
+          "subscriptionGroupID" : "7C1E94A3",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 3,
