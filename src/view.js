@@ -112,7 +112,7 @@ export class View {
   // A hidden picture of any size, and a camera over the page with its first row first.
   hide(w, h, g) { const t = this.hidden ??= {}, q = t[w + 'x' + h] ??= new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: false }); for (const k in t) if (t[k] !== q && Object.keys(t).length > 2) { t[k].dispose(); delete t[k]; } Object.assign(this.asideCam, { right: g.w, top: g.h }); this.asideCam.updateProjectionMatrix(); return q; }
   // Send only the rectangle that changed. A brush stroke touches a few percent of the
-  // page, and re-sending four million bytes per frame would stutter on phones.
+  // page, and re-sending eight million bytes per frame would stutter on phones.
   upload(p) {
     let t = this.pages.get(p); if (!t) { this.pages.set(p, t = toTexture({ w: p.w, h: p.h, data: new Uint8Array(p.data.buffer) }, false)); p.fresh = null; this.sent = true; return t; }
     if (!p.fresh) return t; const { x0, y0, x1, y1 } = p.fresh; p.fresh = null; this.sent = true; t.clearUpdateRanges();
