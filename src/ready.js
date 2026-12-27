@@ -70,7 +70,7 @@ export const BLASTS = {
   tunnel: { 'Color tunnel': { flow: 'shift', flowStep: 40 }, 'Hall of prints': { flow: 'none', area: WHOLE }, 'Printed tunnel': { flow: 'poster', levels: 2, area: 360 } },
   bubbles: { 'Fizzy': { cell: .4, bend: 1.4 }, 'Soap film': { flow: 'shift', flowStep: 25, split: .5 }, 'Giant bubbles': { cell: 2.4, area: 420 } },
   funhouse: { 'Tall and thin': { cell: .5, bend: 2, flow: 'none' }, 'Carnival': { flow: 'shift', flowStep: 30, bend: 1.4 }, 'Broken mirror': { split: .8, bend: 2.4, cell: .6 } },
-  wetglass: { 'Drizzle': { cell: .5, split: 0 }, 'Storm window': { cell: 2, bend: 1.8, split: .6 }, 'Night drive': { flow: 'negative', flowStep: 40, area: WHOLE } },
+  wetglass: { 'Drizzle': { cell: .5 }, 'Storm window': { cell: 2, bend: 1.8, split: .6 }, 'Night drive': { flow: 'negative', flowStep: 40, area: WHOLE } },
   hotwax: { 'Crayon box': { flow: 'poster', levels: 4, bend: 1.6 }, 'Lost candle': { flow: 'gray', trail: 6 }, 'Runny': { cell: .5, bend: 2.2, tear: .4 } }
 };
 

@@ -56,6 +56,11 @@ function edges(L, src) {
   return out;
 }
 
+// THROWN ONE WAY. How far the paint now at distance d along a line has come, if everything
+// from d = 0 on is pushed ahead by `run`:   d - came = where it was
+//      came = run (1 - e^(-d / run))     nothing at the start, all of it farther on
+// In between the picture is drawn out into a streak, and it never folds over itself.
+const thrownBy = (run, d) => run > .001 && d > 0 ? run * (1 - Math.exp(-d / run)) : 0;
 // Where does page point (x, y), in units from the tap, get its color from? Puts the spot
 // and how far the paint has come into `o`.
 export function field(L, x, y, a, o) {
@@ -119,12 +124,15 @@ export function field(L, x, y, a, o) {
     // A FUNHOUSE MIRROR: every row has its own width, every column its own height.
     const A = .62 * Math.min(1.5, s); x *= 1 + A * B * .8 * Math.sin(y / (31 * C) + 1.5 * a + ph[0]); y += 26 * A * B * Math.sin(x / (52 * C) - 1.1 * a + ph[1]);
   } else if (L.kind === 11) {
-    // WET GLASS. Every drop is a small lens that shows the picture upside down.
-    const S = 44 * C, slip = 12 * s * s, row = Math.floor((y - slip) / S), sh = (mod(row, 2)) * .5, fx = x / S + sh, cx = Math.floor(fx) + .5, dx = fx - cx, dy = (y - slip) / S - row - .5, d = (dx * dx + dy * dy) * 4.6, e = smooth(1.4 * (1 - d)), k = Math.min(1, .75 * s) * e; const z = 1 - k * 2.4 * B; x = (cx - sh + dx * z) * S; y = (row + .5 + dy * z) * S + slip * (1 - k); far = k * 1.5 * L.step;
+    // WET GLASS. The picture is cut into long panes that all shoot the same way, each at its own
+    // speed. Every pane is a little curved, so it squeezes the picture toward its middle.
+    const S = 30 * C, lane = Math.floor(y / S + ph[0]), mid = (lane + .5 - ph[0]) * S, luck = .5 + .5 * wob(lane * 2.4 + ph[1]);
+    x -= thrownBy(B * s * (20 + 210 * luck * luck), x + 70); y = mid + (y - mid) * (1 + .7 * B * Math.min(1, s) * (1 - ((y - mid) * 2 / S) ** 2));
   } else if (L.kind === 12) {
-    // HOT WAX sags in lumps. Speed depends on the place, so walk back up in short steps.
-    const d = s * B * 125 / STEPS;
-    for (let k = 0; k < STEPS; k++) { const v = .62 + .5 * wob(x / (38 * C) + ph[0]) + .34 * Math.sin(y / (47 * C) + ph[1] + Math.sin(x / (59 * C) + ph[2])); y -= d * Math.max(.04, v); x -= d * .22 * Math.sin(y / (41 * C) + ph[3]); }
+    // HOT WAX is blown out of the tap like a flame. Seen from a point a little behind the tap,
+    // each direction has a tongue of its own length, longest straight ahead.
+    const r0 = Math.hypot(x + 70, y), t0 = Math.atan2(y, x + 70), w = smooth(1.5 - Math.abs(t0) / .9), f = .5 + .5 * wob(t0 * 5.5 / C + ph[0]), t = t0 - .16 * B * Math.min(1, s) * w * Math.sin(r0 / (34 * C) - 1.2 * a + ph[1]);
+    const q = r0 - thrownBy(B * s * w * (22 + 165 * f * f), r0 - 35); x = q * Math.cos(t) - 70; y = q * Math.sin(t);
   }
   o.x = x; o.y = y; o.far = far < 0 ? Math.hypot(x - X, y - Y) : far; return o;
 }
@@ -138,10 +146,10 @@ export function field(L, x, y, a, o) {
 // its shape: about equal all around, five splashes, or only up and down. It shrinks with distance, so the paint piles up instead of all leaving.
 const PLACE = { x: 0, y: 0, far: 0 };
 // THE AREA. Time itself runs slower toward the rim and stands still outside, so the bend fades
-// out without a seam. Smoke needs more room above, wax below, taffy to the sides.
+// out without a seam. Smoke needs more room above, taffy to the sides, glass and wax ahead.
 export function calmDown(L, x, y) {
   if (L.kind === 2) return Math.abs(x) < Math.min(L.reach, 260) ? 1 : 0;
-  if (L.kind === 8 || L.reach > 1e5) return 1; const k = L.kind; if (k === 3 && y < 0 || k === 12 && y > 0) y /= 1.7; if (k === 7) { x /= 1.7; y *= 1.15; }
+  if (L.kind === 8 || L.reach > 1e5) return 1; const k = L.kind; if (k === 3 && y < 0) y /= 1.7; if (k > 10 && x > 0) x /= 1.7; if (k === 7) { x /= 1.7; y *= 1.15; }
   return 1 - smooth((Math.hypot(x, y) / L.reach - .3) / .7);
 }
 export function warp(L, px, py, a, out) {
@@ -168,9 +176,9 @@ export function settle(L, o, a) {
 // FEWER QUESTIONS. The formulas are slow and their answers change smoothly, so for the
 // picture you keep, ask only at every few pixels and blend between the four nearest answers.
 // Drips and prints have hard edges and are asked everywhere.
-const EVERY = { 3: 3, 7: 2, 9: 2, 11: 2 };
+const EVERY = { 3: 3, 7: 2, 9: 2 };
 export function mapOf(L, a) {
-  if (L.kind === 8 || L.kind === 2) return (x, y, o) => warp(L, x, y, a, o);
+  if (L.kind === 8 || L.kind === 2 || L.kind === 11) return (x, y, o) => warp(L, x, y, a, o);
   const q = Math.max(1, Math.min(EVERY[L.kind] || 4, Math.floor(L.u * (EVERY[L.kind] ? 3 : 6)))), W = Math.ceil(L.w / q) + 2, H = Math.ceil(L.h / q) + 2, d = new Float32Array(W * H * 4), o = {};
   for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++) { warp(L, i * q, j * q, a, o); d[k++] = o.x; d[k++] = o.y; d[k++] = o.far; d[k++] = o.hole; }
   return (x, y, o) => {
@@ -188,6 +196,7 @@ export const LIQUID_GLSL = /* glsl */`
 uniform float lKind, lTurn, lClean; uniform vec4 lNow, lVary, lFlow, lPh, lAt[${N}]; uniform vec2 lTap; uniform vec4 lBlow; uniform float lPrints; uniform vec3 lArea; uniform float lLane[${LANES}];     // lNow: time, bend, cell, unit. lVary: wave, split, start, speed. lFlow: kind, strength, step, soft
 float wob(float v) { return (sin(v) + .5 * sin(2.17 * v + 1.3) + .3 * sin(4.6 * v + 2.1)) / 1.8; }
 float soft3(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float thrownBy(float run, float d) { return run > .001 && d > 0.0 ? run * (1.0 - exp(-d / run)) : 0.0; }
 vec4 field(vec2 p, float a, vec2 size) {
   vec2 P = p; float B = lNow.y, C = lNow.z, U = lNow.w, r = length(p), far = -1.0, D = lFlow.z, edge = 1000.0;
   if (lVary.z > 0.0) a -= lVary.z * .45 * (1.0 + wob(p.x / 47.0 + lPh.z + wob(p.y / 53.0 + lPh.w)));
@@ -221,17 +230,17 @@ vec4 field(vec2 p, float a, vec2 size) {
   } else if (k0 == 10) {
     float A = .62 * min(1.5, s); p.x *= 1.0 + A * B * .8 * sin(p.y / (31.0 * C) + 1.5 * a + lPh.x); p.y += 26.0 * A * B * sin(p.x / (52.0 * C) - 1.1 * a + lPh.y);
   } else if (k0 == 11) {
-    float S = 44.0 * C, slip = 12.0 * s * s, row = floor((p.y - slip) / S), sh = mod(row, 2.0) * .5, fx = p.x / S + sh, cx = floor(fx) + .5; vec2 d = vec2(fx - cx, (p.y - slip) / S - row - .5);
-    float k = min(1.0, .75 * s) * soft3(1.4 * (1.0 - dot(d, d) * 4.6)), z = 1.0 - k * 2.4 * B; p = vec2((cx - sh + d.x * z) * S, (row + .5 + d.y * z) * S + slip * (1.0 - k)); far = k * 1.5 * D;
+    float S = 30.0 * C, lane = floor(p.y / S + lPh.x), mid = (lane + .5 - lPh.x) * S, luck = .5 + .5 * wob(lane * 2.4 + lPh.y), e = (p.y - mid) * 2.0 / S;
+    p.x -= thrownBy(B * s * (20.0 + 210.0 * luck * luck), p.x + 70.0); p.y = mid + (p.y - mid) * (1.0 + .7 * B * min(1.0, s) * (1.0 - e * e));
   } else if (k0 == 12) {
-    float d = s * B * 125.0 / ${STEPS}.0;
-    for (int k = 0; k < ${STEPS}; k++) { float v = .62 + .5 * wob(p.x / (38.0 * C) + lPh.x) + .34 * sin(p.y / (47.0 * C) + lPh.y + sin(p.x / (59.0 * C) + lPh.z)); p.y -= d * max(.04, v); p.x -= d * .22 * sin(p.y / (41.0 * C) + lPh.w); }
+    float r0 = length(p + vec2(70.0, 0.0)), t0 = r0 > 0.0 ? atan(p.y, p.x + 70.0) : 0.0, w = soft3(1.5 - abs(t0) / .9), f = .5 + .5 * wob(t0 * 5.5 / C + lPh.x), t = t0 - .16 * B * min(1.0, s) * w * sin(r0 / (34.0 * C) - 1.2 * a + lPh.y);
+    p = (r0 - thrownBy(B * s * w * (22.0 + 165.0 * f * f), r0 - 35.0)) * vec2(cos(t), sin(t)) - vec2(70.0, 0.0);
   }
   return vec4(p, far < 0.0 ? length(p - P) : far, edge);
 }
 // The same as warp(), torn() and settle(). xy: where in the picture. z: how far the paint has come. w: how much is left.
 float calmDown(vec2 p) {
-  if (lKind > 1.5 && lKind < 2.5) return abs(p.x) < min(lArea.x, 260.0) ? 1.0 : 0.0; if (lKind > 7.5 && lKind < 8.5 || lArea.x > 1e5) return 1.0; if (lKind > 2.5 && lKind < 3.5 && p.y < 0.0 || lKind > 11.5 && p.y > 0.0) p.y /= 1.7; if (lKind > 6.5 && lKind < 7.5) { p.x /= 1.7; p.y *= 1.15; }
+  if (lKind > 1.5 && lKind < 2.5) return abs(p.x) < min(lArea.x, 260.0) ? 1.0 : 0.0; if (lKind > 7.5 && lKind < 8.5 || lArea.x > 1e5) return 1.0; if (lKind > 2.5 && lKind < 3.5 && p.y < 0.0) p.y /= 1.7; if (lKind > 10.5 && p.x > 0.0) p.x /= 1.7; if (lKind > 6.5 && lKind < 7.5) { p.x /= 1.7; p.y *= 1.15; }
   return 1.0 - soft3((length(p) / lArea.x - .3) / .7);
 }
 vec2 around(vec2 at) { float c = cos(lTurn), s = sin(lTurn); vec2 q = (at - lTap) / lNow.w; return vec2(q.x * c + q.y * s, -q.x * s + q.y * c); }

@@ -24,6 +24,12 @@ describe.each(modes)('%s', mode => {
   test('frozen, it is part of the painting and one Undo takes it back', () => { const g = new Studio({ w: 300, h: 200 }); g.setPattern('quilt'); const was = g.page.data.slice(); g.setTool('blast'); g.opts.blast.mode = mode; g.setBlast?.(mode); g.down(140, 90); g.up(); while (g.blast.t < 1.2) g.tick(1 / 60); g.down(5, 5); g.up(); expect(g.live).toBeTruthy(); expect(differ(g.page.data, was)).toBeGreaterThan(.015); g.undo(); expect(g.page.data).toEqual(was); });
 });
 test('with no bend, nothing moves and nothing changes color', () => { for (const m of modes.filter(m => !['tunnel', 'bubbles', 'whirlpool', 'wetglass'].includes(m))) { const L = now(blast(m, { bend: 0, ...still }), 1.5), o = {}; warp(L, 77.5, 121.5, L.a, o); expect(Math.hypot(o.x - 77.5, o.y - 121.5), m).toBeLessThan(.01); } });
+test('wet glass and hot wax throw the paint one way, in its own colors', () => {
+  for (const m of ['wetglass', 'hotwax']) for (const turn of [0, 90]) {
+    const b = blast(m, { turn, area: WHOLE }), L = now(b, 1.5), o = {}; let far = 0; expect([L.flow, L.prints, L.split], m).toEqual([0, 1, 0]);
+    for (let y = 20; y < 200; y += 9) for (let x = 20; x < 300; x += 9) { warp(L, x, y, L.a, o); const ahead = turn ? y - o.y : x - o.x; expect(ahead, `${m} ${x} ${y}`).toBeGreaterThan(-8); far = Math.max(far, ahead); } expect(far, m).toBeGreaterThan(20);
+  }
+});
 test('colors change there and back again', () => { const L = now(blast('flipdrips', { flowStep: 50, flowSoft: 0, flowBy: 1 }), 1); expect([0, 50, 100, 150].map(f => Math.round(changed(L, f)))).toEqual([0, 1, 0, 1]); });
 test('white paper stays white when asked', () => { const white = { ...src, data: new Uint8ClampedArray(240000).fill(255) }; for (const flow of ['negative', 'posterneg']) expect(draw(blast('marbling', { flow, flowStep: 20 }), 1.6, white).every(v => v === 255)).toBe(true); expect(draw(blast('marbling', { flow: 'negative', flowStep: 20, flowPaper: 'change' }), 1.6, white).some(v => v < 20)).toBe(true); expect(draw(blast('flipdrips'), 1.6, white).every(v => v === 255)).toBe(true); });
 describe('drips', () => {

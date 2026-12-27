@@ -185,8 +185,8 @@ Twelve explosions treat the picture as wet paint. They work in an area you choos
 | Print tunnel | Small prints of the picture, one inside the other | A finished picture |
 | Rising bubbles | Lenses with a negative ring | Dots, flowers, small patterns |
 | Funhouse mirror | Wide and narrow, colors trading places | Faces, words, plaid |
-| Wet glass | Rows of drops showing the picture upside down | Full pages, photos |
-| Hot wax | Heavy lumps in few, loud colors | Solid shapes, thick lines |
+| Wet glass | Long panes that shoot past each other, all one way | Full pages, photos |
+| Hot wax | Long tongues of paint, thrown one way | Solid shapes, full pages |
 
 The same advice is at the top of the Controls panel, with a button that fills the page with something to try it on (Undo takes it back).
 

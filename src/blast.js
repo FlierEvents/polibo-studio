@@ -470,8 +470,8 @@ export const MODES = {
   tunnel: liquid('tunnel', 'Print tunnel', 'Small prints of the whole picture, one inside the other, every other one a negative', 'A finished picture', 'petals', { flow: 'negative', flowSoft: 0, flowPaper: 'change', area: 280 }),
   bubbles: liquid('bubble', 'Rising bubbles', 'Round lenses swell up, with a negative ring in each', 'Dots, flowers and other small patterns', 'petals', { flow: 'negative', flowStep: 60, flowSoft: .1, area: 240 }),
   funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow and its colors trade places', 'Faces, animals, words, plaid', 'plaid', { flow: 'trade', flowStep: 40, area: 420 }),
-  wetglass: liquid('glass', 'Wet glass', 'Rows of drops, each showing the picture upside down', 'Full pages with many colors, and photos', 'terrazzo', { split: .2, area: 280 }),
-  hotwax: liquid('wax', 'Hot wax', 'It sags in heavy lumps of few, loud colors', 'Solid shapes and thick lines', 'shapes', { flow: 'posterneg', flowStep: 60, trail: 3, trailGap: .22, area: 230 })
+  wetglass: liquid('glass', 'Wet glass', 'Long panes of the picture shoot past each other, all one way', 'Full pages with many colors, and photos', 'terrazzo', { turn: 25, area: 320 }),
+  hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 })
 };
 // The controls as a mode likes them: the usual values with its own on top.
 export const normalOf = mode => ({ ...BLAST_DEFAULTS, ...MODES[mode]?.own });
