@@ -364,6 +364,7 @@ export class UI {
     const group = (...k) => { k = k.flat().filter(Boolean); if (k.length) out.push(el('div.group', {}, ...k)); };
     const opt = (label, on, act, key, make, cls = '') => el('button.opt' + cls, { title: label, ariaPressed: on, className: 'opt' + cls.replace('.', ' ') + (on ? ' on' : ''), onclick: () => { act(); g.emit('change'); } }, make ? this.thumb(key, make) : null, el('span', {}, label));
     const named = (label, e) => el('label.named', {}, label, e), plain = (label, act, on) => el('button.line' + (on ? '.on' : ''), { onclick: () => { act(); g.emit('change'); } }, label);
+    const paste = () => [plain('Paste', () => { g.setTool('grab'); g.paste(); }), plain('Paste on new layer', () => g.pasteLayer())];
     // Which relative of a family is in use. Stands beside the button, so a phone shows both.
     const relative = (title, families, now, pick) => { const f = familyOf(families, now); if (!f) return null; this.lastOf[f] = now; return named(title, dropdown({ id: 'relative', ariaLabel: title }, Object.entries(families[f][1]), now, v => { pick(v); g.emit('change'); })); };
     const from = (defs, sel, set, pre, make, label = v => v.label) => Object.entries(defs).map(([k, v]) => opt(label(v, k), sel === k, () => set(k), pre + k + g.paper, () => make(k)));
@@ -371,7 +372,7 @@ export class UI {
       const c = o.select;
       group(Object.entries(PICKS).map(([k, l]) => el('button.opt.way' + (c.how === k ? '.on' : ''), { title: l, ariaPressed: c.how === k, onclick: () => this.setPick(k) }, icon(I['p_' + k]), el('span', {}, l))));
       if (c.how !== 'pen') group(plain('New', () => c.add = 'new', c.add === 'new'), plain('Add', () => c.add = 'more', c.add === 'more'), plain('Take away', () => c.add = 'less', c.add === 'less'));
-      group(...g.picked ? [plain('Edit as curve', () => g.penFrom()), plain('To new layer', () => g.usePicked('layer'))] : [], plain('Select all', () => g.pickAll()), plain('Layer content', () => g.pickPaint()), plain('Invert', () => g.pickRest()), ...g.clip ? [plain('Paste', () => { g.setTool('grab'); g.paste(); })] : []);
+      group(...g.picked ? [plain('Edit as curve', () => g.penFrom()), plain('To new layer', () => g.usePicked('layer'))] : [], plain('Select all', () => g.pickAll()), plain('Layer content', () => g.pickPaint()), plain('Invert', () => g.pickRest()), ...g.clip ? paste() : []);
     }
     if (this.hasTip()) group(this.tipBtn());
     if (t === 'draw') {
@@ -441,9 +442,10 @@ export class UI {
       if (c.what !== 'view') group(named('Corners', el('div.row.tight', {}, ...[['keep', 'Keep shape'], ['stretch', 'Stretch'], ['free', 'Free']].map(([k, l]) => plain(l, () => c.pull = k, c.pull === k)))));
       if (c.what === 'layer' && g.layers.length > 1) group(named('Layer', dropdown({ id: 'grabLayer', ariaLabel: 'Layer to move' }, [...g.layers].reverse().map(l => [l.id, l.name]), g.active, v => { g.pickLayer(+v); g.emit('change'); })));
       group(named('Zoom', el('div.row.tight', {}, el('button.line', { ariaLabel: 'Zoom out', title: 'Zoom out (-)', onclick: () => this.app.zoomBy(.8) }, '−'), el('button.line', { id: 'lens', title: 'Fit the page (0)', onclick: () => this.app.unzoom() }, Math.round(g.zoom * 100) + '%'), el('button.line', { ariaLabel: 'Zoom in', title: 'Zoom in (+)', onclick: () => this.app.zoomBy(1.25) }, '+'))));
-      if (c.what === 'things') group(plain('Paste', () => g.paste()), plain('Flatten all', () => g.flatten()), plain('Stickers', () => this.library('Stickers')), plain('Movers', () => this.library('Movers')), plain('Scissors', () => g.setTool('cut')));
+      if (c.what === 'things') group(...paste(), plain('Flatten all', () => g.flatten()), plain('Stickers', () => this.library('Stickers')), plain('Movers', () => this.library('Movers')), plain('Scissors', () => g.setTool('cut')));
     }
-    if (t === 'cut') { group(Object.entries({ free: 'Freehand', poly: 'Polygon', oval: 'Circle', rect: 'Square' }).map(([k, l]) => plain(l, () => { g.poly = null; o.cut.shape = k; }, o.cut.shape === k))); group(Object.keys(COOKIES).map(k => plain(cap(k) + ' cutter', () => { g.poly = null; o.cut.shape = k; }, o.cut.shape === k))); group(plain('Cut it out', () => o.cut.keep = false, !o.cut.keep), plain('Copy it', () => o.cut.keep = true, o.cut.keep)); }
+    if (t === 'cut') { group(Object.entries({ free: 'Freehand', poly: 'Polygon', oval: 'Circle', rect: 'Square' }).map(([k, l]) => plain(l, () => { g.poly = null; o.cut.shape = k; }, o.cut.shape === k))); group(Object.keys(COOKIES).map(k => plain(cap(k) + ' cutter', () => { g.poly = null; o.cut.shape = k; }, o.cut.shape === k))); group(plain('Cut it out', () => o.cut.keep = false, !o.cut.keep), plain('Copy it', () => o.cut.keep = true, o.cut.keep));
+      group(plain('As a sticker', () => o.cut.to = 'sticker', o.cut.to !== 'layer'), plain('On a new layer', () => o.cut.to = 'layer', o.cut.to === 'layer')); if (g.clip) group(...paste()); }
     if (t === 'erase') { group(plain('Round tip', () => o.erase.tip = 'round', o.erase.tip === 'round'), plain('Square tip', () => o.erase.tip = 'square', o.erase.tip === 'square')); group(plain(g.layers.length > 1 ? 'Big eraser: wipe ' + g.layer.name : 'Big eraser: wipe the page', () => g.bigErase()), plain('Explode it instead', () => g.setTool('blast'))); }
     if (t === 'blast' && g.layers.length > 1) {
       const c = o.blast, sel = (id, label, list, val, f) => dropdown({ id, ariaLabel: label, title: label }, list, val, v => { f(v); g.emit('change'); }), others = g.layers.filter(l => l !== g.layer && !l.burst);

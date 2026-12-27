@@ -81,7 +81,7 @@ export class Studio {
       draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'house', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
       sound: { kind: 'ribbon', hands: true, gain: 1 }, fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
       stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', look: null },
-      grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
+      grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false, to: 'sticker' }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
     };
     this.resize(w, h, u);
   }
@@ -499,7 +499,7 @@ export class Studio {
   }
 
   // --- floating items: stickers, movers, text, cut-outs ---
-  addItem(it) { this.begin(false); const i = { id: nextId++, rot: 0, flip: false, x: this.center[0], y: this.center[1], ...this.adv.grab, ...it }; this.items.push(i); this.selected = i.id; this.commit(); this.report('place', { size: i.type === 'text' ? .15 : i.h / this.h, p: [i.x, i.y] }); return i; }
+  addItem(it) { this.begin(false); const i = { id: nextId++, rot: 0, flip: false, x: this.center[0], y: this.center[1], ...this.adv.grab, ...it }; this.items.push(i); this.selected = i.id; this.opts.grab.what = 'things'; this.commit(); this.report('place', { size: i.type === 'text' ? .15 : i.h / this.h, p: [i.x, i.y] }); return i; }
   addSticker(name, mot = null, x, y) { const s = 90 * this.u; const it = { type: mot ? 'mover' : 'sticker', art: name, motion: mot, w: s, h: s, look: this.look(x, y), geo: this.shapeOf(name) }; if (x !== undefined) Object.assign(it, { x, y }); return this.addItem(it); }
   addText(x, y) { const o = this.opts.text; const it = this.addItem({ type: 'text', x, y, w: 1, h: 1, text: 'Hello', ...o, color: this.color, ...this.adv.text, fresh: true }); this.layoutText(it); this.emit('editText', { item: it }); return it; }
   layoutText(it) { delete it.quad; delete it.raw; const old = it.bmp?.base || 0; it.bmp = this.services.text({ ...it, size: it.size * this.u }); const k = old ? it.h / old : 1; it.bmp.base = it.bmp.h; it.w = it.bmp.w * k; it.h = it.bmp.h * k; }
@@ -594,6 +594,16 @@ export class Studio {
   deleteItem() { if (!this.sel) return; this.begin(); this.items = this.items.filter(i => i.id !== this.selected && !this.also.includes(i.id)); this.selected = null; this.also = []; this.commit(); this.report('trash'); }
   copyItem(cut) { if (!this.sel) return; this.clip = { ...this.sel }; if (cut) this.deleteItem(); this.emit('change'); }
   paste(x, y) { if (!this.clip) return; const c = { ...this.clip }; delete c.id; this.addItem({ ...c, x: x ?? clamp(c.x + 24 * this.u, 0, this.w), y: y ?? clamp(c.y + 24 * this.u, 0, this.h) }); }
+  // A new layer, right above the one in hand, with just this sticker painted on it.
+  sheetFor(it) {
+    const l = makeLayer(++this.names, 'Cutout ' + this.names, this.w, this.h, false, this.shared); blit(l.page, this.itemBitmap(it), it.x, it.y, it.w, it.h, it.rot, it.flip, it.alpha ?? 1); l.page.markAll();
+    this.layers.splice(this.layers.indexOf(this.layer) + 1, 0, l); return l;
+  }
+  // Pasted where it came from, so it lies exactly over the original.
+  pasteLayer() {
+    if (!this.clip || this.layers.length >= MOST_LAYERS) { this.report('nothing'); return; }
+    this.layerDo(() => { this.active = this.sheetFor(this.clip).id; }, ['door', { open: true }]); this.selected = null; this.also = []; this.tool = 'grab'; this.opts.grab.what = 'layer'; this.emit('change');
+  }
   drawItems(dst, items = this.items) { for (const i of items) blit(dst, this.itemBitmap(i), i.x, i.y, i.w, i.h, i.rot, i.flip, i.alpha ?? 1); }
   flatten(all = true) { const list = all ? this.items : this.items.filter(i => i === this.sel || this.also.includes(i.id)); if (!list.length) return; this.begin(false); this.drawItems(this.page, list); this.page.markAll(); this.items = this.items.filter(i => !list.includes(i)); this.selected = null; this.commit(); this.report('shove'); }
   // The picture with nothing behind it: no paper, only paint.
@@ -611,8 +621,9 @@ export class Studio {
     if (pts.length < 3) return; const cover = new Float32Array(this.w * this.h); let box = null;
     polyCover(pts, this.w, this.h, (x, y, c) => { cover[y * this.w + x] = c; box = grow(box, x, y); });
     if (!box || box.x1 - box.x0 < 2 || box.y1 - box.y0 < 2) return;
-    this.begin(true, 'cut'); const it = this.lift(cover, box, !this.opts.cut.keep, this.adv.cut.feather);
-    this.items.push(it); this.commit(); this.tool = 'grab'; this.selected = it.id; this.emit('change'); this.report('snip');
+    const own = this.opts.cut.to === 'layer' && this.layers.length < MOST_LAYERS;      // no room for another layer: a sticker, then
+    this.begin(true, 'cut'); if (own) this.pre = [this.wholePatch(this.layer)]; const it = this.lift(cover, box, !this.opts.cut.keep, this.adv.cut.feather), l = own && this.sheetFor(it); if (!own) this.items.push(it);
+    this.commit(); this.tool = 'grab'; this.opts.grab.what = own ? 'layer' : 'things'; if (own) this.active = l.id; else this.selected = it.id; this.emit('change'); this.report('snip');
   }
   // Copy the covered part of the page into a sticker, and maybe clear it. `cover` runs from
   // 0 to 1 and covers the whole page; `box` is the part of it that matters.
@@ -765,7 +776,7 @@ export class Studio {
     if (what === 'copy') { this.clip = this.lift(cover, box, false); delete this.clip.id; this.report('pick', { i: 3, size: .4 }); this.emit('change'); return; }
     if (what === 'cut' || what === 'move') {
       this.picked = null; this.nib = null; this.begin(true, 'cut'); const it = this.lift(cover, box, true); if (what === 'cut') { this.clip = { ...it }; delete this.clip.id; } else this.items.push(it); this.commit();
-      if (what === 'move') { this.tool = 'grab'; this.selected = it.id; } this.report('snip'); this.emit('change'); return;
+      if (what === 'move') { this.tool = 'grab'; this.opts.grab.what = 'things'; this.selected = it.id; } this.report('snip'); this.emit('change'); return;
     }
     if (what === 'layer') {
       if (this.layers.length >= MOST_LAYERS) { this.report('nothing'); return; } const from = this.layer.page.data;

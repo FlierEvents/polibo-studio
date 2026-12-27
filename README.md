@@ -101,7 +101,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | Select by color | Double-click a color with Select | Ctrl adds or takes away, Ctrl+double-click takes that color everywhere |
 | Zoom and look around | Grab > View, pinch, or Ctrl and scroll | `+`, `-`, `0` |
 | Undo, redo | Arrow buttons | Ctrl+Z, Ctrl+Shift+Z |
-| Copy, cut, paste, delete a sticker | Buttons under it | Ctrl+C, X, V, Delete |
+| Copy, cut, paste, delete a sticker | Buttons under it | Ctrl+C, X, V, Delete. Ctrl+Shift+V pastes on a new layer |
 | Solid colors, no dots or dithering | Half-dotted square | O |
 | Pause | Pause button | P or Esc |
 | Record a clip | Red button at the top. While it records, the button beside it pauses and goes on | |
@@ -276,6 +276,7 @@ Paint always lands on the layer you are working on. The Controls have the **thre
 
 ## Grab: things, layers and the view
 
+- **Cut** makes a sticker you can move. Choose **On a new layer** to put the piece on a layer of its own instead: with *Cut it out* it moves there, with *Copy it* the original stays. **Paste on new layer** (Ctrl+Shift+V) does the same with whatever you cut or copied last.
 - **Things** moves stickers, words and cut-outs. **Layer** moves everything on a layer. **View** drags the page around while zoomed in.
 - Grab points either keep the shape, stretch it, or move freely one corner at a time.
 

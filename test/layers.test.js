@@ -54,6 +54,17 @@ describe('tools on clear film', () => {
     const g = make(), ink = g.addLayer().id; flood(g, ink, [20, 20, 20], 255, (x, y) => { const r = Math.hypot(x - 90, y - 60); return r > 30 && r < 35; }); g.pickLayer(1); g.setTool('fill'); g.color = RED; g.down(90, 60); g.up();
     expect(at(g, 90, 60)).toEqual(RED); expect(own(g, 90 + 28, 60).slice(0, 3)).toEqual(RED); expect(at(g, 10, 10)).toEqual([255, 255, 255]); expect(g.layers[1].page.data[(60 * 180 + 90) * 4 + 3]).toBe(0);
   });
+  it('scissors can put the piece on a new layer, cut or copied, as one step', () => {
+    for (const keep of [false, true]) for (const picked of [false, true]) {
+      const g = make(); flood(g, g.addLayer().id, BLUE); const from = g.active, was = all(g); if (picked) g.setPicked(new Uint8Array(g.w * g.h).fill(255)); g.setTool('cut'); Object.assign(g.opts.cut, { shape: 'rect', keep, to: 'layer' }); g.down(20, 20); g.move(70, 70); g.up();
+      expect(g.items.length).toBe(0); expect(g.layers.length).toBe(3); expect(g.layers.indexOf(g.layer)).toBe(2); near(own(g, 45, 45), [...BLUE, 255], 1); expect(own(g, 120, 45)[3]).toBe(0); expect(all(g)).toEqual(was);
+      const hole = () => g.layers.find(l => l.id === from).page.data[(45 * g.w + 45) * 4 + 3]; expect(hole()).toBe(keep ? 255 : 0); g.undo(); expect(g.layers.length).toBe(2); expect(g.active).toBe(from); expect(hole()).toBe(255); g.redo(); expect(g.layers.length).toBe(3); expect(hole()).toBe(keep ? 255 : 0);
+    }
+  });
+  it('with no room for another layer the piece is a sticker', () => { const g = make(); while (g.addLayer()); flood(g, g.active, BLUE); g.setTool('cut'); Object.assign(g.opts.cut, { shape: 'rect', to: 'layer' }); g.opts.grab.what = 'layer'; g.down(20, 20); g.move(70, 70); g.up(); expect(g.items.length).toBe(1); expect(g.sel).toBeTruthy(); expect(g.opts.grab.what).toBe('things'); });
+  it('what was cut or copied can be pasted on a new layer, where it came from', () => {
+    const g = make(); flood(g, 1, BLUE, 255, x => x < 90); const was = all(g); g.setTool('cut'); g.opts.cut.shape = 'rect'; g.down(20, 20); g.move(70, 70); g.up(); g.copyItem(true); expect(g.items.length).toBe(0); g.pasteLayer(); expect(g.layers.length).toBe(2); expect(g.items.length).toBe(0); expect(all(g)).toEqual(was); g.undo(); expect(g.layers.length).toBe(1);
+  });
   it('scissors lift paint off film and leave a clear hole', () => {
     const g = make(); g.addLayer(); flood(g, g.active, BLUE, 255, x => x < 100); g.setTool('cut'); g.opts.cut.shape = 'rect'; g.down(20, 20); g.move(70, 70); g.up(); expect(own(g, 45, 45)[3]).toBe(0); expect(g.items.length).toBe(1);
     g.undo(); expect(own(g, 45, 45)).toEqual([...BLUE, 255]);

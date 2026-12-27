@@ -30,7 +30,7 @@ const TOOLS = {
   smear: { opts: ['kind'], name: o => SMEAR[o.kind].label, ok: o => SMEAR[o.kind], roll: o => ({ kind: other(keys(SMEAR), o.kind) }) },
   stamp: { opts: ['name', 'flip'], name: o => cap(o.name), ok: o => ART[o.name], roll: o => ({ name: other(keys(ART), o.name), flip: Math.random() < .5 }) },
   clone: { opts: ['follow', 'tip'], name: o => TIPS[o.tip][0], ok: o => TIPS[o.tip], roll: () => ({ tip: tip() }) },
-  cut: { opts: ['shape', 'keep'], name: o => CUTS[o.shape] || cap(o.shape), ok: o => KINDS.cut[o.shape], roll: o => ({ shape: other(keys(KINDS.cut), o.shape) }) },
+  cut: { opts: ['shape', 'keep', 'to'], name: o => CUTS[o.shape] || cap(o.shape), ok: o => KINDS.cut[o.shape], roll: o => ({ shape: other(keys(KINDS.cut), o.shape) }) },
   erase: { opts: ['tip'], name: o => TIPS[o.tip][0], ok: o => TIPS[o.tip], roll: () => ({ tip: tip() }) },
   blast: { opts: ['mode'], name: o => MODES[o.mode].label, ok: o => MODES[o.mode], roll: o => ({ mode: other(GROUPS.all[1], o.mode) }) }
 };
