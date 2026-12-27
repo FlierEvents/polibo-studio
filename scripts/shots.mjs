@@ -31,6 +31,10 @@ for (const [name, viewport, dpr] of DEVICES) {
   // Park the pointer off the picture so no hover ring or bomb cursor is left on it.
   // pointerleave only hides the cursor flag; g.hover keeps its last point and still draws.
   const park = async () => { await page.mouse.move(box.x + box.width / 2, box.y - 12); await page.evaluate(() => { paintbox.g.hover = null; }); await page.waitForTimeout(350); };
+  // A phone cuts the options row off, so there the explosion wears a named preset and the row
+  // is scrolled until the chosen explosion, its preset and the dice are all in view.
+  const phone = viewport.width < 600;
+  const showPreset = async () => { if (phone) await page.evaluate(() => { const row = document.querySelector('#options'); row.scrollLeft += row.querySelector('.opt.on').getBoundingClientRect().left - row.getBoundingClientRect().left - 6; }); };
   const arc = async (x1, y1, x2, y2, c) => {
     await page.evaluate(c => { paintbox.g.color = c; }, c);
     await page.mouse.move(...at(x1, y1)); await page.mouse.down();
@@ -52,18 +56,19 @@ for (const [name, viewport, dpr] of DEVICES) {
 
   // 2. An explosion, frozen and committed so no transient bar sits over it.
   await page.click('#t-blast');
+  if (phone) await page.selectOption('#ready', 'Splinter storm');
   await page.mouse.click(...at(.5, .5));
   await page.waitForFunction(() => paintbox.g.blast?.t > .55, null, { timeout: 30000 }).catch(() => {});
   await page.mouse.click(...at(.5, .42));
   await page.waitForTimeout(250);
   await page.locator('#bar >> text=Done').click({ timeout: 4000 }).catch(() => {});
-  await park();
+  await park(); await showPreset();
   await shot('2-blast');
 
   // 4. The layers panel over that picture: what the app looks like for serious work.
   await page.evaluate(() => { paintbox.g.addLayer(); });   // a stack of one says little
   await page.click('#m-layers');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); await showPreset();
   await shot('4-layers');
 
   // 3. A coloring page, part filled in. The title screen opens the library on Starters,
