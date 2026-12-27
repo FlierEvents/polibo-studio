@@ -98,7 +98,7 @@ export class Studio {
     this.win = null; this.sized = false; this.w = Math.round(w); this.h = Math.round(h); this.u = u > 0 ? u : this.h / UNIT_H;
     this.shared = { base: new Uint8ClampedArray(this.w * this.h * 4).fill(255), mask: new Uint8Array(this.w * this.h) }; this.names = 1; this.pad = this.scratch = null; this.ink = null;
     this.layers = [makeLayer(1, 'Paper', this.w, this.h, true, this.shared)]; this.active = 1; this.pre = null; this.opts.blast.reach = this.opts.mix.reach = 'layer'; this.opts.blast.as = 'paint'; this.opts.fill.per = {};
-    Object.assign(this, { items: [], sprites: [], actors: [], undoStack: [], redoStack: [], stroke: null, blast: null, live: null, playing: false, playT: 0, paused: false, selected: null, clip: null, level: null, regions: [], strokes: 0, speed: 0, travel: 0, rubbed: 0, hopped: null, canScrub: false, picked: null, nib: null, spare: null, cloneAt: null, cloneTo: null, picking: false, hover: null, acc: 0, open: false, free: null, also: [] });
+    Object.assign(this, { items: [], sprites: [], actors: [], undoStack: [], redoStack: [], stroke: null, blast: null, live: null, playing: false, playT: 0, paused: false, selected: null, clip: null, level: null, regions: [], strokes: 0, speed: 0, travel: 0, rubbed: 0, hopped: null, canScrub: false, sliding: null, picked: null, nib: null, spare: null, cloneAt: null, cloneTo: null, picking: false, hover: null, acc: 0, open: false, free: null, also: [] });
     this.report('page', { level: 0 });
   }
   // THE CANVAS is the part of the page that is shown; see frame.js. Without a `win` of its
@@ -237,6 +237,7 @@ export class Studio {
   tighten() { if (this.loose) { this.loose.patches = this.loose.patches.map(q => this.pack(q)); this.loose = null; } }
   // Let every moving bit of paint finish at once, then close the action.
   settle() {
+    this.land();
     for (let n = 0; (this.actors.length || this.sprites.length) && n < 2000; n++) this.stepPaint(STEP);
     if (this.open && !this.stroke) this.commit();
   }
@@ -724,6 +725,7 @@ export class Studio {
   // Everything painted on one layer.
   pickPaint(id = this.active) { const d = byId(this.layers, id)?.page.data; if (!d) return; this.nib = null; const m = new Uint8Array(this.w * this.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3]; this.setPicked(m); this.report('snip'); }
   setPicked(mask) {
+    this.land();
     this.canScrub = false;      // the explosion's slider gives way to the selection's buttons
     const w = this.w, h = this.h, on = new Uint8Array(w * h); let box = null;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = mask[y * w + x]; if (v) box = grow(box, x, y); on[y * w + x] = v > 127 ? 1 : 0; }
@@ -857,7 +859,7 @@ export class Studio {
   // present controls you ask for it, and it is a step of its own that Undo takes back. The
   // seed is the same, so it is still the same bang, only stronger or more colorful.
   retune() {
-    if (!this.canScrub || !this.live) return false; if (this.playing) this.stop(); const old = this.live, { b, t, parts } = old;
+    this.land(); if (!this.canScrub || !this.live) return false; if (this.playing) this.stop(); const old = this.live, { b, t, parts } = old;
     const nb = buildBlast({ ...b, u: undefined, ctl: { ...this.controlsFor(b.mode), cut: b.ctl.cut } });
     this.begin(false); this.pre = parts.map(q => ({ id: q.id, p: byId(this.layers, q.id)?.page })).filter(q => q.p).map(q => ({ id: q.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: q.p.data.slice() }));
     this.bake({ ...old, b: nb }, Math.min(t / b.end, .98) * nb.end); this.commit(); this.canScrub = true; this.emit('change'); return true;
@@ -899,9 +901,13 @@ export class Studio {
   get wasHere() { return this.live.parts.find(q => q.id === this.active)?.src; }
   // Right after a freeze you may still slide to another moment. It rewrites the
   // same undo step, so one Undo always returns to the picture before the bang.
-  scrub(t) { if (!this.canScrub || !this.live) return; if (this.playing) this.stop(); this.bake(this.live, clamp(t, 0, this.live.b.end * .98)); this.emit('edited'); }
+  scrub(t) { this.sliding = null; if (!this.canScrub || !this.live) return; if (this.playing) this.stop(); this.bake(this.live, clamp(t, 0, this.live.b.end * .98)); this.emit('edited'); }
+  // WHILE THE SLIDER MOVES the graphics card shows the moment, like a running explosion.
+  // Working out every pixel takes far longer, so that waits until the slider is let go.
+  slide(t) { if (!this.canScrub || !this.live) return; if (this.playing) this.stop(); this.sliding = clamp(t, 0, this.live.b.end * .98); }
+  land() { if (this.sliding !== null) this.scrub(this.sliding); }
   resume() {
-    if (!this.canScrub || !this.live) return; if (this.playing) this.stop();
+    this.land(); if (!this.canScrub || !this.live) return; if (this.playing) this.stop();
     const { b, t, parts } = this.live, e = this.undoStack.pop();
     this.loose = null; this.pre = e.patches.map(q => { const p = byId(this.layers, q.id)?.page; return p ? { id: q.id, x0: 0, y0: 0, x1: this.w - 1, y1: this.h - 1, px: p.before(q) } : q; }); this.before = { items: e.items, live: e.live, layers: e.layers, active: e.active }; this.open = true; this.canScrub = false; this.live = e.live;
     this.blast = { b, t, parts }; this.clearParts(this.blast); this.arm(); this.report('resume', { mode: b.mode, p: [b.x, b.y] }); this.emit('change');
@@ -931,9 +937,9 @@ export class Studio {
   // What the screen should show moving: the explosion, its time, and for every layer
   // it plays on, the picture it is cut from and the paint added since.
   get moving() {
-    const bl = this.blast || (this.playing && this.canPlayBlast ? this.live : null); if (!bl) return null;
-    const parts = bl.parts.map((q, i) => ({ ...q, over: this.blast ? null : this.overlays[i], still: this.blast ? null : q.still })).filter(q => byId(this.layers, q.id));
-    return parts.length ? { b: bl.b, t: this.blast ? bl.t : this.liveT, parts, src: parts[0].src, over: parts[0].over } : null;
+    const slides = this.sliding !== null, bl = this.blast || (slides || this.playing && this.canPlayBlast ? this.live : null); if (!bl) return null;
+    const parts = bl.parts.map((q, i) => ({ ...q, over: this.blast || slides ? null : this.overlays[i], still: this.blast || slides ? null : q.still })).filter(q => byId(this.layers, q.id));
+    return parts.length ? { b: bl.b, t: this.blast ? bl.t : slides ? this.sliding : this.liveT, parts, src: parts[0].src, over: parts[0].over } : null;
   }
 
   // A whole-page mixer on one layer or on all of them. All layers share one `base`

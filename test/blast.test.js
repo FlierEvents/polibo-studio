@@ -23,6 +23,11 @@ describe.each(modes)('%s', mode => {
     g.play(); expect(g.moving.over.data.some(v => v)).toBe(true); expect(g.moving.t).toBeCloseTo(g.live.t); const seen = new Set(); for (let i = 0; i < 200; i++) { g.tick(1 / 60); seen.add(g.moving.t.toFixed(2)); } expect(seen.size).toBeGreaterThan(20); g.stop();
     expect(same(painted, g.page.data)).toBe(true); g.undo(); g.undo(); expect(same(before, g.page.data)).toBe(true);
   });
+  test('the slider only shows a moment until it is let go', () => {
+    const g = picture(); g.explode(150, 100, mode, 3); g.blast.t = .4; g.freeze(); const still = g.page.data.slice(), n = g.undoStack.length; g.slide(.7);
+    expect(g.moving.t).toBe(.7); expect(same(still, g.page.data)).toBe(true); g.land(); expect(g.moving).toBe(null); expect(g.live.t).toBe(.7); const landed = g.page.data.slice(); g.scrub(.7); expect(same(landed, g.page.data)).toBe(true); expect(g.undoStack.length).toBe(n);
+    g.slide(.5); g.undo(); expect(g.sliding).toBe(null); g.redo(); expect(g.live.t).toBe(.5);
+  });
   test('slide, keep going, freeze again: still one Undo', () => { const g = picture(), before = g.page.data.slice(), n = g.undoStack.length; g.explode(150, 100, mode, 3); for (let i = 0; i < 40; i++) g.tick(1 / 60); g.freeze(); const a = g.page.data.slice(), t = g.live.t; g.scrub(t * 1.5); g.scrub(t); expect(same(a, g.page.data)).toBe(true); g.resume(); for (let i = 0; i < 10; i++) g.tick(1 / 60); g.freeze(); expect(g.undoStack.length).toBe(n + 1); g.undo(); expect(same(before, g.page.data)).toBe(true); });
 });
 test('pieces launch within 75 degrees of up, at 70 to 180 units/s', () => { for (const mode of modes) for (const p of buildBlast({ mode, w: 720, h: 480, x: 300, y: 200 }).pieces) if (!p.star && !p.extra) { const v = Math.hypot(p.vx, p.vy); expect(v).toBeGreaterThan(69.9); expect(v).toBeLessThan(180.1); expect(Math.atan2(Math.abs(p.vx), -p.vy) * 180 / Math.PI).toBeLessThan(75.01); } });

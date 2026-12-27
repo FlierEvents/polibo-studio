@@ -75,7 +75,7 @@ export class View {
     // Plain paper alone is drawn straight to the screen. Anything more goes through the
     // layer stack first, which hands back one finished picture.
     const seen = g.layers.filter(l => l.visible), all = g.moving, plain = seen.length === 1 && isPlain(seen[0]) && seen[0].page.solid && !all?.parts.some(q => q.how) ? seen[0] : null;
-    const mv = plain && all?.parts.find(q => q.id === plain.id) ? { ...all, ...all.parts.find(q => q.id === plain.id) } : null, live = mv && g.playing;
+    const mv = plain && all?.parts.find(q => q.id === plain.id) ? { ...all, ...all.parts.find(q => q.id === plain.id) } : null, live = mv && !g.blast;      // live: a frozen explosion on the move, so its still picture on the page must not show
     if (plain) { this.show(this.upload(plain.page)); this.stack.key = ''; } else { if (all) this.build(all, g.w, g.h); this.show(this.stackUp(g, all)); }
     for (const [p, t] of this.pages) if (!g.layers.some(l => l.page === p)) { t.dispose(); this.pages.delete(p); }
     this.page.material.uniforms.uSize.value.set(g.w, g.h);
