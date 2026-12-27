@@ -35,6 +35,15 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 80
     ok(await page.evaluate(() => JSON.parse(localStorage.getItem('paint-box-presets')).blast.length) === 1, 'the preset was not kept for the next visit');
     await page.click('#presetCard summary'); await page.screenshot({ path: `.check/${name}-presets.png` }); await page.click('#presetCard >> text=Delete'); ok(await page.waitForSelector('#preset-0', { state: 'detached', timeout: 3000 }).then(() => true, () => false), 'the preset was not deleted'); await page.click('#unroll'); ok(await setup() === calm, 'Back did not work after a recall'); await page.evaluate(() => { paintbox.ui.lastOf = {}; });   // the dice may have used another kind of drips
   }
+  { // Ready-made presets: the menu, the dice beside it, and Back.
+    const now = () => page.evaluate(() => { const { g } = paintbox; return JSON.stringify([g.opts.blast.mode, g.adv.blast]); }), calm = await now();
+    ok(await page.waitForFunction(() => document.querySelector('#ready')?.value === 'Normal', null, { timeout: 3000 }).then(() => true, () => false), 'the preset menu does not start at Normal'); await page.selectOption('#ready', 'Rainbow shards'); ok(await page.evaluate(() => paintbox.g.adv.blast.color === 'rainbow' && paintbox.g.opts.blast.mode === 'firecracker'), 'a named preset did nothing');
+    await page.click('#rollReady'); await page.waitForFunction(() => !['Normal', 'Rainbow shards'].includes(document.querySelector('#ready').value), null, { timeout: 3000 }).catch(() => ok(false, 'the preset dice did not pick another preset')); await page.screenshot({ path: `.check/${name}-ready.png` });
+    await page.click('#unroll'); await page.click('#unroll'); ok(await now() === calm, 'Back did not undo the presets');
+    // An effect's preset ends with that effect; controls set by hand stay.
+    await page.click('#t-mix'); await page.click('#options >> text="Whole page"'); await page.click('#options >> [title="Mirror"]'); await page.selectOption('#ready', 'Negative'); const meet = () => page.evaluate(() => paintbox.g.adv.mix.meet); ok(await meet() === 'difference', 'an effect preset did nothing');
+    await page.click('#options >> [title="Ripple"]'); ok(await meet() === 'normal', 'a preset leaked into the next effect'); await page.evaluate(() => { paintbox.g.adv.mix.strength = 1.7; }); await page.click('#options >> [title="Mirror"]'); ok(await page.evaluate(() => paintbox.g.adv.mix.strength) === 1.7, 'your own controls were lost'); await page.evaluate(() => { paintbox.g.adv.mix.strength = 1; }); await page.click('#options >> text="Brush"'); await page.click('#t-blast');
+  }
   await page.selectOption('#a-color', 'rainbow');  await page.selectOption('#colorMode', 'rainbow'); await page.click('#moreBtn');
   ok(await page.locator('#more').isHidden(), 'the Controls panel did not close');
   // A lo-fi blend: its own controls show, switch groups, and can be changed after a freeze.

@@ -26,6 +26,7 @@ import { BLEND_NAMES } from './blend.js';
 import { MOST_LAYERS, WAYS } from './layers.js';
 import { TUNES } from './sound.js';
 import { half, hasPresets, nameOf, put as putSetup, roll, same, take, tame } from './presets.js';
+import { readyFor, readyNow, rollReady, useReady } from './ready.js';
 import { loadMine, loadPresets, saveMine, savePresets, toCanvas } from './storage.js';
 
 export const $ = s => document.querySelector(s);
@@ -318,14 +319,22 @@ export class UI {
   }
   // Every jump to another setup can be taken back, or a good one would be lost to the next roll.
   // under: the explosion it landed on, and the controls that one had, which come back too.
-  jump(f) {
+  // same: only the controls changed, so the picker can stay in the group it shows.
+  jump(f, same) {
     const g = this.g, t = g.tool, was = take(g), blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
-    this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped();
+    this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped(same);
   }
-  jumped() { this.wasBefore = null; this.moreKey = null; this.showOn = true; const g = this.g, o = g.opts; if (g.tool === 'blast') this.kind = 'all'; if (g.tool === 'mix') this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
+  jumped(same) { this.wasBefore = null; this.moreKey = null; this.showOn = !same; const g = this.g, o = g.opts; if (g.tool === 'blast' && !same) this.kind = 'all'; if (g.tool === 'mix' && !same) this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
   rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => roll(g)); g.report('corner', { i: Math.random() * 7 | 0 }); }
   lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
+  // READY-MADE PRESETS of the chosen explosion or effect: a menu of names, and a dice that picks
+  // one. They change only its controls. Back takes them back, like the big dice.
+  ready() {
+    const g = this.g, all = readyFor(g); if (!all) return null; const now = readyNow(g), use = f => { this.jump(f, true); g.report('switch', { on: true }); };
+    return [el('label.named', {}, 'Preset', el('select', { id: 'ready', ariaLabel: 'Preset', onchange: e => use(() => useReady(g, e.target.value)) }, ...now ? [] : [el('option', { value: '', selected: true, disabled: true }, 'My own')], ...Object.keys(all).map(k => el('option', { value: k, selected: k === now }, k)))),
+      el('button.line.die', { id: 'rollReady', title: 'Pick a preset at random', ariaLabel: 'Pick a preset at random', onclick: () => use(() => rollReady(g)) }, icon(I.dice))];
+  }
   // i: overwrite that one. Without it, add one.
   savePreset(i = this.presets[this.g.tool].length) { const g = this.g; this.presets[g.tool][i] = take(g); this.presetsChanged(); g.report('door', { open: true }); }
   dropPreset(i) { this.presets[this.g.tool].splice(i, 1); this.presetsChanged(); }
@@ -397,12 +406,14 @@ export class UI {
       group(Object.keys(MONO).map(k => opt(cap(k), f.kind === 'mono' && f.pattern === k, () => { f.kind = 'mono'; f.pattern = k; }, 'fm' + k, () => make({ kind: 'mono', pattern: k })))); group(Object.keys(MULTI).map(k => opt(cap(k), f.kind === 'multi' && f.pattern === k, () => { f.kind = 'multi'; f.pattern = k; }, 'fu' + k, () => make({ kind: 'multi', pattern: k }))));
     }
     if (t === 'mix') {
-      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => m.kind = k), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
-      group(plain('Brush', () => go('mini'), !isM), plain('Whole page', () => go('mega'), isM));
+      // Effects share their controls. Yours stay for the next effect; those of a preset do not.
+      const swap = f => { const had = readyNow(g); f(); if (had) useReady(g, 'Normal'); };
+      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
+      group(plain('Brush', () => swap(() => go('mini')), !isM), plain('Whole page', () => swap(() => go('mega')), isM));
       if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
       if (isM) group(named('Kind', el('select', { ariaLabel: 'Kind of effect', onchange: e => { this.mixKind = e.target.value; g.emit('change'); } }, ...Object.entries(FAMILIES).map(([k, v]) => el('option', { value: k, selected: k === (this.mixKind || 'all') }, v[0])))));
-      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => m.kind = k, 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way()]));
-      else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => m.kind = k, 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way()]));
+      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way(), m.kind === k && this.ready()].flat()));
+      else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way(), m.kind === k && this.ready()].flat()));
     }
     if (t === 'smear') { group(Object.entries(SMEAR).map(([k, v]) => opt(v.label, o.smear.kind === k, () => o.smear.kind = k, 'sm' + k, () => { const s = new Studio({ w: 248, h: 152 }); s.page.data.set(this.sample().data); s.u = .8; s.tool = 'smear'; s.color = g.color; s.opts.smear.kind = k; s.size.smear = 5; s.settings.toolScale = 1.6; for (const y of [40, 76, 112]) { s.down(70, y); for (let i = 1; i <= 12; i++) s.move(70 + i * 11, y + 12 * Math.sin(i / 2)); s.up(); } return s.page; }))); }
     if (t === 'clone') {
@@ -439,7 +450,7 @@ export class UI {
     }
     if (t === 'blast' && g.picked) group(named('In the selection', el('select', { id: 'b-in', ariaLabel: 'In the selection', onchange: e => { o.blast.within = e.target.value; g.emit('change'); } }, ...[['in', 'Stays inside'], ['out', 'Pieces fly out']].map(([v, l]) => el('option', { value: v, selected: v === o.blast.within }, l)))));
     if (t === 'blast') group(named('Kind', el('select', { ariaLabel: 'Kind of explosion', onchange: e => { this.kind = e.target.value; g.emit('change'); } }, ...Object.entries(GROUPS).map(([k, v]) => el('option', { value: k, selected: k === (this.kind || 'all') }, v[0])))));
-    if (t === 'blast') group(folded(GROUPS[this.kind || 'all'][1], BLAST_KIN, o.blast.mode, this.lastOf).map(q => [q.key, MODES[q.key], q.label]).flatMap(([k, v, label]) => [opt(label || v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); })), o.blast.mode === k && relative('Style', BLAST_KIN, k, q => g.setBlast(q))]));
+    if (t === 'blast') group(folded(GROUPS[this.kind || 'all'][1], BLAST_KIN, o.blast.mode, this.lastOf).map(q => [q.key, MODES[q.key], q.label]).flatMap(([k, v, label]) => [opt(label || v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); })), o.blast.mode === k && relative('Style', BLAST_KIN, k, q => g.setBlast(q)), o.blast.mode === k && this.ready()].flat()));
     // Rebuilding would lose the caret while someone types ABC words.
     if (box.contains(document.activeElement) && document.activeElement.type === 'text' && this.trayTool === t + o.brush.kind) return;
     const x = this.trayTool === t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : '') ? box.scrollLeft : 0; this.trayTool = t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : ''); box.replaceChildren(...out); box.scrollLeft = x;
