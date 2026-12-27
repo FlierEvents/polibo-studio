@@ -8,6 +8,7 @@ import { canvasBlob, saveFile, toCanvas } from './storage.js';
 import { hex } from './colors.js';
 import { FINISHES, isVintage, vintage } from './lofi.js';
 import { SCREENS } from './screens.js';
+import { PIXEL_SAVED } from './config.js';
 
 const touchy = matchMedia('(pointer: coarse)').matches;
 // Phones refuse canvases beyond about 16 million pixels, and pages this big paint slowly.
@@ -102,7 +103,7 @@ export class Exporter {
         o.kind === 'free' ? range('ex-times', 'Enlarge', .5, 6, .5, o.times, v => o.times = v, v => v + '×') : el('div.field.wh', {}, el('span', {}, 'Pixels'), el('div.row', {}, number('ex-w', o.w, v => wh(0, v), 'Width in pixels'), '×', number('ex-h', o.h, v => wh(1, v), 'Height in pixels'))),
         range('ex-turn', 'Straighten', -45, 45, .5, this.f.rot * 180 / Math.PI, v => { this.f = { ...this.f, rot: v * Math.PI / 180 }; }, v => (+v).toFixed(1) + '°'),
         field('Look', choice('ex-look', Object.entries(FINISHES).map(([k, [l]]) => [k, l]), o.look, k => { this.setLook(k); this.build(); }), '.choice'),
-        ...isVintage(o.look) ? [range('ex-pixel', 'Pixel size', 1, 16, 1, o.pixel, v => o.pixel = v, v => v), field('Dithering', choice('ex-dither', Object.entries(SCREENS), o.screen, v => again(() => o.screen = v)), '.choice'), range('ex-strong', 'Strength', 0, 1, .05, o.dither, v => o.dither = v, v => Math.round(v * 100) + '%'), range('ex-scan', 'Scan lines', 0, .6, .05, o.scan, v => o.scan = v, v => Math.round(v * 100) + '%')] : [],
+        ...isVintage(o.look) ? [range('ex-pixel', 'Pixel size', 1, PIXEL_SAVED, 1, o.pixel, v => o.pixel = v, v => v), field('Dithering', choice('ex-dither', Object.entries(SCREENS), o.screen, v => again(() => o.screen = v)), '.choice'), range('ex-strong', 'Strength', 0, 1, .05, o.dither, v => o.dither = v, v => Math.round(v * 100) + '%'), range('ex-scan', 'Scan lines', 0, .6, .05, o.scan, v => o.scan = v, v => Math.round(v * 100) + '%')] : [],
         field('Past the edge', choice('ex-out', [['mirror', 'Mirror the picture'], ['white', 'White'], ['color', 'My color']], o.outside, v => again(() => o.outside = v)), '.choice'),
         field('Enlarging', choice('ex-big', [['smooth', 'Smooth'], ['crisp', 'Crisp pixels']], o.enlarge, v => again(() => o.enlarge = v)), '.choice'),
         field('File', choice('ex-type', [['png', 'PNG, best quality'], ['jpeg', 'JPEG, small'], ['webp', 'WebP, small']], o.type, v => { o.type = v; this.build(); }), '.choice'),

@@ -3,7 +3,7 @@ import { isNative, shareFile } from './native.js';
 import { buildBlast, MODES, normalOf } from './blast.js';
 import { BLENDS } from './blend.js';
 import { byId, makeLayer } from './layers.js';
-import { advDefaults, LOFI } from './config.js';
+import { advDefaults, LOFI, PIXEL } from './config.js';
 import { ART, EDITED } from './art.js';
 import { GEO } from './geometry.js';
 import { cleanPresets } from './presets.js';
@@ -69,8 +69,8 @@ const db = (name = APP) => new Promise((ok, no) => { const r = indexedDB.open(na
 export async function autosave(g) { try { const d = await db(); await new Promise((ok, no) => { const t = d.transaction('p', 'readwrite'); t.objectStore('p').put(pack(g), 'last'); t.oncomplete = ok; t.onerror = no; }); d.close(); } catch { /* private window or full disk */ } }
 const lastIn = async name => { try { const d = await db(name); const v = await new Promise((ok, no) => { const r = d.transaction('p').objectStore('p').get('last'); r.onsuccess = () => ok(r.result); r.onerror = no; }); d.close(); return v; } catch { return null; } };
 export const lastPicture = async () => await lastIn(APP) || await lastIn(OLD);
-// Detuning once went up to 40 cents. A larger value from back then becomes the most there is now.
-export const loadSettings = () => { try { const s = JSON.parse(read('settings')) || {}; if (s.detune > 5) s.detune = 5; return s; } catch { return {}; } };
+// Detuning once went up to 40 cents, and pixels up to 24 units. A larger value from back then becomes the most there is now.
+export const loadSettings = () => { try { const s = JSON.parse(read('settings')) || {}; if (s.detune > 5) s.detune = 5; if (s.loPixel > PIXEL) s.loPixel = PIXEL; return s; } catch { return {}; } };
 export const saveSettings = s => { try { localStorage.setItem(APP + '-settings', JSON.stringify(s)); } catch { /* not allowed here */ } };
 // The fine controls and the paint color mode, kept apart from the main settings.
 // Only what differs from the normal value is kept, so better normal values reach

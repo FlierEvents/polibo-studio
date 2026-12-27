@@ -8,6 +8,7 @@ import { LIQUID_GLSL, liquidUniforms, sendLiquid } from './liquid.js';
 import * as THREE from 'three';
 import { BLEND_GLSL, BLEND_ORDER } from './blend.js';
 import { ALONG, EDGES, recolorOf, SKINS } from './blast.js';
+import { PIXEL } from './config.js';
 import { SIDE, tableOf } from './screens.js';
 import { WEAVE_GLSL } from './weaves.js';
 
@@ -175,7 +176,9 @@ export class Shards {
           if (vLook.z > .5 && vLook.z < 1.5 && sort < 1.5) { if (uBy > 0.0) c = mix(c, meet(uMeet, uDeep > .5 ? texture2D(uUnder, vAt.xy / uClip).rgb : uBack, c), uBy); a *= uThin; }
           // Dithered pieces: see dither() in blast.js. x = size of a dot, y = steps, z = how much.
           if (skin > .5 && vLook.z > .5 && vLook.z < 1.5 && sort < 1.5) { vec2 g = mod(floor((star > .5 ? vAt.xy : spot) / uSkin.x), ${SIDE}.0); float T = (floor(texture2D(uSkins, (g + vec2(.5, .5 + skin * ${SIDE}.0)) / vec2(${SIDE}.0, ${SIDE * SKINS.length}.0)).r * 255.0 + .5) + .5) / 256.0; c = mix(c, floor(clamp(c, 0.0, 1.0) * uSkin.y + T) / uSkin.y, uSkin.z); }
-          gl_FragColor = vec4(dotted(c * k), 1.0) * vLook.y * a; }` });
+          // The picture that stays behind goes out dot by dot: its alpha is the share still there.
+          float there = vLook.y; if (skin > .5 && vLook.z < .5) { vec2 g = mod(floor(vAt.xy / (${PIXEL.toFixed(2)} * uUnit)), ${SIDE}.0); there = there > (floor(texture2D(uSkins, (g + vec2(.5, .5 + skin * ${SIDE}.0)) / vec2(${SIDE}.0, ${SIDE * SKINS.length}.0)).r * 255.0 + .5) + .5) / 256.0 ? 1.0 : 0.0; }
+          gl_FragColor = vec4(dotted(c * k), 1.0) * there * a; }` });
     // Ordinary pieces cover what is below. On film some must REPLACE it, clear spots
     // included: windows and the last sheet. Same shader, with mixing switched off.
     const swap = this.mat.clone(); swap.uniforms = this.mat.uniforms; swap.blending = THREE.NoBlending; this.pair = [this.mat, swap]; this.runs = [];

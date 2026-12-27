@@ -130,7 +130,7 @@ export class View {
     for (const p of b.pieces) {
       const s = pose(b, p, t); if (!s || s.alpha <= 0 || s.sx < .01) continue;
       const pts = s.round ? rounded(p.pts, s.round) : p.pts, pic = p.loc ? pts.map(q => rotate(q[0], q[1], p.tilt)) : pts, n = pts.length, c = Math.cos(s.rot), q = Math.sin(s.rot), col = s.mix ? s.color : null, mix = s.mix, seams = MODES[b.mode].seams && !p.extra, alpha = s.alpha, moved = s.moved ? p.window ? 2 : 1 : 0, { x, y, sx, sy } = s;
-      sh.kind(p.star && p.last ? 2 : p.extra || p.star && !p.window ? 1 : 0, !!(p.star && (p.last || p.window)) && !(p.window && p.soft) || (!!holes || b.ctl.echo === 'stay') && !s.moved && !p.fade, p.weave, p.skin, p.star ? 1 : p.sheet ? 2 : 0); if (p.sheet) sh.liquid(b, liquidAt(b, p, t, mv.src));
+      sh.kind(p.star && p.last ? 2 : p.extra || p.star && !p.window ? 1 : 0, !!(p.star && (p.last || p.window)) && !(p.window && p.soft) || (!!holes || b.ctl.echo === 'stay') && !s.moved && !p.echo, p.weave, p.skin, p.star ? 1 : p.sheet ? 2 : 0); if (p.sheet) sh.liquid(b, liquidAt(b, p, t, mv.src));
       const X = v => x + v[0] * sx * c - v[1] * sy * q, Y = v => y + v[0] * sx * q + v[1] * sy * c;
       for (let i = 0; i < n; i++) {        // a fan of triangles from the center
         const a = pts[i], d = pts[(i + 1) % n], pa = pic[i], pd = pic[(i + 1) % n], ax = X(a), ay = Y(a), dx = X(d), dy = Y(d), len = Math.hypot(dx - ax, dy - ay); if (len < 1e-6) continue;

@@ -1,6 +1,7 @@
 // mixers.js - Electric Mixers. `mega` changes the whole page, `mini` only the
 // area under the pointer. Both work from a copy, because reading a pixel that
 // was just changed would smear the effect across the page.
+import { PIXEL } from './config.js';
 import { clamp, hash2, lerp, mod, noise2, smooth, TAU } from './math.js';
 import { goldenColor, HEAT, oklab, pick, toOklab } from './colors.js';
 import { blur } from './blur.js';
@@ -65,14 +66,14 @@ export const MEGA = {
     o[0] = p.w / 2 + dx * c - dy * s; o[1] = p.h / 2 + dx * s + dy * c; })],
   frosted: ['Frosted glass', (p, u) => warp(p, u, (x, y, o) => { const m = 14 * u * p.strength; o[0] = x + (hash2(x, y) - .5) * m; o[1] = y + (hash2(y, x) - .5) * m; })],
   wobble: ['Wobble', (p, u) => warp(p, u, (x, y, o) => { const m = 40 * u * p.strength, d = u * 50 * p.detail; o[0] = x + m * (noise2(x / d, y / d) - .5); o[1] = y + m * (noise2(x / d + 90, y / d) - .5); })],
-  blocks: ['Blocks', (p, u) => warp(p, u, (x, y, o) => { const s = Math.max(2, 10 * u * p.detail); o[0] = (Math.floor(x / s) + .5) * s; o[1] = (Math.floor(y / s) + .5) * s; })],
+  blocks: ['Blocks', (p, u) => warp(p, u, (x, y, o) => { const s = Math.max(2, PIXEL * u); o[0] = (Math.floor(x / s) + .5) * s; o[1] = (Math.floor(y / s) + .5) * s; })],
   opposite: ['Opposites', (p, u) => recolor(p, u, invert)],
   hue: ['New colors', (p, u) => recolor(p, u, hue)],
   sketch: ['Sketch', (p, u) => recolor(p, u, (o, x, y, i) => { o[0] = o[1] = o[2] = sketch(p.base, p.w, i, p.strength); })],
   // ORDERED DITHERING. Compare each pixel with a small repeating table of
   // thresholds (Bayer 4 x 4). Brighter areas pass more often, so only two inks
   // give the look of many grays.
-  newsprint: ['Newsprint', (p, u) => { const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], s = Math.max(1, Math.round(1.4 * u * p.detail));
+  newsprint: ['Newsprint', (p, u) => { const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], s = Math.max(1, Math.round(Math.min(PIXEL, 1.4 * p.detail) * u));
     recolor(p, u, (o, x, y) => { const v = lum(o) / 255 > (B[((y / s | 0) & 3) * 4 + ((x / s | 0) & 3)] + .5) / 16 ? 255 : 34; o[0] = o[1] = o[2] = v; }); }],
   popcolor: ['Poster', (p, u) => { const inks = [[34, 34, 40], goldenColor(4), goldenColor(1), goldenColor(6), [250, 246, 236]]; recolor(p, u, o => { const c = inks[Math.min(4, lum(o) / 52 | 0)]; o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; }); }, 'color'],
   // --- mirrors and folds ---
@@ -142,7 +143,7 @@ export function mini(page, kind, x, y, r, dx, dy, u, { strength = 1, detail = 1 
   const W = x1 - x0 + 1, H = y1 - y0 + 1, once = MINI[kind][1], old = new Uint8ClampedArray(W * H * 4);
   for (let j = 0; j < H; j++) old.set(d.subarray(((y0 + j) * w + x0) * 4, ((y0 + j) * w + x1 + 1) * 4), j * W * 4);
   const film = !page.solid; if (film) for (let i = 0; i < old.length; i += 4) for (let k = 0; k < 3; k++) old[i + k] = old[i + k] * old[i + 3] / 255;     // color x amount
-  const o = [0, 0, 0], s = Math.max(2, 9 * u * detail), v4 = [0, 0, 0, 0];
+  const o = [0, 0, 0], s = Math.max(2, PIXEL * u), v4 = [0, 0, 0, 0];
   for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
     const ex = px - x, ey = py - y, q = Math.hypot(ex, ey) / r;
     if (q >= 1) continue;

@@ -76,7 +76,7 @@ export function textBitmap(o) {
 }
 
 // The explosion controls that change how a mode's little picture looks.
-const LOOK_KEYS = ['detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'echoCell', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
+const LOOK_KEYS = ['detail', 'mixed', 'recolor', 'recolorBy', 'along', 'color', 'behind', 'shape', 'weave', 'pixel', 'when', 'look', 'chunk', 'scan', 'dither', 'screen', 'meet', 'by', 'echo', 'echoLast', 'echoScreen', 'skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary'];
 
 export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).

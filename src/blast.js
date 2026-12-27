@@ -10,7 +10,7 @@
 //   paintBlast()  draws that moment into the page's pixels (used on freeze)
 //   view.js draws the same pose() with the graphics card while it moves.
 import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
-import { BLAST, BLAST_DEFAULTS, FINE_CUT, TURNS, UNIT_H } from './config.js';
+import { BLAST, BLAST_DEFAULTS, FINE_CUT, PIXEL, TURNS, UNIT_H } from './config.js';
 import { C, goldenColor, HEAT, oklch, pick, ramp } from './colors.js';
 import { centroid, clamp, clipHalf, golden, hash2, inPoly, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
 import { capsuleCover, over, polyCover, sample } from './raster.js';
@@ -296,10 +296,10 @@ export const MODES = {
       s.y += h - Math.max(0, v * t - g * t * t / 2);
     }
   },
-  // --- Lo-fi modes. `chunk` paints a piece in one flat color once it has left, and
+  // --- Lo-fi modes. `chunk` shows a piece in 16-bit pixels once it has left, and
   // `hard` makes it vanish at once: old machines could not fade.
   pixelpop: {
-    label: 'Pixel pop', about: 'The picture bursts into big square pixels', peek: .55,
+    label: 'Pixel pop', about: 'The picture bursts into small square tiles', peek: .55,
     shapes: o => tilesOf(o, 15), delay: (o, d) => d / (BLAST.wave * o.u) + o.rand() * .1, round: 0, spin: 0, speed: 1, hard: true, chunk: 1, own: { skin: 'usual' }
   },
   dissolve: {
@@ -314,7 +314,7 @@ export const MODES = {
     move: (p, a, s) => { s.y += Math.floor(thrown(0, BLAST.gravity * p.u, .3, a) / p.step) * p.step; }      // rounding down to whole tiles is the jerk
   },
   pixeldrips: {
-    label: 'Pixel drips', about: 'Big pixels run down in steps and draw streaks behind them', peek: .75, shapes: o => tilesOf(o, 14),
+    label: 'Pixel drips', about: 'Tiles run down in steps and draw streaks behind them', peek: .75, shapes: o => tilesOf(o, 14),
     // Three in ten run early, by a throw of the dice; the rest follow, column by column.
     init: (p, o) => { const i = Math.floor(p.cx / o.tile), j = Math.floor(p.cy / o.tile), ys = p.pts.map(q => q[1]); p.tall = Math.max(...ys) - Math.min(...ys); p.step = Math.max(1, Math.round(o.tile * o.ctl.jerk)); p.fast = .5 + hash2(i, 5); p.hold = .35 + .7 * hash2(i, j + 9); if (hash2(i, j) > .3) p.delay += .7 + .8 * hash2(i, 11) + .3 * (1 - p.cy / o.h); },
     delay: (o, d) => d / (BLAST.wave * 1.3 * o.u), order: LATE_FIRST, round: 0, life: 2.2, even: true, hard: true, flat: true, chunk: 1, own: { skin: 'usual', skinSteps: 5 },
@@ -571,9 +571,8 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
   const lut = ctl.color === 'blend' ? ramp(ctl.c1, ctl.c2) : ctl.color === 'heat' ? HEAT : null, far = farCorner(o), tone = rng(seed + 99);
   pieces.forEach((p, i) => {
     p.delay /= ctl.wave; p.spin *= ctl.spin; if (!p.star) p.life *= ctl.life;
-    // Blocks: sample the picture on a coarse grid centered on the piece. A grid as
-    // big as the piece itself gives one flat color.
-    if (!p.star && !p.extra) p.chunk = m.chunk ? 1e4 : ctl.chunk * u;
+    // Blocks: sample the picture on a coarse grid centered on the piece.
+    if (!p.star && !p.extra) p.chunk = (m.chunk ? PIXEL : ctl.chunk) * u;
     if (p.vx !== undefined) { p.vx *= ctl.force; p.vy *= ctl.force; }
     if (ctl.color === 'picture' || p.window || p.star && p.color === paper) return;
     const d = Math.hypot(p.cx - x, p.cy - y) / far, k = p.star ? (i - own) / Math.max(1, pieces.length - own - 1) : p.extra ? tone() : clamp(d);
@@ -593,14 +592,11 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
   const skin = rng(seed + 57), own1 = SKINS.indexOf(ctl.skin);
   pieces.forEach(p => { const q = skin(); p.skin = ctl.skin === 'off' || p.window || p.star && p.last ? 0 : ctl.skin === 'each' ? 1 + (q * (SKINS.length - 1) | 0) : own1; });
   const end = m.stars ? Math.max(...pieces.map(p => p.star ? p.delay : 0)) + 1.3 : Math.max(...pieces.map(p => p.delay + p.life));
-  // ECHO. The picture stays behind as a sheet of small squares under all the pieces. They
-  // never move; each one goes out at a moment set by a dither pattern, so the picture
-  // thins out evenly. A mask, or circles growing over the page, have no use for it.
+  // ECHO. The picture stays behind as one sheet under all the pieces. It never moves.
+  // It fades, or goes out dot by dot at moments set by a dither pattern (its skin), so the
+  // picture thins out evenly. A mask, or circles growing over the page, have no use for it.
   if (ctl.echo === 'stay' && !m.stars && !ctl.cut) {
-    if (ctl.echoEnd === 'fade') pieces.unshift({ echo: true, fade: true, cx: w / 2, cy: h / 2, u, r: 1, life: 1, delay: 0, last: ctl.echoLast * end * .97, pts: rect(-w / 2, -h / 2, w, h), spin: 0, color: null, weave: 0, skin: 0, chunk: 0 });
-    else { const s = Math.max(3, Math.round(ctl.echoCell * u)), tab = tableOf(ctl.echoScreen), cells = [];
-    for (let y = 0, j = 0; y < h; y += s, j++) for (let x = 0, i = 0; x < w; x += s, i++) { const W = Math.min(s, w - x), H = Math.min(s, h - y); cells.push({ echo: true, cx: x + W / 2, cy: y + H / 2, u, r: s, life: 1, delay: end * Math.min(.97, ctl.echoLast * (.25 + .75 * tab[(j % SIDE) * SIDE + i % SIDE] / 255)), pts: rect(-W / 2, -H / 2, W, H), spin: 0, color: null, weave: 0, skin: 0, chunk: 0 }); }
-    pieces.unshift(...cells); }
+    pieces.unshift({ echo: true, cx: w / 2, cy: h / 2, u, r: 1, life: 1, delay: 0, last: ctl.echoLast * end * .97, pts: rect(-w / 2, -h / 2, w, h), spin: 0, color: null, weave: 0, skin: ctl.echoEnd === 'fade' ? 0 : SKINS.indexOf(ctl.echoScreen), chunk: 0 });
   }
   // The mode's own view of each turned piece, for its move() formula.
   if (turned) for (const p of pieces) if (p.loc) p.loc = { ...p, cx: p.loc.x, cy: p.loc.y, ox: OX, oy: OY };
@@ -613,8 +609,10 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
 // The pattern sits on the piece and travels with it. Plain rounding (T = .5 for all)
 // would flatten a soft shade into one step. shapes.js has the same lines as a shader.
 export const SKINS = ['off', ...Object.keys(SCREENS)];
+// The threshold of the dot at (x, y), from 0 to 1. q: how wide a dot is.
+const dotAt = (skin, x, y, q) => (tableOf(SKINS[skin])[mod(Math.floor(y / q), SIDE) * SIDE + mod(Math.floor(x / q), SIDE)] + .5) / 256;
 export function dither(c, x, y, skin, ctl, u) {
-  const q = ctl.skinCell * u, T = (tableOf(SKINS[skin])[mod(Math.floor(y / q), SIDE) * SIDE + mod(Math.floor(x / q), SIDE)] + .5) / 256, n = ctl.skinSteps - 1;
+  const T = dotAt(skin, x, y, ctl.skinCell * u), n = ctl.skinSteps - 1;
   for (let k = 0; k < 3; k++) c[k] += (Math.floor(clamp(c[k] / 255) * n + T) / n * 255 - c[k]) * ctl.skinBy; return c;
 }
 // What pieces blend with: the picture itself when it stays behind, as solid color even
@@ -661,8 +659,8 @@ export function pose(b, p, t) {
   s.x = p.cx; s.y = p.cy; s.rot = p.star ? 0 : p.tilt || 0; s.sx = s.sy = s.alpha = 1; s.round = 0; s.mix = 0; s.color = p.color;
   s.moved = a > 0;
   if (t >= b.end) return null;
-  if (p.fade) { s.moved = false; if (t >= p.last) return null; s.alpha = 1 - smooth((t / p.last - .3) / .7); return s; }
-  if (p.echo) { s.moved = false; return a > 0 ? null : s; }
+  // Of a dissolving sheet, alpha is the share of dots still there.
+  if (p.echo) { s.moved = false; if (t >= p.last) return null; s.alpha = p.skin ? 1 - clamp((t / p.last - .25) / .75) : 1 - smooth((t / p.last - .3) / .7); return s; }
   if (p.star) {
     if (a <= 0) return null;
     // Splats land fast and settle (k -> 1); the rest keep growing.
@@ -821,7 +819,7 @@ export function paintBlast(dst, b, t, src, film = false) {
       for (const e of edges) { const q = (X - e[2]) * e[0] + (Y - e[3]) * e[1]; if (e[4] && s.moved) { if (q < 0) { d = -1; break; } } else if (q < d) d = q; if (d <= -.5) break; }
       if (d <= -.5) continue;
       const i = (y * w + x) * 4; let mark = 0, whole = 1;
-      if (s.alpha < 1 && p.fade) { over(data, i, src.data[i], src.data[i + 1], src.data[i + 2], s.alpha * (see ? src.data[i + 3] / 255 : 1)); continue; }
+      if (s.alpha < 1 && p.echo) { const left = !p.skin ? s.alpha : s.alpha > dotAt(p.skin, x + .5, y + .5, PIXEL * b.u) ? 1 : 0; over(data, i, src.data[i], src.data[i + 1], src.data[i + 2], left * (see ? src.data[i + 3] / 255 : 1)); continue; }
       if (!s.moved) {                  // still in place: copy the picture exactly
         data[i] = src.data[i]; data[i + 1] = src.data[i + 1]; data[i + 2] = src.data[i + 2]; data[i + 3] = see ? src.data[i + 3] : 255; continue;
       }

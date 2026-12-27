@@ -2,6 +2,7 @@
 // or the whole picture on its way to a file. filter.js holds the same steps as a
 // shader for what moves on the screen. Keep the two in step.
 import { blur } from './blur.js';
+import { PIXEL_SAVED } from './config.js';
 import { smooth } from './math.js';
 import { oklch } from './colors.js';
 import { SIDE, tableOf } from './screens.js';
@@ -38,7 +39,7 @@ export const wholeLook = (s, c1, c2) => ({ pixel: s.loPixel, when: 'always', loo
 export const FINISHES = {
   screen: ['As on the screen'], solid: ['Solid, no dots'],
   mac: ['Vintage: 256 colors', 'web', 'usual', 2, 0], sixteen: ['Vintage: 16 colors', 'sixteen', 'usual', 3, 0], news: ['Vintage: newspaper', 'grays', 'dots', 2, 0], bit: ['Vintage: my two colors', 'ink', 'usual', 3, 0],
-  pocket: ['Vintage: pocket game', 'four', 'coarse', 5, 0], amber: ['Vintage: amber screen', 'amber', 'usual', 3, .25], tv: ['Vintage: old television', 'crush', 'fine', 3, .35]
+  pocket: ['Vintage: pocket game', 'four', 'coarse', PIXEL_SAVED, 0], amber: ['Vintage: amber screen', 'amber', 'usual', 3, .25], tv: ['Vintage: old television', 'crush', 'fine', 3, .35]
 };
 export const isVintage = k => (FINISHES[k]?.length || 0) > 1;
 // p: { look, pixel, screen, dither, scan }. u: pixels per unit, 1 on a picture 1080 pixels high.

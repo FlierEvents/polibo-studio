@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { BLENDS, MIXES } from '../src/blend.js';
-import { ADV } from '../src/config.js';
+import { ADV, PAGE_MARGIN, PIXEL, PIXEL_SAVED, SETTINGS } from '../src/config.js';
 import { SMEAR } from '../src/brushes.js';
 import { Studio } from '../src/game.js';
-import { BAYER, blockSize, LOOKS, printOf } from '../src/lofi.js';
+import { BAYER, blockSize, FINISHES, LOOKS, printOf } from '../src/lofi.js';
+import { mega, mini } from '../src/mixers.js';
 import { buildBlast, GROUPS, pose } from '../src/blast.js';
 
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -38,10 +39,16 @@ describe('lo-fi explosions', () => {
   const frozen = ctl => { const g = make(); g.setPattern('petals'); Object.assign(g.adv.blast, ctl); g.explode(100, 80, 'firecracker', 5); g.blast.t = 1; g.freeze(); return g; };
   test('the Bayer table holds every step once', () => expect([...BAYER].sort((a, b) => a - b)).toEqual(Array.from({ length: 16 }, (_, i) => i)));
   test('the menu and the inks agree', () => expect(Object.keys(ADV.blast.find(c => c[0] === 'look')[3])).toEqual(Object.keys(LOOKS)));
-  test('big pixels really are flat blocks', () => { const g = frozen({ pixel: 24 }), s = blockSize(g.live.b, g.live.t); expect(s).toBe(8); for (let y = 0; y < 160; y++) for (let x = 0; x < 240; x++) expect(px(g, x, y)).toEqual(px(g, x - x % s, y - y % s)); });
+  test('big pixels really are flat blocks', () => { const g = new Studio({ w: 240, h: 1100 }); g.setPattern('petals'); g.adv.blast.pixel = PIXEL; g.explode(100, 80, 'firecracker', 5); g.blast.t = 1; g.freeze(); const s = blockSize(g.live.b, g.live.t); expect(s).toBe(4); for (let y = 0; y < 1100; y += 7) for (let x = 0; x < 240; x++) expect(px(g, x, y)).toEqual(px(g, x - x % s, y - y % s)); });
   test.each(['sixteen', 'eight', 'four', 'ink', 'two'])('%s uses only its own inks', look => { const g = frozen({ look }), inks = new Set(printOf(g.live.b.ctl).map(String)), seen = new Set(); for (let i = 0; i < g.page.data.length; i += 4) seen.add([...g.page.data.slice(i, i + 3)].join()); for (const c of seen) expect(inks.has(c), c).toBe(true); expect(seen.size).toBeGreaterThan(1); });
   test('pixels can grow or shrink over time', () => { const size = (when, t) => blockSize(buildBlast({ mode: 'bricks', w: 720, h: 480, x: 9, y: 9, ctl: { pixel: 30, when } }), t); expect(size('grow', 0)).toBe(1); expect(size('grow', 9)).toBe(30); expect(size('shrink', 0)).toBe(30); expect(size('shrink', 9)).toBe(1); });
   test('choppy motion holds each frame', () => { const b = buildBlast({ mode: 'bricks', w: 300, h: 200, x: 9, y: 9, ctl: { fps: 5 } }), p = b.pieces[3], at = t => { const s = pose(b, p, t); return s && s.y; }; expect(at(.61)).toBe(at(.79)); expect(at(.61)).not.toBe(at(.81)); });
   test('lo-fi off changes nothing, and lo-fi on changes the next one', () => { const a = frozen({}).page.data; expect(same(a, frozen({}).page.data)).toBe(true); expect(same(a, frozen({ pixel: 20, look: 'four' }).page.data)).toBe(false); });
-  test('pixel modes paint each moved piece in one flat color', () => { for (const mode of GROUPS.lofi[1].filter(m => m !== 'glitch')) for (const p of buildBlast({ mode, w: 300, h: 200, x: 90, y: 80 }).pieces) expect(p.chunk).toBeGreaterThan(p.r); });
+  test('nothing is coarser than a 16-bit console', () => {
+    for (const k of ['pixel', 'chunk', 'skinCell']) expect(ADV.blast.find(c => c[0] === k)[4], k).toBe(PIXEL); expect(SETTINGS.find(c => c[0] === 'loPixel')[5]).toBe(PIXEL); for (const f of Object.values(FINISHES)) expect(f[3] || 0).toBeLessThanOrEqual(PIXEL_SAVED); expect(480 / PIXEL / PAGE_MARGIN).toBeGreaterThanOrEqual(224); expect(1080 / PIXEL_SAVED).toBeGreaterThanOrEqual(224);
+    // The widest run of one color, over a picture in which every spot differs from the next.
+    const widest = p => { let most = 0; for (let y = 0; y < p.h; y += 7) for (let x = 0, n = 0; x < p.w; x++) { const i = (y * p.w + x) * 4; n = x && p.data[i] === p.data[i - 4] && p.data[i + 1] === p.data[i - 3] ? n + 1 : 1; if (x > 60 && x < 180) most = Math.max(most, n); } return most; }, slope = () => { const g = new Studio({ w: 240, h: 160, u: 2 }); for (let i = 0; i < 240 * 160; i++) g.page.data.set([i % 240, 255 - i % 240, i % 7 * 30, 255], i * 4); g.page.begin(); return g; };
+    for (const detail of [.3, 1, 4]) { const a = slope(); mega(a.page, 'blocks', 2, { detail }); expect(widest(a.page)).toBe(4); const b = slope(); mini(b.page, 'blocks', 120, 80, 90, 0, 0, 2, { detail }); expect(widest(b.page)).toBeLessThanOrEqual(5); }
+  });
+  test('pixel modes keep the picture on their pieces', () => { for (const mode of GROUPS.lofi[1].filter(m => m !== 'glitch')) for (const p of buildBlast({ mode, w: 300, h: 200, x: 90, y: 80 }).pieces) if (!p.star && !p.extra && !p.echo) expect(p.chunk).toBeCloseTo(PIXEL * 200 / 480); });
 });

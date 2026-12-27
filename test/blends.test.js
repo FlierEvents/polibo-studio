@@ -17,11 +17,12 @@ describe('dithered pieces', () => {
 });
 describe('melt and blend', () => {
   test.each(GROUPS.melts[1])('%s is smooth, keeps to its picture, and runs out', mode => { const n = normalOf(mode); expect(n.skin).toBe('off'); if (n.echo === 'stay') { expect(n.echoEnd).toBe('fade'); expect(n.meet).not.toBe('normal'); } const a = frozen(mode, {}, .4).page.data, b = frozen(mode, {}, .7).page.data; expect(same(a, b)).toBe(false); });
-  test('a fading echo gets paler and is gone before the end', () => { const b = buildBlast({ mode: 'inkrun', w: 240, h: 160, x: 120, y: 80, ctl: normalOf('inkrun') }), p = b.pieces.find(q => q.fade); let last = 2; for (let i = 0; i < 40; i++) { const s = pose(b, p, b.end * i / 40), v = s ? s.alpha : 0; expect(v).toBeLessThanOrEqual(last); last = v; } expect(last).toBeLessThan(.05); });
+  test('a fading echo gets paler and is gone before the end', () => { const b = buildBlast({ mode: 'inkrun', w: 240, h: 160, x: 120, y: 80, ctl: normalOf('inkrun') }), p = b.pieces.find(q => q.echo); let last = 2; for (let i = 0; i < 40; i++) { const s = pose(b, p, b.end * i / 40), v = s ? s.alpha : 0; expect(v).toBeLessThanOrEqual(last); last = v; } expect(last).toBeLessThan(.05); });
 });
 describe('lo-fi blends', () => {
+  test('the picture behind thins out in small dots until none are left', () => { const b = buildBlast({ mode: 'inverse', w: 240, h: 160, x: 120, y: 80, ctl: normalOf('inverse') }), p = b.pieces.find(q => q.echo); let last = 2; for (let i = 0; i < 40; i++) { const v = pose(b, p, b.end * i / 40)?.alpha ?? 0; expect(v).toBeLessThanOrEqual(last); last = v; } expect(last).toBeLessThan(.2); expect(b.pieces.filter(q => q.echo)).toHaveLength(1); });
   test.each(GROUPS.blends[1])('%s: every control it owns does something', mode => {
-    const base = frozen(mode, {}, .55).page.data; for (const [k, v] of [['skin', 'off'], ['skinCell', 6], ['skinSteps', 7], ['skinBy', .3], ['echo', 'no'], ['echoLast', .2], ['echoCell', 30], ['meet', 'normal'], ['by', .3]]) expect(same(base, frozen(mode, { [k]: v }, .55).page.data), k).toBe(false);
+    const base = frozen(mode, {}, .55).page.data; for (const [k, v] of [['skin', 'off'], ['skinCell', 1], ['skinSteps', 7], ['skinBy', .3], ['echo', 'no'], ['echoLast', .2], ['echoEnd', 'fade'], ['echoScreen', 'slant'], ['meet', 'normal'], ['by', .3]]) expect(same(base, frozen(mode, { [k]: v }, .55).page.data), k).toBe(false);
   });
   test.each(GROUPS.all[1].filter(m => m === 'dissolve' || MODES[m].own?.order))('%s can leave in another order', m => expect(same(frozen(m).page.data, frozen(m, { order: 'slant' }).page.data)).toBe(false));
   test.each(['pixelrain', 'pixeldrips', 'mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'dotscreen', 'blocksmear'])('%s: jerkiness matters', m => expect(same(frozen(m, {}, .62).page.data, frozen(m, { jerk: 3 }, .62).page.data)).toBe(false));
