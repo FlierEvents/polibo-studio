@@ -67,6 +67,8 @@ const EVEN_CUT = ['pixelpop', 'dissolve', 'pixelrain', 'pixeldrips', 'colordrips
 export const FINE_CUT = [...EVEN_CUT, 'mosaic', 'glitch', 'interlace', 'melt', 'drips', 'windmelt', 'accordion', 'foldover', 'wackybend'];
 // These get a second slider that is always in sight.
 export const detailOf = g => g.tool === 'blast' && FINE_CUT.includes(g.opts.blast.mode) ? 'detail' : null;
+// Tools that paint an edge have its softness in sight too.
+export const softOf = (g, t = g.tool) => ['draw', 'brush', 'erase', 'clone', 'stamp'].includes(t) && (NEEDS[t]?.soft?.(g) ?? true) ? 'soft' : null;
 export const quickOf = (g, t = g.tool) => t === 'blast' && LIQUID(g) ? 'area' : QUICK[t];
 export const QUICK = { draw: 'opacity', brush: 'amount', spray: 'amount', smear: 'strength', clone: 'opacity', stamp: 'opacity', erase: 'opacity', mix: 'strength', fill: 'tol', blast: 'force' };
 // Controls that do nothing just now stay out of the panel: [tool, control, when it works].
@@ -84,7 +86,7 @@ export const NEEDS = {
   blast: { tones: g => ['bands', 'set'].includes(g.adv.blast.color) || g.adv.blast.color === 'picture' && COLORFUL(g), detail: kinds(...FINE_CUT), mixed: kinds(...EVEN_CUT), recolor: CUT_UP, recolorBy: RECOLORED(), along: RECOLORED(), ...Object.fromEntries(['glass', 'feather'].map(k => [k, BIG])), glassBy: g => BIG(g) && g.adv.blast.glass !== 'paint', levels: g => BIG(g) && ['cycle', 'poster', 'posterneg'].includes(g.adv.blast.glass) || FLOWS_AS('poster', 'posterneg')(g) || RECOLORED('poster', 'posterneg')(g), hueBy: g => BIG(g) && ['cycle', 'shift'].includes(g.adv.blast.glass) || FLOWS_AS('shift')(g) || RECOLORED('shift')(g),
     ...Object.fromEntries(['shape', 'weave', 'pieces', 'round', 'border', 'spin'].map(k => [k, SOLID])), trail: g => LIQUID(g) && g.opts.blast.mode !== 'tunnel', trailGap: g => LIQUID(g) && g.opts.blast.mode !== 'tunnel' && g.adv.blast.trail > 0, hole: g => LIQUID(g) && g.adv.blast.burst > 0, ...Object.fromEntries(['area', 'after', 'burst', 'tear', 'bend', 'cell', 'flow', 'split'].map(k => [k, LIQUID])), ...Object.fromEntries(['flowBy', 'flowStep', 'flowPaper'].map(k => [k, FLOW])), flowSoft: g => FLOW(g) && g.adv.blast.flow !== 'shift', edge: g => BIG(g) && g.adv.blast.feather > 0, featherVary: g => BIG(g) && g.adv.blast.feather > 0, turn: g => TURNS.includes(g.opts.blast.mode), swirlFar: g => g.adv.blast.swirl !== 0, by: g => g.adv.blast.meet !== 'normal', echo: g => !kinds('bullseye', 'splats', 'popart', 'neon', 'flowers')(g), echoEnd: ECHO, echoLast: ECHO, echoScreen: g => ECHO(g) && g.adv.blast.echoEnd !== 'fade', skinCell: SKIN, skinSteps: SKIN, skinBy: SKIN,
     order: kinds('dissolve', 'negative', 'dotscreen'), jerk: kinds('pixelrain', 'pixeldrips', 'mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'dotscreen', 'blocksmear', 'colorrays', 'kaboom', 'mushroomcloud') },
-  clone: tips(), erase: tips(), brush: { ...tips(real), thin: real(() => true), lay: real(() => true), reach: g => ['vines', 'drips', 'sparks', 'grass'].includes(g.opts.brush.kind), cycle: MANY },
+  clone: tips(), erase: tips(), brush: { ...tips(real), thin: real(() => true), lay: real(() => true), reach: g => ['vines', 'drips', 'sparks', 'grass'].includes(g.opts.brush.kind), cycle: MANY, soft: g => !['abc', 'bubbles'].includes(g.opts.brush.kind) },
   mix: { detail: g => g.opts.mix.kind !== 'blocks' },
   draw: { ...tips(), cycle: MANY, grain: g => g.opts.draw.medium !== 'marker' }, spray: { cycle: MANY }
 };
@@ -199,12 +201,12 @@ export const ADV = {
     ['mix', 'How colors mix', 'light', { light: 'Like light (clean)', screen: 'Plain average', paint: 'Like paint (deep)' }], ['paper', 'White paper', 'drag', { drag: 'Gets smeared too', skip: 'Leave it out' }], STEADY, COPIES, ...BEHIND, PULL],
   clone: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', .3, 0, 1, .05, '%'], ['blend', 'Blend mode', 'normal', BLEND_NAMES], ['scale', 'Copy size', 1, .25, 4, .05, 'x'], ['angle', 'Turn the copy', 0, -180, 180, 5, '°'], ['flip', 'Mirror the copy', 'no', { no: 'No', yes: 'Yes' }], STEADY, COPIES, ...TIP],
   draw: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], ['grain', 'Paper grain', 1, 0, 2, .1, 'x'], STEADY, COPIES, CYCLE, ...TIP],
-  brush: [['amount', 'Paint amount', 1, .3, 2.5, .1, 'x'], ['reach', 'Drips and vines', 1, .2, 3, .1, 'x'], STEADY, COPIES, CYCLE, ...TIP],
+  brush: [['amount', 'Paint amount', 1, .3, 2.5, .1, 'x'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], ['reach', 'Drips and vines', 1, .2, 3, .1, 'x'], STEADY, COPIES, CYCLE, ...TIP],
   spray: [['spread', 'Spread', 1, .2, 4, .1, 'x'], ['amount', 'Amount', 1, .2, 3, .1, 'x'], ['vary', 'Mix of sizes', .5, 0, .9, .05], ['turn', 'Random turn', 1, 0, 3, .1], COPIES, CYCLE],
   sound: [['sense', 'Sensitivity', 1, .2, 5, .1, 'x'], ['calm', 'Smoothing', 0, 0, .98, .02], ['wander', 'Hands-free speed', 1, .2, 4, .1, 'x'], ['pitch', 'Shift the colors', 0, 0, 11, 1]],
   fill: [['tol', 'Threshold', 40, 0, 400, 10], ['where', 'Fills', 'touching', { touching: 'The area you tap', every: 'That color everywhere' }], ['gap', 'Close gaps', 0, 0, 40, 1], ['grow', 'Shrink or grow', 0, -12, 24, 1], ['soft', 'Soft edge', 0, 0, 24, 1], ['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['scale', 'Pattern size', 1, .3, 6, .1, 'x'], ['angle', 'Pattern turn', 0, 0, 180, 5, '°'], ['bands', 'Repeat the blend', 1, 1, 12, 1]],
   mix: [['strength', 'Strength', 1, .2, 4, .1, 'x'], ['detail', 'Size', 1, .3, 4, .1, 'x'], ...BEHIND, PULL],
-  stamp: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['angle', 'Turn', 0, -180, 180, 5, '°'], ['turn', 'Random turn', 0, 0, 1, .05], ['vary', 'Random size', 0, 0, .9, .05], ['gap', 'Spacing', 1, .3, 3, .1, 'x'], COPIES, TINT],
+  stamp: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], ['angle', 'Turn', 0, -180, 180, 5, '°'], ['turn', 'Random turn', 0, 0, 1, .05], ['vary', 'Random size', 0, 0, .9, .05], ['gap', 'Spacing', 1, .3, 3, .1, 'x'], COPIES, TINT],
   text: [['spacing', 'Letter space', 0, -.1, .8, .02], ['leading', 'Line space', 1.22, .8, 2.5, .02], ['outline', 'Outline', 0, 0, .3, .01], ['shadow', 'Shadow', 0, 0, .3, .01], ['tall', 'Squash or stretch', 1, .2, 2.5, .05, 'x']],
   grab: [['alpha', 'Opacity', 1, .1, 1, .05, '%'], ['mspeed', 'Move speed in Play', 1, .1, 4, .1, 'x'], ['msize', 'Move size in Play', 1, 0, 3, .1, 'x'], TINT],
   cut: [['feather', 'Soft edge', 0, 0, 24, 1], ['angle', 'Turn the cutter', 0, -180, 180, 5, '°'], ...BEHIND],

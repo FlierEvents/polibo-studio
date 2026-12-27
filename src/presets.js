@@ -58,7 +58,8 @@ export const tame = c => c[0] === 'behind' && Math.random() < .6 ? c[2] : c[0] =
 export const wildShape = c => c[0] === 'corners' ? one([3, 4, 5, 6, 8, 11, 16]) : c[0] === 'detail' ? one([.5, .75, 1, 1]) : wild(c);
 // Rolling many controls at once moves about half and rests the others: with all of them
 // moved, every roll ends up as the same mud.
-export const half = (c, f = tame) => Math.random() < .5 ? f(c) : c[2];
+// Softness is the exception: hard, soft and in between are all good, so it rolls every time.
+export const half = (c, f = tame) => c[0] === 'soft' && c[4] === 1 ? Math.round(Math.random() * 20) / 20 : Math.random() < .5 ? f(c) : c[2];
 // The whole tool: another kind, and new controls for it. The size stays under your finger.
 export function roll(g, t = g.tool) {
   const now = take(g, t), opts = { ...now.opts, ...TOOLS[t].roll(now.opts) }, rest = normal(t, opts); put(g, { opts, size: now.size, adv: rest }, t);

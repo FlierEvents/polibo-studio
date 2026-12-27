@@ -482,8 +482,8 @@ export class Studio {
   relook() { if (this.sel?.art) this.edit(i => i.look = this.look(i.x, i.y)); }
   stampAt(x, y) {
     this.report('stamp', { i: ART_NAMES.indexOf(this.opts.stamp.name), size: Math.min(1, this.stampSize / this.h * 2), speed: this.speed });
-    const a = this.adv.stamp, full = this.stampSize, s = full * (1 - a.vary * this.rand()), bmp = artBitmap(this.opts.stamp.name, s, a.tint === 'own' ? null : this.look(x, y), this.shapeOf(this.opts.stamp.name)), rot = a.angle * Math.PI / 180 + (this.rand() - .5) * TAU * a.turn, fan = this.fan;
-    fan.forEach((f, i) => { const [px, py] = f([x, y]), twin = fan.length === 2 && i === 1; this.stampBmp(bmp, px, py, s, s, twin ? -rot : rot + (fan.length > 2 ? i * TAU / fan.length : 0), this.opts.stamp.flip !== twin, a.opacity); });
+    const a = this.adv.stamp, full = this.stampSize, s = full * (1 - a.vary * this.rand()), bmp = feathered(artBitmap(this.opts.stamp.name, s, a.tint === 'own' ? null : this.look(x, y), this.shapeOf(this.opts.stamp.name)), a.soft), z = s * bmp.w / Math.max(4, Math.round(s)), rot = a.angle * Math.PI / 180 + (this.rand() - .5) * TAU * a.turn, fan = this.fan;
+    fan.forEach((f, i) => { const [px, py] = f([x, y]), twin = fan.length === 2 && i === 1; this.stampBmp(bmp, px, py, z, z, twin ? -rot : rot + (fan.length > 2 ? i * TAU / fan.length : 0), this.opts.stamp.flip !== twin, a.opacity); });
   }
   sprite(s) { this.sprites.push({ rot: 0, flip: false, alpha: 1, t: 0, scale: 1, scaleX: 1, seed: this.rand() * 9, ...s, x0: s.x, y0: s.y, rot0: s.rot || 0 }); }
   actor(step) { this.actors.push(step); }
@@ -1035,6 +1035,16 @@ const drawLineRaw = (g, a, b, r, col, o) => { drawLine({ page: g.page, w: g.w, h
 // SOFT EDGE. A box blur replaces each value by the average of its neighbours. Two
 // quick passes, along rows and then columns, equal one slow square average. A
 // running sum makes each pass cost the same however wide the blur is.
+// A stamp whose edge fades inward. Blur how solid it is, on a page with room around it: on the
+// outline that gives one half, deep inside 1. Stretch it so that the outline becomes 0.
+const fades = new WeakMap();
+function feathered(b, soft) {
+  if (!soft) return b; const had = fades.get(b); if (had?.soft === soft) return had.out;
+  const r = Math.max(1, Math.round(soft * b.w * .16)), w = b.w + 2 * r, out = { w, h: w, data: new Uint8ClampedArray(w * w * 4) }, a = new Float32Array(w * w);
+  for (let y = 0; y < b.h; y++) { out.data.set(b.data.subarray(y * b.w * 4, (y + 1) * b.w * 4), ((y + r) * w + r) * 4); for (let x = 0; x < b.w; x++) a[(y + r) * w + x + r] = b.data[(y * b.w + x) * 4 + 3] / 255; }
+  soften(a, w, w, r); for (let i = 0; i < w * w; i++) out.data[i * 4 + 3] *= clamp(2 * a[i] - 1);
+  fades.set(b, { soft, out }); return out;
+}
 function soften(a, w, h, r) {
   r = Math.max(1, Math.round(r / 2)); const line = new Float32Array(Math.max(w, h));
   const pass = (n, at) => { let sum = 0; for (let i = 0; i < n; i++) line[i] = a[at(i)]; for (let i = -r; i < n; i++) { if (i + r < n) sum += line[i + r]; if (i - r > 0) sum -= line[i - r - 1]; if (i >= 0) a[at(i)] = clamp(sum / (2 * r + 1)); } };

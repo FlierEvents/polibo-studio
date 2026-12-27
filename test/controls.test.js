@@ -4,6 +4,7 @@ import { ADV, advDefaults, NEEDS, QUICK, SIZES, sizeOf, STAMP_SIZES } from '../s
 import { COLOR_MODES, goldenColor, modeLoop, PALETTE, SETS, tune } from '../src/colors.js';
 import { buildBlast, GROUPS, MODES, pose } from '../src/blast.js';
 import { Studio } from '../src/game.js';
+import { roll } from '../src/presets.js';
 
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const make = (o = {}) => new Studio({ w: 240, h: 160, ...o });
@@ -57,6 +58,14 @@ describe('color', () => {
   test('the defaults table matches the controls', () => { const d = advDefaults(); for (const t in ADV) for (const [k, , def, a, b] of ADV[t]) { expect(d[t][k]).toBe(def); if (typeof a === 'number') { expect(def).toBeGreaterThanOrEqual(a); expect(def).toBeLessThanOrEqual(b); } else expect(a[def]).toBeTruthy(); } });
 });
 
+describe('softness', () => {
+  const stroke = (kind, soft, tip = 'round') => { const g = make({ seed: 4, settings: { grain: false } }); g.setTool('brush'); g.opts.brush.kind = kind; g.opts.brush.tip = tip; g.size.brush = 5; g.adv.brush.soft = soft; drag(g, [50, 80], [100, 80], [190, 84]); return g; }, dark = g => { let n = 0; for (let i = 0; i < g.page.data.length; i += 4) n += 765 - g.page.data[i] - g.page.data[i + 1] - g.page.data[i + 2]; return n; };
+  const kinds = [...Object.keys(REAL), ...Object.keys(WACKY)];
+  test.each(kinds)('%s: the softness slider shows if, and only if, it does something; a soft brush still paints', kind => { const hard = stroke(kind, 0), soft = stroke(kind, 1); expect(!same(hard.page.data, soft.page.data)).toBe(NEEDS.brush.soft(hard)); expect(dark(soft)).toBeGreaterThan(dark(hard) * .12); });
+  test.each(Object.keys(REAL))('%s is soft with a shaped tip too', kind => expect(same(stroke(kind, 0, 'star').page.data, stroke(kind, 1, 'star').page.data)).toBe(false));
+  test('a soft stamp fades inward: nothing outside its outline, full color in the middle', () => { const run = soft => { const g = make(); g.setTool('stamp'); g.opts.stamp.name = 'star'; g.size.stamp = 5; g.adv.stamp.soft = soft; g.down(120, 80); g.up(); return g.page.data; }, a = run(0), b = run(.6); let more = 0, less = 0; for (let i = 0; i < a.length; i += 4) { more += b[i + 2] < a[i + 2] - 3; less += b[i + 2] > a[i + 2] + 3; } expect(more).toBe(0); expect(less).toBeGreaterThan(100); expect(Math.abs(b[(84 * 240 + 120) * 4 + 2] - a[(84 * 240 + 120) * 4 + 2])).toBeLessThan(4); });
+  test('the dice give hard, soft and in-between edges', () => { const g = make(), seen = new Set(); g.setTool('brush'); for (let i = 0; i < 80; i++) { roll(g); if (NEEDS.brush.soft(g)) seen.add(Math.round(g.adv.brush.soft * 4)); } expect(seen.size).toBe(5); });
+});
 describe('sizes between the steps', () => {
   test('whole steps are unchanged, and the rest grows evenly', () => { for (const list of [SIZES, STAMP_SIZES]) { list.forEach((v, i) => expect(sizeOf(list, i)).toBe(v)); let last = 0; for (let i = 0; i <= (list.length - 1) * 10; i++) { const v = sizeOf(list, i / 10); expect(v).toBeGreaterThan(last); last = v; } } });
   test('every quick slider and every condition names a real control', () => { for (const [t, k] of Object.entries(QUICK)) expect(ADV[t].some(c => c[0] === k), t).toBe(true); for (const t in NEEDS) for (const k in NEEDS[t]) expect(ADV[t].some(c => c[0] === k), t + k).toBe(true); });

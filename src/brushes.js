@@ -6,7 +6,7 @@ import { C, goldenColor, PALETTE, shade, tint } from './colors.js';
 import { artBitmap, rim } from './art.js';
 import { PAPERS } from './patterns.js';
 import { bitmap, capsuleCover, over, polyCover, sample } from './raster.js';
-import { eachOut, eachPrint, heading, layTip, mapOf, outAt } from './tips.js';
+import { eachOut, eachPrint, heading, layTip, mapOf, outAt, tipOf } from './tips.js';
 import { BLENDS, MIXES } from './blend.js';
 import { mini } from './mixers.js';
 import { clamp, golden, hash2, lerp, mod, noise2, rotate, smooth, sunflower, TAU, thrown } from './math.js';
@@ -58,9 +58,13 @@ export function drawFill(g, pts, o) {
   g.page.mark(Math.min(...pts.map(p => p[0])) - 1, Math.min(...pts.map(p => p[1])) - 1, Math.max(...pts.map(p => p[0])) + 1, Math.max(...pts.map(p => p[1])) + 1);
 }
 
+// How soft the brush is, 0 to 1. Soft hairs fade toward their sides, and the outer hairs of
+// a brush lay less paint than those in the middle: thin() is their share.
+const softNow = g => g.tool === 'brush' ? g.adv.brush.soft : 0;
+const thin = (g, x, y) => 1 - .9 * softNow(g) * Math.min(1, x * x + y * y);
 // A line in any color, painted straight on, for brushes that mix many colors.
 export function rawLine(g, ax, ay, bx, by, r, col, a = 1) {
-  capsuleCover(ax, ay, bx, by, r, 1, g.w, g.h, (x, y, c) => over(g.page.data, (y * g.w + x) * 4, col[0], col[1], col[2], c * a));
+  capsuleCover(ax, ay, bx, by, r, Math.max(1, softNow(g) * r * 2), g.w, g.h, (x, y, c) => over(g.page.data, (y * g.w + x) * 4, col[0], col[1], col[2], c * a));
   g.page.mark(Math.min(ax, bx) - r - 2, Math.min(ay, by) - r - 2, Math.max(ax, bx) + r + 2, Math.max(ay, by) + r + 2);
 }
 // Let paint build up: each pass covers part of what is still uncovered, so the
@@ -78,7 +82,11 @@ const turnOf = (g, st, a, b, r) => { const t = g.tip; if (!t) return [0, 0]; con
 const hair = (a, b, x, y, r, [t0, t1]) => { const p = t0 || t1 ? rotate(x * r, y * r, t0) : [x * r, y * r], q = t0 === t1 ? p : rotate(x * r, y * r, t1); return [a[0] + p[0], a[1] + p[1], b[0] + q[0], b[1] + q[1]]; };
 // PRINTS OF A HAIRY BRUSH. Set down and lifted, hairs leave short parallel streaks. `tone`
 // gives the color of streak number k, or null where that hair was dry.
-const streaky = (g, st, a, b, r, tone, opacity) => layTip(g, st, g.tip, a, b, r, 0, null, (x, y, z, ang) => { const c = Math.cos(ang), s = Math.sin(ang), wide = Math.max(1.2 * g.u, z * .09), seed = g.rand() * 1e4 | 0; return (px, py, v) => { const k = Math.floor(((py - y) * c - (px - x) * s) / wide), col = tone(k + seed, px, py); if (col) g.page.cover(px, py, v, col, opacity); }; });
+const streaky = (g, st, a, b, r, tone, opacity) => layTip(g, st, g.tip, a, b, r, softNow(g), null, (x, y, z, ang) => { const c = Math.cos(ang), s = Math.sin(ang), wide = Math.max(1.2 * g.u, z * .09), seed = g.rand() * 1e4 | 0; return (px, py, v) => { const k = Math.floor(((py - y) * c - (px - x) * s) / wide), col = tone(k + seed, px, py); if (col) g.page.cover(px, py, v, col, opacity); }; });
+// A sponge's mark: slow noise n cut off at a height that rises toward the rim (d = 1).
+const blot = (g, n, d) => { const k = softNow(g); return clamp((n - .38 - .35 * d ** 4 - .3 * k * d * d) * 6 * (1 - .7 * k)); };
+// An airbrush's puff at q = distance squared: a steep hill, or when soft a low and wide one.
+const puff = (g, q) => lerp(Math.exp(-3.5 * q), .5 * (1 - q / 1.62), softNow(g));
 // Soft dabs along the stroke for the wet brushes. f(cx, cy, turn, size, strength).
 const dabs = (g, st, a, b, r, gap, f) => { const t = g.tip, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t?.follow && st.ang === undefined && l < .01 && !st.tap) return; const ang = t ? t.turn + (t.follow ? heading(st, a, b, r) : 0) : 0; if (t?.prints) return eachPrint(g, st, t, a, b, r, (x, y, z) => f(x, y, ang, z, 5)); every(st, l || gap, gap, q => f(lerp(a[0], b[0], q), lerp(a[1], b[1], q), ang, r, 1)); };
 // A patch of slow noise, worked out coarsely and read in between. Asking the noise for
@@ -91,7 +99,7 @@ const DISC = { key: 'disc', polys: [Array.from({ length: 48 }, (_, i) => [Math.c
 export const REAL = {
   house: { label: 'House paint', seg(g, st, a, b, r) {
     if (g.tip?.prints) return streaky(g, st, a, b, r, k => shade(g.color, .78 + .4 * hash2(k, 5)), 1);
-    const T = turnOf(g, st, a, b, r), w = r * .13 / Math.sqrt(hairs(g, r)) + .4; for (const [x, y, k] of bristles(g, st, 34, r)) rawLine(g, ...hair(a, b, x, y, r, T), w, shade(g.color, k)); } },
+    const T = turnOf(g, st, a, b, r), w = r * .13 / Math.sqrt(hairs(g, r)) + .4; for (const [x, y, k] of bristles(g, st, 34, r)) rawLine(g, ...hair(a, b, x, y, r, T), w, shade(g.color, k), thin(g, x, y)); } },
   oil: { label: 'Oil', seg(g, st, a, b, r) {
     if (g.tip?.prints) return streaky(g, st, a, b, r, k => shade(g.color, .85 + .2 * hash2(k, 9)), .85);
     const T = turnOf(g, st, a, b, r), W = r * .17 / Math.sqrt(hairs(g, r)) + .4;
@@ -101,26 +109,26 @@ export const REAL = {
       q[4] ??= shade(g.color, .85 + k * .15); if (g.colorMode !== 'mine') q[4] = q[4].map((v, j) => lerp(v, g.color[j], .25));
       const wet = Math.min(.12, Math.hypot(b[0] - a[0], b[1] - a[1]) / (r * 40));
       if (d[i + 3] > 9 && d[i] + d[i + 1] + d[i + 2] < 750) q[4] = q[4].map((v, j) => lerp(v, d[i + j], wet * 4));
-      rawLine(g, ...path, W, q[4], .8);
+      rawLine(g, ...path, W, q[4], .8 * thin(g, x, y));
     } } },
   water: { label: 'Watercolor', seg(g, st, a, b, r) {
     if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .3, (cx, cy, ang, z, strong) => {
-      const n = patch(1.6, g.rand() * 99); eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 + .16 * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+      const n = patch(1.6, g.rand() * 99), k = softNow(g); eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 * (1 - k * e * e) + .16 * (1 - k) * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r * .3, r * .3, t => {
       const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), s = g.rand() * 99;
       // A puddle's edge: a circle whose radius is wobbled by smooth noise.
-      const R = r * 1.4, X = Math.ceil(R);
+      const R = r * 1.4, X = Math.ceil(R), k = softNow(g);
       for (let y = -X; y <= X; y++) for (let x = -X; x <= X; x++) {
         const px = cx + x | 0, py = cy + y | 0; if (px < 0 || py < 0 || px >= g.w || py >= g.h) continue;
         const d = Math.hypot(x, y) / (r * (.8 + .55 * noise2(x / r * 1.6 + s, y / r * 1.6)));
-        if (d < 1) soak(g, px, py, .07 + .16 * d ** 6, g.color, .62);
+        if (d < 1) soak(g, px, py, .07 * (1 - k * d * d) + .16 * (1 - k) * d ** 6, g.color, .62);
       }
       g.page.mark(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1);
     }); } },
   nib: { label: 'Ink nib', seg(g, st, a, b, r) {
     // A flat nib held at 45 degrees sweeps a parallelogram. It is wide when you
     // move across the nib and hair-thin along it: that is calligraphy.
-    if (g.tip) return layTip(g, st, g.tip, a, b, r, 0, (x, y, c) => g.page.cover(x, y, c, g.color, 1));
+    if (g.tip || softNow(g)) return layTip(g, st, g.tip || tipOf('slash'), a, b, g.tip ? r : r * 1.13, softNow(g), (x, y, c) => g.page.cover(x, y, c, g.color, 1));
     const n = r * .8, put = (x, y, c) => g.page.cover(x, y, c, g.color, 1);
     polyCover([[a[0] - n, a[1] + n], [a[0] + n, a[1] - n], [b[0] + n, b[1] - n], [b[0] - n, b[1] + n]], g.w, g.h, put);
     capsuleCover(b[0] - n, b[1] + n, b[0] + n, b[1] - n, .7 * g.u, 1, g.w, g.h, put);
@@ -129,24 +137,24 @@ export const REAL = {
     if (g.tip?.prints) return streaky(g, st, a, b, r, (k, x, y) => hash2(k, 3) > .3 && paperAt(g, x, y) + hash2(x, y) * .5 > .5 ? g.color : null, .9);
     const T = turnOf(g, st, a, b, r), W = r * .035 / Math.sqrt(hairs(g, r)) + .3;
     st.dry = (st.dry ?? 0) + Math.hypot(b[0] - a[0], b[1] - a[1]) / (g.u * 700 * Math.max(1, r / (40 * g.u)));   // runs out of paint
-    for (const [x, y, , k] of bristles(g, st, 60, r)) if (k > st.dry) capsuleCover(...hair(a, b, x, y, r, T), W, 1, g.w, g.h,
-      (px, py, c) => paperAt(g, px, py) + hash2(px, py) * .5 > .62 && g.page.cover(px, py, c, g.color, .9));
+    for (const [x, y, , k] of bristles(g, st, 60, r)) if (k > st.dry) capsuleCover(...hair(a, b, x, y, r, T), W, Math.max(1, softNow(g) * W * 2), g.w, g.h,
+      (px, py, c) => paperAt(g, px, py) + hash2(px, py) * .5 > .62 && g.page.cover(px, py, c * thin(g, x, y), g.color, .9));
     g.page.mark(Math.min(a[0], b[0]) - r - 2, Math.min(a[1], b[1]) - r - 2, Math.max(a[0], b[0]) + r + 2, Math.max(a[1], b[1]) + r + 2); } },
   sponge: { label: 'Sponge', seg(g, st, a, b, r) {
     if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .9, (cx, cy, ang, z) => { const n = patch(Math.min(16, 5 * Math.sqrt(Math.max(1, z / HUGE))), g.rand() * 99);
-      eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => g.page.cover(x, y, clamp((n(lx, ly) - .38 - .35 * d ** 4) * 6), g.color, .85)); g.page.mark(cx - z - 1, cy - z - 1, cx + z + 1, cy + z + 1); });
+      eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => g.page.cover(x, y, blot(g, n(lx, ly), d), g.color, .85)); g.page.mark(cx - z - 1, cy - z - 1, cx + z + 1, cy + z + 1); });
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r, r * .9, t => {
       const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), s = g.rand() * 99, k = 5 / r, X = Math.ceil(r);
       for (let y = -X; y <= X; y++) for (let x = -X; x <= X; x++) { const px = cx + x | 0, py = cy + y | 0, d = Math.hypot(x, y) / r;
-        if (px >= 0 && py >= 0 && px < g.w && py < g.h && d < 1) g.page.cover(px, py, clamp((noise2(x * k + s, y * k + s) - .38 - .35 * d ** 4) * 6), g.color, .85); }
+        if (px >= 0 && py >= 0 && px < g.w && py < g.h && d < 1) g.page.cover(px, py, blot(g, noise2(x * k + s, y * k + s), d), g.color, .85); }
       g.page.mark(cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1);
     }); } },
   air: { label: 'Airbrush', seg(g, st, a, b, r) {
-    if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .2, (cx, cy, ang, z, strong) => { eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d) => soak(g, x, y, Math.min(.9, .16 * strong * Math.exp(-3.5 * d * d)), g.color, 1), 1.27); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+    if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .2, (cx, cy, ang, z, strong) => { eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d) => soak(g, x, y, Math.min(.9, .16 * strong * puff(g, d * d)), g.color, 1), 1.27); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r * .2, r * .2, t => {
       const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), X = Math.ceil(r * 1.3);
       for (let y = -X; y <= X; y++) for (let x = -X; x <= X; x++) { const px = cx + x | 0, py = cy + y | 0, q = (x * x + y * y) / (r * r);
-        if (px >= 0 && py >= 0 && px < g.w && py < g.h && q < 1.6) soak(g, px, py, .16 * Math.exp(-3.5 * q), g.color, 1); }
+        if (px >= 0 && py >= 0 && px < g.w && py < g.h && q < 1.6) soak(g, px, py, .16 * puff(g, q), g.color, 1); }
       g.page.mark(cx - X, cy - X, cx + X, cy + X);
     }); } }
 };

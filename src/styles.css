@@ -69,6 +69,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .row.tight { display: flex; gap: 3px; margin: 0; flex-wrap: nowrap; } .row.tight .line { padding: 5px 9px; font-size: 14px; color: var(--ink); } .row.tight .line.on { color: #fff; } #lens { min-width: 58px; font-variant-numeric: tabular-nums; }
 /* Size and strength: two sliders that never scroll away. */
 #knobs { flex: none; display: grid; align-content: center; gap: 1px; width: 232px; padding: 4px 12px 2px 14px; border-right: 1px solid var(--line); } #knobs[hidden] { display: none; }
+/* Three sliders take the room of two, or the picture would move when you change tools. */
+#knobs:has(.knob:nth-child(3)) .knob { grid-template-rows: 23px; height: 23px; }
 .knob { display: grid; grid-template-columns: 56px minmax(0, 1fr) 36px; gap: 8px; align-items: center; font-size: 13px; } .knob output { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 /* The whole tool: dice, back, save, and your presets. Two rows beside the sliders where there
    is room, else a strip of its own. */
@@ -129,7 +131,8 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-ri
   #settings .field, #settings .field.choice { grid-template-columns: 128px minmax(0, 1fr) 48px; }
   #settings .field.choice:not(.moved) { grid-template-columns: 112px minmax(0, 1fr); } #settings .field.choice { grid-template-columns: 112px minmax(0, 1fr) 30px; }
   /* A row of its own above the brushes, both sliders side by side. */
-  #row { flex-wrap: wrap; } #knobs { flex: 1 0 100%; width: 100%; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; padding: 5px 14px 3px; border: 0; border-bottom: 1px solid var(--line); min-height: 37px; } #knobs[hidden] { display: grid; visibility: hidden; } /* kept, or the page would jump when you change tools */ .knob { grid-template-columns: auto minmax(0, 1fr) 34px; } #options { flex: 1 1 0; }
+  #row { flex-wrap: wrap; } #knobs { flex: 1 0 100%; width: 100%; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; padding: 5px 14px 3px; border: 0; border-bottom: 1px solid var(--line); min-height: 37px; } #knobs[hidden] { display: grid; visibility: hidden; } /* kept, or the page would jump when you change tools */
+  #knobs:has(.knob:nth-child(3)) { gap: 12px; } #knobs:has(.knob:nth-child(3)) .knob { grid-template-rows: none; height: auto; grid-template-columns: auto minmax(0, 1fr); } #knobs:has(.knob:nth-child(3)) output { display: none; } .knob { grid-template-columns: auto minmax(0, 1fr) 34px; } #options { flex: 1 1 0; }
   .side { align-self: end; justify-self: stretch; width: auto; margin: 2px 8px; max-height: 58%; } .tuning #bar { align-self: start; margin: 8px 0 0; } .side select, #settings select { font-size: 16px; }
   body { grid-template: "top" 66px "stage" minmax(0, 1fr) "tray" auto "tools" auto / minmax(0, 1fr); }
   #top { padding: 0 6px; gap: 0 2px; flex-wrap: wrap; align-content: center; justify-content: center; } #menu { width: 100%; justify-content: space-between; } #menu .icon { flex: 0 1 40px; padding: 8px 0; } #status { order: 2; text-align: center; flex: 1 0 100%; } #top strong { display: none; } #status { font-size: 13px; line-height: 18px; }
