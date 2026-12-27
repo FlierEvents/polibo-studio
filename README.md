@@ -328,6 +328,8 @@ Every color and edge wears one pattern: square dots in straight rows, one dot of
 
 Press **L** or the stacked-sheets button. Up to 8 layers, listed top first. The bottom one is always solid paper; the others are clear film.
 
+**An explosion on an empty layer** blows up a copy of the picture you see. The pieces land on that layer and the ones below stay whole, so hiding or deleting it brings the picture back.
+
 - **Each layer** has an eye (hide), opacity, a blend mode, and can be copied, moved, merged or deleted. All of it can be undone. Tools work on the outlined layer. Fill looks for outlines on every visible layer and pours onto yours, so color goes under line art. Coloring pages open with their outlines on a layer of their own.
 - **Paint with** (on a layer's row, or in the menu beside the paint color menu): your brush, pencil, spray, stamps and fill lay down *that layer's picture*, spot by spot, even while the layer is hidden. **Paint the opposite** does the same with the inside-out colors of what you see.
 - **Masks:** under **Show**, choose another layer. Yours is then visible only where that one is painted, bright or dark. **Turn the mask inside out** swaps shown and hidden. The mask can stay hidden, and painting on it changes the mask at once.

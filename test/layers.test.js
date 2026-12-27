@@ -95,6 +95,17 @@ describe('explosions and layers', () => {
   it('run to the end, every kind leaves a clear layer over untouched paper', () => {
     for (const mode in MODES) { const g = make(); g.setBlast(mode); g.adv.blast.after = 'go'; flood(g, 1, RED); g.addLayer(); flood(g, g.active, BLUE, 255, x => x > 40); g.setTool('blast'); g.explode(90, 60, mode, 5); while (g.blast) g.tick(1 / 20); const d = g.page.data; let left = 0; for (let i = 3; i < d.length; i += 4) left += d[i] > 0; expect(left, mode).toBe(0); expect(at(g, 90, 60)).toEqual(RED); }
   }, 60000);
+  it('on an empty layer a copy of the picture goes off, and the layers below stay whole', () => {
+    for (const [mode, as] of [['firecracker', 'paint'], ['popart', 'paint'], ['drips', 'paint'], ['firecracker', 'window']]) {
+      const g = make(); flood(g, 1, RED, 255, (x, y) => y < 60); if (as === 'window') { flood(g, g.addLayer().id, BLUE); g.setLayer(g.active, { visible: false }); } const top = g.addLayer().id, paper = g.layers[0].page.data.slice(), was = all(g); g.opts.blast.as = as; bang(g, mode, .5);
+      expect(g.layers[0].page.data, mode).toEqual(paper); expect(all(g), mode + as).not.toEqual(was); expect(g.active).toBe(top); if (as === 'paint') expect(g.page.data.some((v, i) => i % 4 === 3 && v)).toBe(true);
+      g.undo(); expect(all(g)).toEqual(was); expect(g.page.data.every(v => v === 0)).toBe(true);
+    }
+  });
+  it('on an empty layer the stickers go off too', () => { const g = make(); flood(g, 1, RED); g.addLayer(); g.addSticker('fish', null, 90, 60); bang(g, 'firecracker', .5); expect(g.items.length).toBe(0); g.undo(); expect(g.items.length).toBe(1); });
+  it('on an empty layer with a selection, only the selected part goes off', () => {
+    for (const within of ['in', 'out']) { const g = make(); flood(g, 1, RED); g.addLayer(); g.setPicked(new Uint8Array(g.w * g.h).map((_, i) => i % g.w < 60 ? 255 : 0)); g.opts.blast.within = within; bang(g, 'firecracker', .05); expect(own(g, 170, 60)[3], within).toBe(0); expect(g.page.data.some((v, i) => i % 4 === 3 && v), within).toBe(true); }
+  });
   it('all layers together stay apart as layers, and one undo brings all back', () => {
     const g = make(); flood(g, 1, RED); g.addLayer(); flood(g, g.active, BLUE, 255, x => x > 90); const was = all(g); g.opts.blast.reach = 'all'; bang(g, 'glass'); expect(g.live.parts.length).toBe(2); expect(all(g)).not.toEqual(was); g.undo(); expect(all(g)).toEqual(was);
   });

@@ -800,13 +800,17 @@ export class Studio {
   // --- explosions ---
   explode(x, y, mode = this.opts.blast.mode, seed = this.rand() * 1e9 | 0) {
     this.begin(false); const ctl = this.controlsFor(mode), o = this.opts.blast, copy = p => ({ w: this.w, h: this.h, data: p.data.slice(), see: !p.solid });
+    // AN EMPTY LAYER has nothing to blow up. So what goes off there is a copy of the picture you
+    // see: the pieces land on this layer, and the layers below stay whole.
+    const p = this.layer.page, seen = p.solid || p.data.some((v, i) => i % 4 === 3 && v) ? null : composite(this.layers, this.w, this.h);
     let targets = o.reach === 'all' ? this.layers.filter(l => l.visible) : [this.layer], mask = null;
     if (o.as !== 'paint') mask = this.blastMask(); if (mask) ctl.cut = true;
     if (mask) targets = [mask];
     this.pre = targets.map(l => this.wholePatch(l));
-    if (mask) { if (MODES[mode].stars) mask.page.data.fill(0); else mask.page.data.set(this.layer.page.data); mask.page.markAll(); }
+    if (mask) { if (MODES[mode].stars) mask.page.data.fill(0); else mask.page.data.set(seen || p.data); mask.page.markAll(); }
+    else if (seen && o.reach !== 'all') { p.data.set(seen); if (this.picked) this.picked.mask.forEach((v, i) => { p.data[i * 4 + 3] = v; }); }
     // Stickers float above every layer, so they go down with the highest one hit.
-    else if (this.settings.blastItems && targets.length && !this.picked) { const p = targets.at(-1).page; this.drawItems(p); p.markAll(); this.items = []; this.selected = null; }
+    if (!mask && this.settings.blastItems && targets.length && !this.picked) { const p = targets.at(-1).page; this.drawItems(p); p.markAll(); this.items = []; this.selected = null; }
     this.blast = { b: buildBlast({ mode, w: this.w, h: this.h, x, y, seed, calm: this.calm, ctl }), t: 0, parts: targets.map(l => ({ id: l.id, under: mask ? null : this.underOf(l.id), src: mask ? { ...copy(l.page), see: !this.layer.page.solid || MODES[mode].stars } : copy(l.page) })) }; for (const q of this.blast.parts) q.src.under = q.under;
     // EXPLODING ONLY WHAT IS SELECTED. Two ways. Staying inside: blow up the whole layer, but
     // let the explosion show only through the selection, like a window. Flying out: cut the
