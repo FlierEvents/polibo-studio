@@ -21,8 +21,8 @@ As of 27 December 2026:
   enforced, and the domain verified to the organization.
 - The repository is **FlierEvents/polibo-studio**, public, with Pages built by Actions.
   It has to stay public: Pages from a private repository needs a paid plan.
-- **Use build 9 for review**, version 1.0.0, not an earlier one. It adds named presets with
-  a dice to every explosion and effect. Check that it has arrived in TestFlight.
+- **Use build 11 for review**, version 1.0.0, not an earlier one. It has the $12 subscription,
+  explosions that work on a new layer, and Cut to a new layer. Check that it has arrived in TestFlight.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
@@ -160,7 +160,7 @@ blocker and not a nice-to-have.
 - **Sign-in required:** No.
 - **Notes for review:** the block at the end of `LISTING.md`. Contact details go in the
   separate fields beside it, not in the notes.
-- **Build:** attach build 9.
+- **Build:** attach build 11.
 - **Version Release:** manual, not automatic. Automatic releases the moment review passes,
   possibly at three in the morning.
 
