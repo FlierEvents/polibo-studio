@@ -94,6 +94,21 @@ export class View {
       let x0 = r.left - 3, y0 = r.top - 3, x1 = r.right + 3, y1 = r.bottom + 3; if (cut) { x0 = Math.max(x0, x + c.x * k - 1); y0 = Math.max(y0, y + c.y * k - 1); x1 = Math.min(x1, x + (c.x + c.w) * k + 1); y1 = Math.min(y1, y + (c.y + c.h) * k + 1); }
       R.setScissorTest(true); R.setScissor(x0, this.cam.bottom - y1, Math.max(0, x1 - x0), Math.max(0, y1 - y0)); } R.render(this.scene, this.cam); R.setScissorTest(false); R.autoClear = true;
   }
+  // Everything the picture on the screen depends on, but not the cursor, the lens or the
+  // shaking. Two lists that differ mean the picture changed. Ask before draw(), which
+  // forgets which paint is new.
+  seen(g) {
+    const s = lookNow(g.settings), c = g.canvas, m = g.moving; if (g.layers.some(l => l.page.fresh && (l.visible || g.layers.some(q => q.visible && q.mask?.id === l.id)))) this.painted = (this.painted || 0) + 1;
+    return [this.painted, c.x, c.y, c.w, c.h, s.texStyle, s.texStrength, s.texSize, m?.b, m?.t, m?.over, ...g.layers.flatMap(l => [l.page, l.visible, l.opacity, l.blend, JSON.stringify(l.mask)]),
+      ...g.items.flatMap(i => [g.itemBitmap(i), i.x, i.y, i.w, i.h, i.rot, i.flip, i.alpha, i.motion && g.playing && g.playT]), ...g.sprites.flatMap(p => [p.bmp, p.x, p.y, p.w, p.scale, p.scaleX, p.rot, p.alpha])];
+  }
+  // The whole canvas on its own, without cursor, zoom or shaking, copied into another
+  // drawing area. The next draw() puts the screen back.
+  copyTo(g, ctx, W, H) {
+    const { lens, shake } = this, d = this.renderer.getPixelRatio(), v = g.canvas; this.shake = 0; this.unzoom(g); this.draw(g, 0, { hide: true });
+    const [x, y] = this.toScreen(v.x, v.y), w = v.w * this.at.k, h = v.h * this.at.k, k = Math.min(W / w, H / h); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(this.renderer.domElement, Math.round(x * d), Math.round(y * d), w * d, h * d, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); this.lens = lens; this.shake = shake; this.look(g);
+  }
   // A hidden picture of any size, and a camera over the page with its first row first.
   hide(w, h, g) { const t = this.hidden ??= {}, q = t[w + 'x' + h] ??= new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: false }); for (const k in t) if (t[k] !== q && Object.keys(t).length > 2) { t[k].dispose(); delete t[k]; } Object.assign(this.asideCam, { right: g.w, top: g.h }); this.asideCam.updateProjectionMatrix(); return q; }
   // Send only the rectangle that changed. A brush stroke touches a few percent of the

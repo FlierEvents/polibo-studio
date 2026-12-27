@@ -10,7 +10,8 @@ body { display: grid; grid-template: "top top" 48px "tools stage" minmax(0, 1fr)
 #top, #tools, #tray, #bar { position: relative; z-index: 1; }
 #top { grid-area: top; display: flex; align-items: center; gap: 14px; padding: 0 10px 0 14px; pointer-events: none; }
 #top strong { font-size: 18px; } #status { flex: 1; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#menu { display: flex; gap: 2px; pointer-events: auto; }
+#menu { display: flex; gap: 2px; pointer-events: auto; } #menu [hidden] { display: none; } #m-clock { align-self: center; padding: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; } #m-record { color: #b3261e; } #m-record.on { background-color: #b3261e; border-color: #b3261e; color: #fff; }
+.cliplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; } .cliplist video { width: 100%; max-height: 40dvh; background-color: #fff; border: 1px solid var(--line); border-radius: 8px; } .cliplist span { flex: 1; font-size: 14px; }
 #picks { display: flex; align-items: center; gap: 2px; pointer-events: auto; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--panel); } #picks[hidden] { display: none; } #picks .icon { width: 34px; height: 32px; padding: 5px; display: grid; place-items: center; } #picks svg { width: 21px; height: 21px; } #picks .gap { width: 1px; height: 20px; background-color: var(--line); margin: 0 4px; }
 .opt.way { width: 62px; padding: 6px 2px 4px; border-color: var(--line); background-color: #fff; } .opt.way svg { width: 26px; height: 26px; } .opt.way.on { background-color: var(--hot); border-color: var(--hot); color: #fff; }
 button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 7px; padding: 6px 10px; cursor: pointer; touch-action: manipulation; }
@@ -133,6 +134,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-ri
   body { grid-template: "top" 66px "stage" minmax(0, 1fr) "tray" auto "tools" auto / minmax(0, 1fr); }
   #top { padding: 0 6px; gap: 0 2px; flex-wrap: wrap; align-content: center; justify-content: center; } #menu { width: 100%; justify-content: space-between; } #menu .icon { flex: 0 1 40px; padding: 8px 0; } #status { order: 2; text-align: center; flex: 1 0 100%; } #top strong { display: none; } #status { font-size: 13px; line-height: 18px; }
   /* While selecting, the ways to select take the place of the hint. The bar keeps its height, so the picture does not jump. */
+  .recording :is(#m-library, #m-files, #m-full) { display: none; }
   .selecting #status { display: none; } .selecting #menu .icon { padding: 5px 0; } #picks { order: 2; width: 100%; justify-content: space-between; border: 0; background: none; padding: 0; } #picks .icon { flex: 1; height: 31px; padding: 3px 0; } #picks .gap { margin: 0 2px; }
   #tools { display: flex; overflow-x: auto; background-color: rgb(247 247 244 / .99); padding: 5px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); } #tools button { flex: none; } #tray { padding-bottom: 0; } #stage { margin: 2px 8px 8px; } #options { min-height: 77px; }
 }

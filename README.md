@@ -104,8 +104,20 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | Copy, cut, paste, delete a sticker | Buttons under it | Ctrl+C, X, V, Delete |
 | Solid colors, no dots or dithering | Half-dotted square | O |
 | Pause | Pause button | P or Esc |
+| Record a clip | Red button at the top. While it records, the button beside it pauses and goes on | |
 
 After a freeze, a slider lets you nudge the explosion earlier or later, or let it keep going. One Undo returns to the picture before the bang.
+
+## Clips of a picture being made
+
+The red button at the top records. A frame is added only when the picture changes, so the time you spend thinking is left out. Cursor, menus and zoom are never in it. Stop, and the clip joins the **Clips** list, where you can play, save or delete it, or record another. The list is also under Save. Clips are MP4, without sound, and are lost when the page closes, so save the ones you want.
+
+Settings > **Recording clips**:
+- **Record**: *Changes only*, or *In real time* with the waiting left in.
+- **Pause between gestures**: holds the picture still for up to 5 seconds after each one. A gesture is everything from one press to the next, and an explosion counts as one with the tap that freezes it. Normally there is no pause.
+- **Ease each gesture**: starts slowly, ends slowly, or both. A gesture takes as long as before.
+
+The last two do nothing in real time.
 
 ## Color, and the Controls panel
 
@@ -336,6 +348,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 |---|---|
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
+| `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
 | `src/blast.js` | The 65 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | The Effects tool |
@@ -462,5 +475,6 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 - One undo step for a whole-page change is about 4 MB, so memory limits undo to roughly 30 of those.
 - Each layer takes about 4 MB, and more on top while an explosion is held. Eight layers may be slow on an old phone.
 - Merging keeps the look exactly when the lower layer is plain. If that one has its own blend mode, opacity or mask, colors can shift.
+- A clip can be recorded where the browser has WebCodecs with H.264. It is at most 30 frames a second and 4K.
 - Movies are MP4 where the browser can record it, otherwise WebM.
 - Browser spelling checks and voices depend on the device.

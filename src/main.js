@@ -4,6 +4,7 @@ import { startOffline } from './offline.js';
 import { drawWords } from './words.js';
 import { moved } from './frame.js';
 import { Exporter } from './exporter.js';
+import { Recorder } from './recorder.js';
 import './styles.css';
 import { DEFAULTS, NAME, PAGE_MARGIN, PAGE_PIXELS, PAGE_PIXELS_SHARP, PAGE_SHAPES, sizesOf, SOUND_KEYS, UNIT_H } from './config.js';
 import { Studio } from './game.js';
@@ -41,7 +42,7 @@ let view; try { view = new View(canvas); } catch { $('#status').textContent = `T
 // The demo behind the title uses plain controls; yours come back when you start.
 const mine = loadControls();
 const app = {
-  sound, demo: null, keepControls() { saveControls(g); },
+  sound, demo: null, recorder: new Recorder(), keepControls() { saveControls(g); },
   start(what) {
     sound.wake(); const keep = [g.settings]; this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
     if (Object.hasOwn(MATCHES, mine.match)) g.match = mine.match; if (Object.hasOwn(MOODS, mine.mood)) g.mood = mine.mood; g.shapes = cleanShapes(mine.shapes); for (const t in g.adv) for (const k in g.adv[t]) if (typeof mine.adv?.[t]?.[k] === typeof g.adv[t][k]) g.adv[t][k] = mine.adv[t][k];
@@ -116,6 +117,16 @@ const app = {
     this.film = () => x.drawImage(canvas, Math.round(X * d), Math.round(Y * d), c.width, c.height, 0, 0, c.width, c.height);       // pixel for pixel, so the dots stay sharp
     g.play(); r.start(); setTimeout(() => r.stop(), 6000);
   },
+  // --- clips: the picture being made, see recorder.js ---
+  timing: () => ({ live: g.settings.recTime === 'live', pause: g.settings.recPause, ease: g.settings.recEase }),
+  shot: (x, W, H) => view.copyTo(g, x, W, H),
+  async record() {
+    const r = this.recorder; if (r.now) return this.endClip(true); if (r.busy) return; r.busy = true;
+    const ok = await r.start(...this.movieSize()).catch(() => false); r.busy = false; ok ? ui.recording() : ui.note('This browser cannot record clips.');
+  },
+  holdClip() { const r = this.recorder; r.pause(!r.now.paused); ui.recording(); },
+  async endClip(show) { const r = this.recorder; if (!r.now) return; r.busy = true; const done = r.stop(this.timing(), this.shot); ui.recording(); try { await done; if (show) ui.clips(); } catch { ui.note('That clip could not be made.'); } r.busy = false; },
+  async saveClip(c) { try { await saveFile(c.name.toLowerCase().replace(' ', '-') + '.mp4', c.blob); } catch { ui.note('The clip was not saved.'); } },
   print(n) {
     if (isNative) return this.save('png');
     if (globalThis.claude?.use) return ui.note('Printing is blocked inside this preview. Save a PNG and print that, or run the site yourself.');
@@ -215,13 +226,19 @@ document.addEventListener('click', e => { const b = e.target.closest('button, su
 addEventListener('keydown', () => sound.wake(), true);
 
 // --- keyboard: arrows move, Space paints, letters choose tools ---
+// For a clip, a gesture is everything from one press to the next. The tap that freezes an
+// explosion still belongs to the explosion.
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, e => { if (!e.repeat && !g.stroke && !g.blast && !g.playing) app.recorder.press(); }, true);
 const held = new Set(); let penDown = false;
+// A slider reached with Tab keeps the arrows. One moved by mouse or finger gives them back to the brush.
+addEventListener('change', e => { if (e.target.matches('input[type=range]:not(:focus-visible)')) canvas.focus({ preventScroll: true }); });
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && !app.demo && !document.querySelector('dialog[open]')) { e.preventDefault(); return g.wholeLayer(); }      // from anywhere, also while a menu has the focus
   if (e.target.matches?.('input:not([type=range]), textarea, select') || document.querySelector('dialog[open]:not(#title)')) return; if (app.demo) return;
   const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
   if (cmd) { if (k === 'z') { e.preventDefault(); e.shiftKey ? g.redo() : g.undo(); } if (k === 'y') { e.preventDefault(); g.redo(); } const area = g.picked && !g.sel; if (k === 'c') area ? g.usePicked('copy') : g.copyItem(); if (k === 'x') area ? g.usePicked('cut') : g.copyItem(true); if (k === 'v' && g.clip) { if (g.tool !== 'grab') g.setTool('grab'); g.paste(); }
     if (k === 'a') { e.preventDefault(); g.setTool('select'); g.pickAll(); } if (k === 'i' && g.picked) { e.preventDefault(); g.pickRest(); } if (k === 'e') { e.preventDefault(); app.exporter.open(); } if (k === 's') { e.preventDefault(); app.save('png'); } return; }
+  if (k.startsWith('arrow') && e.target.matches?.('input[type=range]')) return;      // the slider moves itself
   if (k.startsWith('arrow')) { e.preventDefault(); held.add(k); cursor.cursor = true; g.hover ??= g.center; return; }
   if (k === ' ') { if (e.target.closest?.('button')) return; e.preventDefault(); if (e.repeat) return; sound.wake(); if (g.blast) return g.settings.freeze && g.freeze(); if (g.playing) return g.stop(); g.hover ??= [g.w / 2, g.h / 2]; cursor.cursor = true; penDown = true; return g.down(...g.hover); }
   if (k === 'escape') { if (g.poly || g.bend || g.stroke) g.cancel(); else if (g.picked || g.nib) g.unpick(); else app.pause(true); return; } if (k === 'p') return app.pause(true); if (k === 'y') return app.togglePlay(); if (k === 'c') return e.shiftKey ? ui.rollTool() : ui.toggleMore();
@@ -230,15 +247,12 @@ addEventListener('keydown', e => {
   if (/^[1-6]$/.test(k)) return ui.takeMatch(+k - 1); if (k === 'o') return app.set('solid', !g.settings.solid);
   if (k === 'l') return ui.toggleLayers(); if (k === ',' || k === '.') { const l = g.layers[g.layers.indexOf(g.layer) + (k === '.' ? 1 : -1)]; if (l) g.pickLayer(l.id); return; }
   if (k === 'enter' && g.poly) return g.closePoly(); if (k === 'enter' && g.nib?.nodes.length > 2 && !g.nib.closed) { g.nib.closed = true; return g.penRedo(); } if ((k === 'delete' || k === 'backspace') && g.picked && !g.sel) return g.usePicked('erase'); if ((k === 'delete' || k === 'backspace') && g.sel) return g.deleteItem();
-// A slider reached with Tab keeps the arrows. One moved by mouse or finger gives them back to the brush.
-addEventListener('change', e => { if (e.target.matches('input[type=range]:not(:focus-visible)')) canvas.focus({ preventScroll: true }); });
   if (k === '[' || k === ']') return app.step(k === ']' ? 1 : -1);
   if (k === '+' || k === '=') return app.zoomBy(1.25); if (k === '-') return app.zoomBy(.8); if (k === '0') return app.unzoom();
   if (k === 'v' && g.tool === 'select') return ui.nextPick(e.shiftKey ? -1 : 1);
   if (KEYS[k]) ui.pickTool(KEYS[k]);
 });
 addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ' && penDown) { penDown = false; g.up(); } });
-  if (k.startsWith('arrow') && e.target.matches?.('input[type=range]')) return;      // the slider moves itself
 function keyMove(dt) {
   if (!held.size) return; const x = held.has('arrowright') - held.has('arrowleft'), y = held.has('arrowdown') - held.has('arrowup'); if (!x && !y) return;
   // NORMALIZE: right + down together has length sqrt(2). Divide by the length or
@@ -257,6 +271,7 @@ const frame = now => {
   if (!g.paused) keyMove(dt);
   if (g.listening && !app.demo) { const h = sound.hear(); if (h) g.hear(h.level, h.pitch); }
   if (app.demo) app.demo.tick(dt); g.tick(dt); cursor.picking = ui.picking; cursor.hide = !!app.demo; if (app.peekEnd && now && Date.now() > app.peekEnd) { app.peekEnd = 0; if (!penDown && active === null) cursor.cursor = false; } canvas.className = g.blast ? 'busy' : g.tool === 'grab' ? 'grab' : '';
+  if (app.recorder.now) { app.recorder.tick(g.paused ? 0 : dt, view.seen(g), app.shot); ui.clock(); }
   view.draw(g, dt, cursor); app.film?.(); if (g.blast) ui.meter();
 };
 view.renderer.setAnimationLoop(frame);
@@ -270,7 +285,7 @@ globalThis.polibo = {
   },
   // Hidden behind the gallery: stop the clock, or the battery pays for frames nobody sees.
   sleep() { sound.pause(true); view.renderer.setAnimationLoop(null); }, wake() { sound.pause(false); g.paused = false; before = 0; view.renderer.setAnimationLoop(frame); },
-  leave() { if (g.blast) g.freeze(); g.cancel(); keepPicture(); },
+  leave() { app.endClip(false); if (g.blast) g.freeze(); g.cancel(); keepPicture(); },
   // Android's back button closes what is open, one thing at a time, and then goes home.
   back() { const d = document.querySelector('dialog[open]:not(#title)'); if (d) { if (g.paused) app.pause(false); else d.close(); } else if (ui.side) ui.openSide(null); else app.home(); }
 };
