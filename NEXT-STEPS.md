@@ -21,9 +21,9 @@ As of 26 December 2026:
   enforced, and the domain verified to the organization.
 - The repository is **FlierEvents/polibo-studio**, public, with Pages built by Actions.
   It has to stay public: Pages from a private repository needs a paid plan.
-- **Use build 6 for review**, version 1.0.0, not an earlier one. It adds dice and presets for
-  each tool, which the store screenshots show, and opens coloring pages with the whole
-  picture in view. Check that it has arrived in TestFlight.
+- **Use build 7 for review**, version 1.0.0, not an earlier one. It adds dice and presets for
+  each tool, which the store screenshots show, opens coloring pages with the whole picture
+  in view, and keeps each explosion's controls separate. Check that it has arrived in TestFlight.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
@@ -160,7 +160,7 @@ blocker and not a nice-to-have.
 - **Sign-in required:** No.
 - **Notes for review:** the block at the end of `LISTING.md`. Contact details go in the
   separate fields beside it, not in the notes.
-- **Build:** attach build 6.
+- **Build:** attach build 7.
 - **Version Release:** manual, not automatic. Automatic releases the moment review passes,
   possibly at three in the morning.
 
