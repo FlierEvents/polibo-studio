@@ -503,4 +503,4 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 - Merging keeps the look exactly when the lower layer is plain. If that one has its own blend mode, opacity or mask, colors can shift.
 - A clip can be recorded where the browser has WebCodecs with H.264. It is at most 30 frames a second and 4K.
 - Movies are MP4 where the browser can record it, otherwise WebM.
-- Browser spelling checks and voices depend on the device.
+- Browser spelling checks depend on the device.
