@@ -1,7 +1,7 @@
 // exporter.js - the "Size and export" window: a frame over the whole stored picture, and
 // what to do with it. Save it at any size, or make it the canvas. The arithmetic is in
 // frame.js; here are only the drawing and the buttons.
-import { $, el, icon, I, slider } from './ui.js';
+import { $, dropdown, el, icon, I, slider } from './ui.js';
 import { around, canvasOf, corners, covered, frameIn, LEAST, pull, reshape, size, SIZES, zoomed } from './frame.js';
 import { addDots, lookNow } from './patterns.js';
 import { canvasBlob, saveFile, toCanvas } from './storage.js';
@@ -91,7 +91,7 @@ export class Exporter {
   say(t) { const n = this.dlg.querySelector('#ex-note'); if (n) n.textContent = t; }
   build() {
     const o = this.o, g = this.g, y = this.dlg?.scrollTop || 0, again = f => { f?.(); this.draw(); }, field = (label, e, cls = '') => el('label.field' + cls, {}, el('span', {}, label), e);
-    const choice = (id, list, v, f) => el('select', { id, onchange: e => { f(e.target.value); } }, ...list.map(([k, l]) => el('option', { value: k, selected: k === v }, l))), number = (id, v, f, label) => el('input', { id, type: 'number', min: LEAST, max: 8192, value: v, ariaLabel: label, onchange: e => { f(size(e.target.value)); } }), check = (id, v, f) => el('input', { id, type: 'checkbox', checked: v, onchange: e => again(() => f(e.target.checked)) }), line = (t, f, id) => el('button.line', { id, onclick: f }, t);
+    const choice = (id, list, v, f) => dropdown({ id }, list, v, f), number = (id, v, f, label) => el('input', { id, type: 'number', min: LEAST, max: 8192, value: v, ariaLabel: label, onchange: e => { f(size(e.target.value)); } }), check = (id, v, f) => el('input', { id, type: 'checkbox', checked: v, onchange: e => again(() => f(e.target.checked)) }), line = (t, f, id) => el('button.line', { id, onclick: f }, t);
     const range = (id, label, min, max, step, value, f, show) => { const out = el('output', {}, show(value)), s = slider({ id, min, max, step, value, ariaLabel: label, oninput: () => { f(+s.value); out.textContent = show(+s.value); this.draw(); } }); return el('div.field', {}, el('label', { htmlFor: id }, label), s, out); };
     this.board = el('canvas', { id: 'ex-board', tabIndex: 0 }); this.board.setAttribute('aria-label', 'The whole picture with the frame. Arrow keys move the frame, plus and minus resize it.'); this.wire(this.board);
     const wh = (i, v) => { const n = [o.w, o.h]; n[i] = v; o.kind = 'own'; this.chose = true; [o.w, o.h] = n; this.f = { ...reshape(this.f, o.w / o.h) }; this.build(); };
