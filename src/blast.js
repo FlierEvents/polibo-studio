@@ -11,7 +11,7 @@
 //   view.js draws the same pose() with the graphics card while it moves.
 import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
 import { BLAST, BLAST_DEFAULTS, FINE_CUT, PIXEL, TURNS, UNIT_H } from './config.js';
-import { C, goldenColor as paletteColor, HEAT, oklch, pick, ramp } from './colors.js';
+import { C, goldenColor as paletteColor, HEAT, oklch, pick, ramp, ramps } from './colors.js';
 import { centroid, clamp, clipHalf, golden, hash2, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
 import { capsuleCover, over, polyCover, sample } from './raster.js';
 import { BLENDS } from './blend.js';
@@ -100,6 +100,22 @@ const flyLine = (p, a, s) => { const r = p.v * a * p.f, l = Math.min(p.long, r);
 // Clouds are eight-cornered puffs that swell, drift and climb. make(i, share of the way through the list)
 const puffs = (o, n, make) => Array.from({ length: many(o, n) }, (_, i) => { const p = drawn(o, make(i, (i + .5) / many(o, n))); return { ...p, pts: circle(8).map(q => [q[0] * p.size, q[1] * p.size]), go: p.go || billow }; });
 const billow = (p, a, s) => { const k = 1 - Math.exp(-2.5 * a); s.x = p.cx + p.dx * k * p.f; s.y = p.cy + (p.dy * k - p.up * a) * p.f; s.sx = s.sy = Math.min(1, .3 + 1.4 * a) * stepsDown(a / p.life); };
+// A spark cools down from yellow through gold to red.
+const GLOW = ramps([[255, 222, 84], [255, 190, 30], [250, 140, 18], [226, 78, 24], [150, 34, 30]]);
+const flight = (p, t) => [thrown(p.vx, 0, BLAST.drag, t) * p.f, thrown(p.vy, BLAST.gravity * p.u, BLAST.drag, t) * p.f];
+// A STREAK IS A SHORT MEMORY. An eye, or a camera, sees a spark smeared over the last moment.
+// So draw a line from where it was to where it is, and it points the right way by itself.
+const streak = (p, a, s) => {
+  const k = a / p.life, was = Math.max(0, a - .05 * p.ctl.tail), [x, y] = flight(p, a), [X, Y] = flight(p, was), push = v => thrown(0, v * p.u, BLAST.drag, a) - thrown(0, v * p.u, BLAST.drag, was), dx = x - X, dy = y - Y;
+  s.x = p.cx + x - dx / 2; s.y = p.cy + y - dy / 2; s.rot = Math.atan2(dy + push(BLAST.gravity * p.ctl.gravity), dx + push(420 * p.ctl.wind));
+  s.sy = (1 - k * k) * (1 - p.ctl.glint * (.5 + .5 * Math.sin(a * p.beat + p.beat))); s.sx = Math.max(s.sy, Math.hypot(dx, dy) / p.size); if (p.hot) s.color = pick(GLOW, k);
+};
+// A bit of a spark that burst. It waits, unseen, until the spark is `at` of the way through its life.
+const crackle = (p, a, s) => {
+  const t = a - p.at * p.life, k = t / .3; if (k <= 0 || k >= 1) { s.sx = s.sy = 0; return; } const [x, y] = flight(p, p.at * p.life), r = p.far * (1 - (1 - k) ** 2);
+  s.x = p.cx + x + r * Math.cos(p.turn); s.y = p.cy + y + r * Math.sin(p.turn); s.rot = p.turn; s.sy = .8 * (1 - k); s.sx = Math.max(s.sy, p.far * .5 * (1 - k) / p.size); if (p.hot) s.color = pick(GLOW, k * .6);
+};
+const jetsOf = o => o.jets ??= [[o.x, o.y], ...Array.from({ length: o.ctl.jets - 1 }, (_, i) => [golden(i + 1) * o.w, (.3 + .6 * mod((i + 1) * .7549, 1)) * o.h])];
 export const MODES = {
   firecracker: {
     label: 'Firecracker', about: 'Shards burst from where you tap',
@@ -570,6 +586,25 @@ export const MODES = {
     // Two waves run through the rows. They swing farther all the time, and squeeze and stretch
     // the rows as they go; at the end each row lets go to the side it was swinging to.
     move: (p, a, s) => { const w = Math.sin(p.at + 5 * a) + .45 * Math.sin(p.at * 2.3 - 7 * a), far = 78 * p.u * a ** 1.5, go = Math.max(0, a - 1.35) / .65; s.x = p.ox + (p.cx - p.ox) * (1 + .5 * Math.sin(p.at * .8 - 4 * a) * Math.min(1, a)) + far * w + Math.sign(w) * p.wide * 1.7 * go * go; s.sx = 1 + .5 * Math.sin(p.at * .8 - 4 * a) * Math.min(1, a); }
+  },
+  sparkler: {
+    label: 'Sparkler', about: 'A fountain of sparks shoots up and slowly eats the picture away', peek: 1.3, own: { border: 0, round: 0, weave: 'plain' },
+    // When a tile goes: its place in the chosen order, blurred by a throw of the dice.
+    shapes: o => tilesOf(o, 6), delay: (o, d, c) => { const { eat, rough, burn } = o.ctl, near = Math.min(...jetsOf(o).map(j => Math.hypot(j[0] - c[0], j[1] - c[1]))), k = { tap: near / farCorner(o), even: noise2(c[0] / (30 * o.u), c[1] / (30 * o.u)), up: 1 - c[1] / o.h, down: c[1] / o.h }[eat]; return .15 + burn * (Math.min(1, k) * (1 - rough) + hash2(c[0] + 5, c[1] + 9) * rough); },
+    // Most tiles burn up where they are. The rest are carried off by the sparks.
+    init: (p, o) => { p.rides = hash2(p.cx, p.cy) < o.ctl.lift; p.life = p.rides ? 1.2 : .45; p.side = (o.rand() - .5) * 120 * o.u; p.up = (160 + 260 * o.rand()) * o.u; },
+    order: LATE_FIRST, round: 0, even: true, flat: true,
+    move: (p, a, s) => { const k = a / p.life; if (p.rides) { s.x += thrown(p.side, 0, 1, a); s.y += thrown(-p.up, BLAST.gravity * .7 * p.u, 1, a); s.rot = p.spin * a; s.sx = s.sy = 1 - .75 * smooth(k); } else s.sx = s.sy = 1 - k; },
+    // Sparks leave one after another for as long as it burns. One in four only spits a little way, to any side.
+    over: o => { const c = o.ctl, n = Math.min(2000, Math.round(280 * c.burn * c.sparks)), up = -TAU / 4 + c.turn * Math.PI / 180, size = 4 * c.fat * o.u, hot = c.color === 'picture' && c.glow === 'gold', shape = [[-.5, 0], [.25, -.5], [.5, 0], [.25, .5]].map(q => q.map(v => v * size));
+      if (c.turn) o.jets = null;
+      return Array.from({ length: n }, (_, i) => {
+        const spit = i % 4 === 3, a = up + (spit ? o.rand() * TAU : (o.rand() + o.rand() - 1) / 2 * c.fan * Math.PI / 180), v = (spit ? 60 + 170 * o.rand() : 260 + 360 * o.rand()) * o.u, [cx, cy] = jetsOf(o)[i % c.jets];
+        const p = drawn(o, { cx, cy, ctl: c, delay: (i + o.rand()) / n * c.burn, life: spit ? .3 : .75 + .7 * o.rand(), vx: v * Math.cos(a), vy: v * Math.sin(a), size, hot, beat: 18 + 22 * o.rand(), pts: shape, go: streak,
+          color: c.glow === 'rainbow' ? oklch(.72, .16, i / n * 1080) : c.glow === 'mine' ? i & 1 ? c.c2 : c.c1 : goldenColor(i) });
+        if (spit || o.rand() >= c.crackle) return p;
+        const at = .45 + .4 * o.rand(), first = o.rand() * TAU; return [p, ...Array.from({ length: 5 }, (_, k) => ({ ...p, at, turn: first + k * TAU / 5, far: (9 + 12 * o.rand()) * o.u * Math.sqrt(c.fat), go: crackle }))];
+      }).flat(); }
   }
 };
 // The controls as a mode likes them: the usual values with its own on top.
@@ -579,14 +614,14 @@ export const normalOf = mode => ({ ...BLAST_DEFAULTS, ...MODES[mode]?.own });
 export const GROUPS = {
   all: ['All explosions', Object.keys(MODES)],
   circles: ['Circles and shapes', ['rings', 'bullseye', 'neon', 'frames', 'flowers', 'diamonds', 'splats', 'popart', 'vacuum']],
-  pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'pixelpop', 'mosaic']],
+  pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'sparkler', 'pixelpop', 'mosaic']],
   lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'mosaic', 'glitch']],
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
   retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'kaboom', 'smokebomb', 'mushroomcloud', 'rubble', 'accordion', 'foldover', 'wackybend']],
   slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],
-  color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
+  color: ['Colorful', ['colorburst', 'fireworks', 'sparkler', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
 };
 
 // ALL SORTS OF DEBRIS. Take the cells of a Voronoi cut and break some of them again:

@@ -80,7 +80,8 @@ export const BLASTS = {
   rubble: { 'Demolition': { pieces: 2.2, shape: 'crumbs' }, 'Heavy blocks': { pieces: .4, shape: 'chunks', border: 3 }, 'Moon rubble': { gravity: -.8, life: 1.8 } },
   accordion: { 'Paper fan': { swirl: .3 }, 'Tiny pleats': { detail: 2.5 }, 'Blinds': { turn: 90, detail: .6 } },
   foldover: { 'Straight up': { turn: 0 }, 'Gift wrap': { turn: 45, color: 'rainbow' }, 'Negative side': { turn: -90, recolor: 'negative' } },
-  wackybend: { 'Jelly': { force: .5, detail: 2 }, 'Sideways': { turn: 90 }, 'Rubber band': { force: 2, detail: .5 } }
+  wackybend: { 'Jelly': { force: .5, detail: 2 }, 'Sideways': { turn: 90 }, 'Rubber band': { force: 2, detail: .5 } },
+  sparkler: { 'Welding torch': { fan: 25, force: 1.5, tail: 2, sparks: 2, behind: 'black' }, 'Fairy dust': { glow: 'rainbow', tail: 0, glint: 1, fat: 2, sparks: 2.5, gravity: -.6, eat: 'even' }, 'Birthday cake': { jets: 5, burn: 5, glow: 'set', force: .7 }, 'Fire wheel': { fan: 360, crackle: .7, swirl: .5 }, 'Ashes': { eat: 'up', lift: 1, sparks: .4, detail: 2 } }
 };
 
 // EFFECTS have two sliders, Strength and Size, and a way to blend with what is behind them.

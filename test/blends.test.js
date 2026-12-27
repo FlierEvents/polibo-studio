@@ -13,7 +13,7 @@ describe('dithered pieces', () => {
       expect(at(255)[0]).toBe(255); expect(at(0)[0]).toBe(0); expect(Math.abs(at(100)[0] - 100), SKINS[skin]).toBeLessThan(33); expect(at(100)[1].size).toBe(2); }
   });
   test.each(GROUPS.lofi[1])('%s is dithered by default, and can be switched off', mode => { expect(normalOf(mode).skin).not.toBe('off'); expect(same(frozen(mode).page.data, frozen(mode, { skin: 'off' }).page.data)).toBe(false); });
-  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !GROUPS.retro[1].includes(m) && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
+  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !GROUPS.retro[1].includes(m) && m !== 'sparkler' && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
 });
 describe('melt and blend', () => {
   test.each(GROUPS.melts[1])('%s is smooth, keeps to its picture, and runs out', mode => { const n = normalOf(mode); expect(n.skin).toBe('off'); if (n.echo === 'stay') { expect(n.echoEnd).toBe('fade'); expect(n.meet).not.toBe('normal'); } const a = frozen(mode, {}, .4).page.data, b = frozen(mode, {}, .7).page.data; expect(same(a, b)).toBe(false); });
@@ -62,4 +62,17 @@ describe('controls that know the mode', () => {
   });
   test('every control sits in exactly one group', () => { const all = SECTIONS.blast.flatMap(s => s[1]); expect(new Set(all).size).toBe(all.length); expect([...all].sort()).toEqual(ADV.blast.map(c => c[0]).sort()); for (const k of LOFI) expect(all).toContain(k); });
   test('Solid look keeps the pieces plain', () => { const g = make({ settings: { solid: true } }); g.setBlast('mosaic'); expect(g.blastControls.skin).toBe('off'); });
+});
+describe('sparkler', () => {
+  const build = (ctl = {}, x = 300) => buildBlast({ mode: 'sparkler', w: 600, h: 480, x, y: 300, seed: 3, ctl: { ...normalOf('sparkler'), ...ctl } }), sparks = b => b.pieces.filter(p => p.extra), tiles = b => b.pieces.filter(p => !p.extra);
+  test('the sparks go up, and the picture goes little by little', () => {
+    const b = build(), up = sparks(b).filter(p => p.life > .5 && p.at === undefined); for (const p of up) expect(p.vy).toBeLessThan(0);
+    const left = t => tiles(b).filter(p => p.delay + p.life > t).length / tiles(b).length; expect(left(.5)).toBeGreaterThan(.9); expect(left(1.7)).toBeGreaterThan(.3); expect(left(1.7)).toBeLessThan(.95); expect(left(b.end)).toBe(0);
+  });
+  test('it burns for as long as you say, and the streaks point where they fly', () => {
+    for (const burn of [1, 6]) expect(Math.max(...tiles(build({ burn })).map(p => p.delay))).toBeCloseTo(burn, 0);
+    const b = build(), p = sparks(b).find(p => p.life > 1 && p.at === undefined), at = t => { const s = pose(b, p, p.delay + t); return [s.x, s.y, s.rot]; }, a = at(.3), c = at(.31); expect(Math.cos(Math.atan2(c[1] - a[1], c[0] - a[0]) - a[2])).toBeGreaterThan(.99);
+  });
+  test('the picture goes in the order you pick', () => { const when = (eat, f) => { const l = tiles(build({ eat, rough: 0 })).filter(f); return l.reduce((s, p) => s + p.delay, 0) / l.length; }, top = p => p.cy < 100, foot = p => p.cy > 380; expect(when('up', foot)).toBeLessThan(when('up', top)); expect(when('down', top)).toBeLessThan(when('down', foot)); });
+  test.each([['sparks', 2], ['fan', 200], ['jets', 4], ['fat', 3], ['tail', 3], ['glint', 0], ['crackle', 1], ['glow', 'rainbow'], ['lift', 1], ['rough', 0], ['burn', 2], ['turn', 90]])('%s shows', (k, v) => expect(same(frozen('sparkler', { [k]: v }).page.data, frozen('sparkler').page.data)).toBe(false));
 });

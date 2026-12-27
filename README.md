@@ -183,6 +183,14 @@ Ten explosions in the manner of the children's paint programs of the late nineti
 | Paper fold | The page folds over and shows its colored back |
 | Wacky bend | It wobbles like rubber until it snaps |
 
+## Sparkler
+
+A fountain of sparks shoots up from your tap and slowly eats the picture away. The **Sparks** group in its Controls has twelve settings, and the dice roll them all:
+
+- **The picture:** how long it burns, where it starts to go (from the tap, evenly, from the bottom or from the top), how ragged the edge is, and how many bits the sparks carry up.
+- **The fountain:** number of sparks, width (from one jet to a full wheel) and up to seven sparklers at once. **Force** sets the height and **Turn the whole cut** the direction.
+- **The sparks:** size, length, twinkle, how many burst into little stars, and their colors.
+
 ## Melt and blend explosions
 
 Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth: drips are made of strands about a pixel wide, so their feet are round and their sides are curves. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
@@ -367,7 +375,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 74 explosions, as formulas of time |
+| `src/blast.js` | The 75 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |
