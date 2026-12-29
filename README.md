@@ -158,7 +158,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 - **No pixel is ever coarser than a 16-bit console's.** At least 224 rows of them always fit on the screen (`PIXEL` in `src/config.js`), in every explosion, effect and whole-picture filter. Saved *Vintage* pictures have the same limit. Square pieces can be bigger, but the picture on them keeps its detail.
 
-- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Pixel rain, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
+- **Lo-fi pixels** (Pixel pop, Pixel dissolve, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
 - In a blend, the picture **stays behind** while a copy breaks up on top, and a blend mode mixes the two. The one behind thins out in a dither pattern of its own until nothing is left.
 - Close relatives share one button, and a **Style** menu beside it picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots), *Sliding strips* (Left and right, Up and down, Torn video), *Firecracker* (One bang, Fireworks, Color burst), *Whirlpool* (Whirlpool, Stirred paint), *Funhouse mirror* (Smooth, Rubber: the Wacky bend below) and *Taffy pull* (Strands, Wet glass). The lists here use their full names.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long and its pattern) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
@@ -168,7 +168,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 ## 1998 style explosions
 
-Ten explosions in the manner of the children's paint programs of the late nineties: flat colors, chunky pixels, hard edges and about twelve frames a second. Find them under **Kind > 1998 style**.
+Nine explosions in the manner of the children's paint programs of the late nineties: flat colors, chunky pixels, hard edges and about twelve frames a second. Find them under **Kind > 1998 style**.
 
 | Explosion | What it does |
 |---|---|
@@ -178,18 +178,9 @@ Ten explosions in the manner of the children's paint programs of the late nineti
 | Kaboom | A comic-book star |
 | Smoke bomb | Dithered smoke billows up |
 | Mushroom cloud | A column of fire and smoke that rolls over at the top |
-| Dust and rubble | Blocks crash to the floor and throw up dust |
 | Accordion | The picture folds up like a paper fan |
 | Paper fold | The page folds over and shows its colored back |
 | Wacky bend | It wobbles like rubber until it snaps |
-
-## Sparkler
-
-A fountain of sparks shoots up from your tap and slowly eats the picture away. The **Sparks** group in its Controls has twelve settings, and the dice roll them all:
-
-- **The picture:** how long it burns, where it starts to go (from the tap, evenly, from the bottom or from the top), how ragged the edge is, and how many bits the sparks carry up.
-- **The fountain:** number of sparks, width (from one jet to a full wheel) and up to seven sparklers at once. **Force** sets the height and **Turn the whole cut** the direction.
-- **The sparks:** size, length, twinkle, how many burst into little stars, and their colors.
 
 ## Melt and blend explosions
 
@@ -379,7 +370,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 75 explosions, as formulas of time |
+| `src/blast.js` | The 72 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush, spray and sound brush lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |

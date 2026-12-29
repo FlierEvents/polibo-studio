@@ -13,7 +13,7 @@ describe('dithered pieces', () => {
       expect(at(255)[0]).toBe(255); expect(at(0)[0]).toBe(0); expect(Math.abs(at(100)[0] - 100), SKINS[skin]).toBeLessThan(33); expect(at(100)[1].size).toBe(2); }
   });
   test.each(GROUPS.lofi[1])('%s is dithered by default, and can be switched off', mode => { expect(normalOf(mode).skin).not.toBe('off'); expect(same(frozen(mode).page.data, frozen(mode, { skin: 'off' }).page.data)).toBe(false); });
-  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !GROUPS.retro[1].includes(m) && m !== 'sparkler' && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
+  test('ordinary explosions stay smooth', () => { const soft = GROUPS.all[1].filter(m => !GROUPS.lofi[1].includes(m) && !GROUPS.blends[1].includes(m) && !GROUPS.melts[1].includes(m) && !GROUPS.retro[1].includes(m) && !MODES[m].sheet); expect(soft.length).toBeGreaterThan(25); for (const m of soft) expect(normalOf(m), m).toEqual(BLAST_DEFAULTS); });
 });
 describe('melt and blend', () => {
   test.each(GROUPS.melts[1])('%s is smooth, keeps to its picture, and runs out', mode => { const n = normalOf(mode); expect(n.skin).toBe('off'); if (n.echo === 'stay') { expect(n.echoEnd).toBe('fade'); expect(n.meet).not.toBe('normal'); } const a = frozen(mode, {}, .4).page.data, b = frozen(mode, {}, .7).page.data; expect(same(a, b)).toBe(false); });
@@ -25,7 +25,7 @@ describe('lo-fi blends', () => {
     const base = frozen(mode, {}, .55).page.data; for (const [k, v] of [['skin', 'off'], ['skinCell', 1], ['skinSteps', 7], ['skinBy', .3], ['echo', 'no'], ['echoLast', .2], ['echoEnd', 'fade'], ['echoScreen', 'slant'], ['meet', 'normal'], ['by', .3]]) expect(same(base, frozen(mode, { [k]: v }, .55).page.data), k).toBe(false);
   });
   test.each(GROUPS.all[1].filter(m => m === 'dissolve' || MODES[m].own?.order))('%s can leave in another order', m => expect(same(frozen(m).page.data, frozen(m, { order: 'slant' }).page.data)).toBe(false));
-  test.each(['pixelrain', 'mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'dotscreen', 'blocksmear'])('%s: jerkiness matters', m => expect(same(frozen(m, {}, .62).page.data, frozen(m, { jerk: 3 }, .62).page.data)).toBe(false));
+  test.each(['mosaic', 'glitch', 'inverse', 'plates', 'trails', 'interlace', 'dotscreen', 'blocksmear'])('%s: jerkiness matters', m => expect(same(frozen(m, {}, .62).page.data, frozen(m, { jerk: 3 }, .62).page.data)).toBe(false));
   test('the picture that stays behind only ever thins out, and is gone at the end', () => { const b = buildBlast({ mode: 'bricks', w: 240, h: 160, x: 120, y: 80, ctl: { echo: 'stay', echoLast: 1 } }), n = t => b.pieces.filter(p => p.echo && pose(b, p, t)).length; let last = Infinity; expect(n(0)).toBe(b.pieces.filter(p => p.echo).length); for (let i = 0; i <= 40; i++) { const k = n(b.end * i / 40); expect(k).toBeLessThanOrEqual(last); last = k; } expect(last).toBe(0); });
   test('Negative wave never blinks: a square turns once', () => { const b = buildBlast({ mode: 'negative', w: 240, h: 160, x: 120, y: 80, ctl: normalOf('negative') }); for (const p of b.pieces.filter(q => !q.echo).slice(0, 40)) { let was = 2, turns = 0, on = false; for (let t = 0; t < b.end; t += .01) { const s = pose(b, p, t); if (!s) break; if (s.moved !== on) { turns++; on = s.moved; } expect(s.sx).toBeLessThanOrEqual(was); was = s.sx; } expect(turns).toBeLessThanOrEqual(1); } });
   test('on clear film the stay-behind picture is blended as solid color', () => { const g = make(); g.setPattern('quilt'); g.addLayer(); const src = { w: 2, h: 1, see: true, under: new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]), data: new Uint8ClampedArray([200, 0, 0, 255, 9, 9, 9, 0]) }; const b = buildBlast({ mode: 'bricks', w: 240, h: 160, x: 1, y: 1, ctl: { echo: 'stay' } }); expect([...backOf(b, src, true)]).toEqual([200, 0, 0, 255, 40, 50, 60, 255]); });
@@ -33,7 +33,7 @@ describe('lo-fi blends', () => {
 describe('size and color of pixels and drips', () => {
   const built = (mode, ctl, o = {}) => buildBlast({ mode, w: 600, h: 480, x: 300, y: 200, seed: 5, ctl: { ...normalOf(mode), ...ctl }, ...o }), own = b => b.pieces.filter(p => !p.echo && !p.extra && !p.star), area = p => { let a = 0; p.pts.forEach((q, i) => { const r = p.pts[(i + 1) % p.pts.length]; a += q[0] * r[1] - q[1] * r[0]; }); return Math.abs(a) / 2; };
   const even = FINE_CUT.filter(m => { const g = make(); g.setTool('blast'); g.setBlast(m); return NEEDS.blast.mixed(g) && !MODES[m].strands; });
-  test('every pixel and drip explosion has the detail control, unless it is one whole sheet or loose rubble', () => { for (const k of ['lofi', 'blends', 'melts']) for (const m of GROUPS[k][1]) expect(FINE_CUT.includes(m), m).toBe(!['lava', 'exposure', 'zoomtrail'].includes(m)); });
+  test('every pixel and drip explosion has the detail control, unless it is one whole sheet or loose blobs', () => { for (const k of ['lofi', 'blends', 'melts']) for (const m of GROUPS[k][1]) expect(FINE_CUT.includes(m), m).toBe(!['lava', 'exposure', 'zoomtrail'].includes(m)); });
   test.each(FINE_CUT.filter(m => !MODES[m].strands))('%s: more detail means more and smaller pieces, still covering the page once', m => {
     const n = [.25, 1, 4].map(detail => own(built(m, { detail }))); expect(n[0].length).toBeLessThan(n[1].length); expect(n[1].length).toBeLessThan(n[2].length); const copies = m === 'trails' ? 3 : 1;
     for (const l of n) expect(l.reduce((s, p) => s + area(p), 0) / (600 * 480 * copies)).toBeCloseTo(1, 2);
@@ -62,17 +62,4 @@ describe('controls that know the mode', () => {
   });
   test('every control sits in exactly one group', () => { const all = SECTIONS.blast.flatMap(s => s[1]); expect(new Set(all).size).toBe(all.length); expect([...all].sort()).toEqual(ADV.blast.map(c => c[0]).sort()); for (const k of LOFI) expect(all).toContain(k); });
   test('Solid look keeps the pieces plain', () => { const g = make({ settings: { solid: true } }); g.setBlast('mosaic'); expect(g.blastControls.skin).toBe('off'); });
-});
-describe('sparkler', () => {
-  const build = (ctl = {}, x = 300) => buildBlast({ mode: 'sparkler', w: 600, h: 480, x, y: 300, seed: 3, ctl: { ...normalOf('sparkler'), ...ctl } }), sparks = b => b.pieces.filter(p => p.extra), tiles = b => b.pieces.filter(p => !p.extra);
-  test('the sparks go up, and the picture goes little by little', () => {
-    const b = build(), up = sparks(b).filter(p => p.life > .5 && p.at === undefined); for (const p of up) expect(p.vy).toBeLessThan(0);
-    const left = t => tiles(b).filter(p => p.delay + p.life > t).length / tiles(b).length; expect(left(.5)).toBeGreaterThan(.9); expect(left(1.7)).toBeGreaterThan(.3); expect(left(1.7)).toBeLessThan(.95); expect(left(b.end)).toBe(0);
-  });
-  test('it burns for as long as you say, and the streaks point where they fly', () => {
-    for (const burn of [1, 6]) expect(Math.max(...tiles(build({ burn })).map(p => p.delay))).toBeCloseTo(burn, 0);
-    const b = build(), p = sparks(b).find(p => p.life > 1 && p.at === undefined), at = t => { const s = pose(b, p, p.delay + t); return [s.x, s.y, s.rot]; }, a = at(.3), c = at(.31); expect(Math.cos(Math.atan2(c[1] - a[1], c[0] - a[0]) - a[2])).toBeGreaterThan(.99);
-  });
-  test('the picture goes in the order you pick', () => { const when = (eat, f) => { const l = tiles(build({ eat, rough: 0 })).filter(f); return l.reduce((s, p) => s + p.delay, 0) / l.length; }, top = p => p.cy < 100, foot = p => p.cy > 380; expect(when('up', foot)).toBeLessThan(when('up', top)); expect(when('down', top)).toBeLessThan(when('down', foot)); });
-  test.each([['sparks', 2], ['fan', 200], ['jets', 4], ['fat', 3], ['tail', 3], ['glint', 0], ['crackle', 1], ['glow', 'rainbow'], ['lift', 1], ['rough', 0], ['burn', 2], ['turn', 90]])('%s shows', (k, v) => expect(same(frozen('sparkler', { [k]: v }).page.data, frozen('sparkler').page.data)).toBe(false));
 });

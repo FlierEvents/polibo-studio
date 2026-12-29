@@ -36,10 +36,10 @@ const BLASTS = {
   firecracker: ['clay', 'bits'], rings: ['metal', 'bits'], bullseye: ['glass', 'bits'], colorburst: ['glass', 'bits'], fireworks: ['clay', 'bits'], splats: ['clay', 'slide'], sunburst: ['wood', 'slide'], strips: ['wood', 'slide'],
   flyout: ['glass', 'bits'], chain: ['clay', 'bits'], glass: ['glass', 'bits'], popcorn: ['wood', 'bits'], bricks: ['clay', 'bits'], confetti: ['wood', 'bits'], apart: ['wood', 'slide'], flip: ['wood', 'bits'], melt: ['clay', 'slide'], popart: ['wood', 'bits'],
   neon: ['glass', 'chips'], flowers: ['wood', 'bits'], poppers: ['wood', 'bits'], volcano: ['clay', 'slide'], frames: ['wood', 'bits'], checker: ['wood', 'bits'], diamonds: ['glass', 'bits'], lift: ['wood', 'slide'], vacuum: ['metal', 'slide'], bounce: ['wood', 'bits'],
-  pixelpop: ['metal', 'chips'], dissolve: ['metal', 'chips'], pixelrain: ['metal', 'chips'], mosaic: ['metal', 'chips'], glitch: ['metal', 'chips'],
+  pixelpop: ['metal', 'chips'], dissolve: ['metal', 'chips'], mosaic: ['metal', 'chips'], glitch: ['metal', 'chips'],
   inverse: ['metal', 'chips'], plates: ['wood', 'chips'], trails: ['glass', 'chips'], interlace: ['metal', 'slide'], negative: ['glass', 'chips'], dotscreen: ['clay', 'chips'], blocksmear: ['metal', 'slide'],
   drips: ['clay', 'slide'], colordrips: ['glass', 'slide'], inkrun: ['clay', 'slide'], negmelt: ['glass', 'slide'], acid: ['glass', 'slide'], slump: ['clay', 'slide'], windmelt: ['wood', 'slide'], stir: ['wood', 'slide'], lava: ['clay', 'slide'], bleed: ['clay', 'slide'], exposure: ['glass', 'slide'], zoomtrail: ['glass', 'slide'], liquify: ['clay', 'slide'], flipdrips: ['glass', 'slide'], smoke: ['wood', 'slide'], marbling: ['clay', 'slide'], whirlpool: ['clay', 'slide'], ripples: ['glass', 'slide'], taffy: ['clay', 'slide'], tunnel: ['glass', 'slide'], bubbles: ['glass', 'slide'], funhouse: ['metal', 'slide'], wetglass: ['glass', 'slide'], hotwax: ['clay', 'slide'],
-  colorrays: ['metal', 'chips'], shockrings: ['metal', 'chips'], zigzag: ['glass', 'chips'], kaboom: ['wood', 'bits'], smokebomb: ['clay', 'slide'], mushroomcloud: ['clay', 'slide'], rubble: ['clay', 'bits'], accordion: ['wood', 'chips'], foldover: ['wood', 'slide'], wackybend: ['metal', 'slide'], sparkler: ['glass', 'chips']
+  colorrays: ['metal', 'chips'], shockrings: ['metal', 'chips'], zigzag: ['glass', 'chips'], kaboom: ['wood', 'bits'], smokebomb: ['clay', 'slide'], mushroomcloud: ['clay', 'slide'], accordion: ['wood', 'chips'], foldover: ['wood', 'slide'], wackybend: ['metal', 'slide']
 };
 export const blastSound = mode => BLASTS[mode] || ['clay', 'bits'];
 // What a tool feels like on paper: [material of the first touch, brightness of the rub].
@@ -184,7 +184,7 @@ const RECIPES = {
   // have flown, the fuller it is. A glass touch on top says "held still".
   freeze: (e, k) => { success(k, touch(.25 + .6 * e.far, 1), 0); k.strike(.12, k.snap(1046), { material: 'glass', at: .2, speed: .5, ring: .5 }); },
   resume: (e, k) => { strain(k, touch(.6, 1)); breaks(k, touch(.4, 1), blastSound(e.mode)[0], .6); },
-  gone: (e, k) => { const { power } = by(e.speed, HARD.blast), sink = ['melt', 'drips', 'inkrun', 'negmelt', 'acid', 'slump', 'vacuum', 'pixelrain', 'colordrips', 'volcano'].includes(e.mode); k.chirp(.27, k.snap(620 + 560 * power), k.snap(55), { seconds: .9 - .3 * power, ratio: sink ? .5 : 1, index: 1.8 + 1.6 * power, flutter: sink ? .025 : .015 }); },
+  gone: (e, k) => { const { power } = by(e.speed, HARD.blast), sink = ['melt', 'drips', 'inkrun', 'negmelt', 'acid', 'slump', 'vacuum', 'colordrips', 'volcano'].includes(e.mode); k.chirp(.27, k.snap(620 + 560 * power), k.snap(55), { seconds: .9 - .3 * power, ratio: sink ? .5 : 1, index: 1.8 + 1.6 * power, flutter: sink ? .025 : .015 }); },
   hop: (e, k) => contact(k, touch(.22, 1), k.step(e.i % 6), { at: spot(k.rand()), quiet: .5 }),
   swing: (e, k) => k.strike(.2, k.snap(98), { speed: .4, body: 1 }),
   // What the settings panel plays: eight notes from soft to hard, a chord, a chirp.

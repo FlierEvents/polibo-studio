@@ -37,7 +37,6 @@ export const BLASTS = {
   bounce: { 'Rubber balls': { round: .25, force: 1.7, shape: 'chunks' }, 'Heavy stones': { gravity: 1.6, border: 3, weave: 'speckle' }, 'Jelly beans': { color: 'set', round: .25, tint: .8, pieces: 1.6 } },
   pixelpop: { 'Big blocks': { detail: .4, mixed: .6 }, 'Pixel dust': { detail: 2.5, skin: 'rough', grow: -.3 }, 'Pocket console': { look: 'four', skin: 'off', detail: .8 } },
   dissolve: { 'Newspaper': { order: 'dots', look: 'two', detail: .7 }, 'Woven fade': { order: 'cross', skin: 'cross', detail: .6 }, 'Sandstorm': { order: 'rough', detail: 2.5, wind: .6 } },
-  pixelrain: { 'Downpour': { force: 2, wind: .5, detail: 1.8 }, 'Rising steam': { turn: 180, jerk: .5, vspeed: .4 }, 'Green screen': { look: 'four', behind: 'black', jerk: 2 } },
   mosaic: { 'Roman floor': { color: 'heat', tint: .35, border: 2, detail: .6 }, 'Fine tiles': { detail: 2.2, skin: 'fine' }, 'Spiral tiles': { swirl: .7, detail: .7 } },
   glitch: { 'Bad signal': { force: 2, scan: .4, jerk: 2.5 }, 'Lost colors': { recolor: 'trade', detail: .6 }, 'Tape stop': { turn: 90, jerk: .4, life: 2 } },
   inverse: { 'Huge windows': { detail: .35, skin: 'off' }, 'Burnt edges': { meet: 'multiply', color: 'heat', tint: .5 }, 'Static': { detail: 2.6, skin: 'rough', mixed: .8 } },
@@ -77,11 +76,9 @@ export const BLASTS = {
   kaboom: { 'Pow': { force: 1.6, detail: .5 }, 'Little pop': { force: .5, detail: 2 }, 'Spinning star': { swirl: .4, color: 'rainbow' } },
   smokebomb: { 'Magic smoke': { color: 'rainbow', skinSteps: 2 }, 'Thick fog': { pieces: 2.2, skin: 'coarse' }, 'Windy day': { wind: .8, skin: 'off' } },
   mushroomcloud: { 'Candy cloud': { color: 'rainbow', skin: 'off' }, 'Black and white': { recolor: 'gray', color: 'shadow', skinSteps: 2 }, 'Tower': { force: 1.5, pieces: 1.8 } },
-  rubble: { 'Demolition': { pieces: 2.2, shape: 'crumbs' }, 'Heavy blocks': { pieces: .4, shape: 'chunks', border: 3 }, 'Moon rubble': { gravity: -.8, life: 1.8 } },
   accordion: { 'Paper fan': { swirl: .3 }, 'Tiny pleats': { detail: 2.5 }, 'Blinds': { turn: 90, detail: .6 } },
   foldover: { 'Straight up': { turn: 0 }, 'Gift wrap': { turn: 45, color: 'rainbow' }, 'Negative side': { turn: -90, recolor: 'negative' } },
   wackybend: { 'Jelly': { force: .5, detail: 2 }, 'Sideways': { turn: 90 }, 'Rubber band': { force: 2, detail: .5 } },
-  sparkler: { 'Welding torch': { fan: 25, force: 1.5, tail: 2, sparks: 2, behind: 'black' }, 'Fairy dust': { glow: 'rainbow', tail: 0, glint: 1, fat: 2, sparks: 2.5, gravity: -.6, eat: 'even' }, 'Birthday cake': { jets: 5, burn: 5, glow: 'set', force: .7 }, 'Fire wheel': { fan: 360, crackle: .7, swirl: .5 }, 'Ashes': { eat: 'up', lift: 1, sparks: .4, detail: 2 } }
 };
 
 // EFFECTS have two sliders, Strength and Size, and a way to blend with what is behind them.
