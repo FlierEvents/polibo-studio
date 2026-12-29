@@ -464,13 +464,6 @@ export const MODES = {
     init: (p, o) => { p.wide = o.w; p.fast = .3 + 1.1 * noise(p.cy / (30 * o.u)); }, delay: (o, d, c) => Math.abs(c[1] - o.y) / (BLAST.wave * o.u), round: 0, life: 2.4, even: true, flat: true,
     move: (p, a, s) => { const k = p.fast * .5 * a * a; s.sx = 1 + k * .5; s.x += p.wide * (k * .25 + k * .4); }
   },
-  stir: {
-    label: 'Stirred paint', about: 'The middle turns fast and the rim slowly, like a spoon in paint', peek: .95,
-    own: { border: 0 }, shapes: o => ringBlocks(o, 11, 48, 1), delay: () => 0, seams: true, round: 0, life: 3, even: true,
-    init: (p, o, d) => { p.far = Math.exp(-((Math.round(d / o.step) * o.step / (.42 * farCorner(o))) ** 2)); },
-    // One angle per ring, so rings stay whole and only slide past each other.
-    move: (p, a, s) => { const t = 5.2 * p.far * (1 - Math.exp(-.9 * a)), q = rotate(p.cx - p.ox, p.cy - p.oy, t); s.x = p.ox + q[0]; s.y = p.oy + q[1]; s.rot = t; }
-  },
   lava: {
     label: 'Lava lamp', about: 'Soft blobs of picture swell and rise through it', peek: .9, own: { meet: 'multiply', echo: 'stay', echoEnd: 'fade' },
     shapes: o => scatter(o, 46), init: (p, o) => { p.phase = o.rand() * TAU; p.fast = .5 + .8 * o.rand(); p.spin *= .12; }, delay: (o, d) => d / (BLAST.wave * .8 * o.u) + o.rand() * .3, round: .28, life: 2.8, even: true, flat: true,
@@ -497,6 +490,7 @@ export const MODES = {
   smoke: liquid('smoke', 'Colored smoke', 'Paint rises in wavy plumes, each print another color', 'Words, lines and dark shapes on white paper', 'shapes', { flow: 'shift', flowStep: 70, trail: 5, trailGap: .16, area: 230 }),
   marbling: liquid('marble', 'Marbling', 'Combs drag the whole page into marbled paper', 'Stripes, plaid and full pages of color', 'strata', { area: 620 }, 2.4),
   whirlpool: liquid('whirl', 'Whirlpool', 'Spins into a spiral of picture and negative', 'Stripes, or a spot where several colors meet', 'strata', { flow: 'negative', flowStep: 75, flowSoft: .1, area: 250 }),
+  stir: liquid('stir', 'Stirred paint', 'A spoon winds the colors into one big swirl with small curls beside it', 'Stripes, plaid and full pages of color', 'strata', { flow: 'none', area: 620 }, 2.6),
   ripples: liquid('ripple', 'Drop in water', 'Round rings bend the picture and change its color', 'Large plain areas and small patterns', 'quilt', { flow: 'shift', flowStep: 60, area: 260 }),
   taffy: liquid('taffy', 'Taffy pull', 'Pulls the paint sideways into long strands', 'Words and single shapes with room beside them', 'shapes', { flow: 'shift', flowStep: 90, trail: 3, trailGap: .22, area: 240 }),
   tunnel: liquid('tunnel', 'Print tunnel', 'Small prints of the whole picture, one inside the other, every other one a negative', 'A finished picture', 'petals', { flow: 'negative', flowSoft: 0, flowPaper: 'change', area: 280 }),
@@ -617,7 +611,7 @@ export const GROUPS = {
   pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'sparkler', 'pixelpop', 'mosaic']],
   lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'pixelrain', 'mosaic', 'glitch']],
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
-  melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'stir', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
+  melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
   retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'kaboom', 'smokebomb', 'mushroomcloud', 'rubble', 'accordion', 'foldover', 'wackybend']],
   slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],

@@ -193,11 +193,11 @@ A fountain of sparks shoots up from your tap and slowly eats the picture away. T
 
 ## Melt and blend explosions
 
-Thirteen explosions run, sag, stir or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Stirred paint, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth: drips are made of strands about a pixel wide, so their feet are round and their sides are curves. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
+Twelve explosions run, sag or soak instead of breaking: Drips, Color drips, Ink run, Negative melt, Acid, Slump, Wind melt, Lava, Bleed, Double exposure, Zoom trail and Melt. They stay smooth: drips are made of strands about a pixel wide, so their feet are round and their sides are curves. In most of them the picture stays behind and a copy mixes with it. **When it leaves** picks whether the one behind fades or dissolves.
 
 ## Liquid explosions
 
-Twelve explosions treat the picture as wet paint. They work in an area you choose, slow down, and **stay as paint**, so you can tap again beside them. Find them under **Kind > Liquid**.
+Thirteen explosions treat the picture as wet paint. They work in an area you choose, slow down, and **stay as paint**, so you can tap again beside them. Find them under **Kind > Liquid**.
 
 | Explosion | What it does | Best on |
 |---|---|---|
@@ -206,6 +206,7 @@ Twelve explosions treat the picture as wet paint. They work in an area you choos
 | Colored smoke | Wavy plumes in changing colors | Words, lines, dark shapes on white |
 | Marbling | Marbled paper, the whole page | Stripes, plaid, full pages |
 | Whirlpool | A spiral with a ring of negative | Stripes, or where several colors meet |
+| Stirred paint | One big swirl with small curls beside it | Stripes, plaid, full pages |
 | Drop in water | Round rings | Plain areas, small patterns |
 | Taffy pull | Sideways strands | Words and single shapes |
 | Print tunnel | Small prints of the picture, one inside the other | A finished picture |

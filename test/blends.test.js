@@ -33,7 +33,7 @@ describe('lo-fi blends', () => {
 describe('size and color of pixels and drips', () => {
   const built = (mode, ctl, o = {}) => buildBlast({ mode, w: 600, h: 480, x: 300, y: 200, seed: 5, ctl: { ...normalOf(mode), ...ctl }, ...o }), own = b => b.pieces.filter(p => !p.echo && !p.extra && !p.star), area = p => { let a = 0; p.pts.forEach((q, i) => { const r = p.pts[(i + 1) % p.pts.length]; a += q[0] * r[1] - q[1] * r[0]; }); return Math.abs(a) / 2; };
   const even = FINE_CUT.filter(m => { const g = make(); g.setTool('blast'); g.setBlast(m); return NEEDS.blast.mixed(g) && !MODES[m].strands; });
-  test('every pixel and drip explosion has the detail control, unless it is one whole sheet or loose rubble', () => { for (const k of ['lofi', 'blends', 'melts']) for (const m of GROUPS[k][1]) expect(FINE_CUT.includes(m), m).toBe(!['stir', 'lava', 'exposure', 'zoomtrail'].includes(m)); });
+  test('every pixel and drip explosion has the detail control, unless it is one whole sheet or loose rubble', () => { for (const k of ['lofi', 'blends', 'melts']) for (const m of GROUPS[k][1]) expect(FINE_CUT.includes(m), m).toBe(!['lava', 'exposure', 'zoomtrail'].includes(m)); });
   test.each(FINE_CUT.filter(m => !MODES[m].strands))('%s: more detail means more and smaller pieces, still covering the page once', m => {
     const n = [.25, 1, 4].map(detail => own(built(m, { detail }))); expect(n[0].length).toBeLessThan(n[1].length); expect(n[1].length).toBeLessThan(n[2].length); const copies = m === 'trails' ? 3 : 1;
     for (const l of n) expect(l.reduce((s, p) => s + area(p), 0) / (600 * 480 * copies)).toBeCloseTo(1, 2);

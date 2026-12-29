@@ -15,7 +15,7 @@
 // for the graphics card while it moves. Change both, test/liquid.test.js compares numbers.
 import { clamp, mod, rng, smooth, TAU } from './math.js';
 
-export const FIELDS = ['none', 'push', 'run', 'smoke', 'marble', 'whirl', 'ripple', 'taffy', 'tunnel', 'bubble', 'fun', 'glass', 'wax'];
+export const FIELDS = ['none', 'push', 'run', 'smoke', 'marble', 'whirl', 'ripple', 'taffy', 'tunnel', 'bubble', 'fun', 'glass', 'wax', 'stir'];
 export const FLOWS = { none: 'Stay as they are', negative: 'Turn inside out and back', shift: 'Go around the color wheel', posterneg: 'Few shades, negative', poster: 'Few shades', trade: 'Trade places', duo: 'My two colors', gray: 'Lose their color' };
 const KIND = { none: 0, negative: 1, poster: 2, posterneg: 3, shift: 4, trade: 5, duo: 7, gray: 8 };      // numbers as in glassy()
 // Where a field reaches past the edge of the page, the picture folds back like a mirror.
@@ -133,6 +133,14 @@ export function field(L, x, y, a, o) {
     // each direction has a tongue of its own length, longest straight ahead.
     const r0 = Math.hypot(x + 70, y), t0 = Math.atan2(y, x + 70), w = smooth(1.5 - Math.abs(t0) / .9), f = .5 + .5 * wob(t0 * 5.5 / C + ph[0]), t = t0 - .16 * B * Math.min(1, s) * w * Math.sin(r0 / (34 * C) - 1.2 * a + ph[1]);
     const q = r0 - thrownBy(B * s * w * (22 + 165 * f * f), r0 - 35); x = q * Math.cos(t) - 70; y = q * Math.sin(t);
+  } else if (L.kind === 13) {
+    // A SPOON IN PAINT winds the colors into a tight spiral. It drags three small curls
+    // along, turning backwards. They came last, so they are undone first. The wobble at the end
+    // makes some ribbons thick and others thin, as in paint nobody mixed evenly.
+    const turn = .45 * B * smooth(a / 1.5), R = 44 * C;
+    for (let i = 1; i < N; i += 2) { const q = at[i], dx = x - 1.25 * q[0], dy = y - 1.25 * q[1], g = -8 * turn * Math.exp(-(dx * dx + dy * dy) / (R * R)), c = Math.cos(g), v = Math.sin(g); x = 1.25 * q[0] + dx * c + dy * v; y = 1.25 * q[1] - dx * v + dy * c; }
+    const g = 30 * turn * Math.exp(-Math.hypot(x, y) / (105 * C)), c = Math.cos(g), v = Math.sin(g), w = 24 * turn, X1 = x * c + y * v, Y1 = -x * v + y * c;
+    x = X1 + w * Math.sin(Y1 / (27 * C) + ph[0]); y = Y1 + w * Math.sin(X1 / (31 * C) + ph[1]);
   }
   o.x = x; o.y = y; o.far = far < 0 ? Math.hypot(x - X, y - Y) : far; return o;
 }
@@ -149,7 +157,7 @@ const PLACE = { x: 0, y: 0, far: 0 };
 // out without a seam. Smoke needs more room above, taffy to the sides, glass and wax ahead.
 export function calmDown(L, x, y) {
   if (L.kind === 2) return Math.abs(x) < Math.min(L.reach, 260) ? 1 : 0;
-  if (L.kind === 8 || L.reach > 1e5) return 1; const k = L.kind; if (k === 3 && y < 0) y /= 1.7; if (k > 10 && x > 0) x /= 1.7; if (k === 7) { x /= 1.7; y *= 1.15; }
+  if (L.kind === 8 || L.reach > 1e5) return 1; const k = L.kind; if (k === 3 && y < 0) y /= 1.7; if ((k === 11 || k === 12) && x > 0) x /= 1.7; if (k === 7) { x /= 1.7; y *= 1.15; }
   return 1 - smooth((Math.hypot(x, y) / L.reach - .3) / .7);
 }
 export function warp(L, px, py, a, out) {
@@ -176,7 +184,7 @@ export function settle(L, o, a) {
 // FEWER QUESTIONS. The formulas are slow and their answers change smoothly, so for the
 // picture you keep, ask only at every few pixels and blend between the four nearest answers.
 // Drips and prints have hard edges and are asked everywhere.
-const EVERY = { 3: 3, 7: 2, 9: 2 };
+const EVERY = { 3: 3, 7: 2, 9: 2, 13: 2 };
 export function mapOf(L, a) {
   if (L.kind === 8 || L.kind === 2 || L.kind === 11) return (x, y, o) => warp(L, x, y, a, o);
   const q = Math.max(1, Math.min(EVERY[L.kind] || 4, Math.floor(L.u * (EVERY[L.kind] ? 3 : 6)))), W = Math.ceil(L.w / q) + 2, H = Math.ceil(L.h / q) + 2, d = new Float32Array(W * H * 4), o = {};
@@ -235,12 +243,17 @@ vec4 field(vec2 p, float a, vec2 size) {
   } else if (k0 == 12) {
     float r0 = length(p + vec2(70.0, 0.0)), t0 = r0 > 0.0 ? atan(p.y, p.x + 70.0) : 0.0, w = soft3(1.5 - abs(t0) / .9), f = .5 + .5 * wob(t0 * 5.5 / C + lPh.x), t = t0 - .16 * B * min(1.0, s) * w * sin(r0 / (34.0 * C) - 1.2 * a + lPh.y);
     p = (r0 - thrownBy(B * s * w * (22.0 + 165.0 * f * f), r0 - 35.0)) * vec2(cos(t), sin(t)) - vec2(70.0, 0.0);
+  } else if (k0 == 13) {
+    float turn = .45 * B * soft3(a / 1.5), R = 44.0 * C;
+    for (int i = 1; i < ${N}; i += 2) { vec2 o = 1.25 * lAt[i].xy, d = p - o; float g = -8.0 * turn * exp(-dot(d, d) / (R * R)), c = cos(g), v = sin(g); p = o + vec2(d.x * c + d.y * v, -d.x * v + d.y * c); }
+    float g = 30.0 * turn * exp(-length(p) / (105.0 * C)), c = cos(g), v = sin(g), w = 24.0 * turn; vec2 q = vec2(p.x * c + p.y * v, -p.x * v + p.y * c);
+    p = q + w * vec2(sin(q.y / (27.0 * C) + lPh.x), sin(q.x / (31.0 * C) + lPh.y));
   }
   return vec4(p, far < 0.0 ? length(p - P) : far, edge);
 }
 // The same as warp(), torn() and settle(). xy: where in the picture. z: how far the paint has come. w: how much is left.
 float calmDown(vec2 p) {
-  if (lKind > 1.5 && lKind < 2.5) return abs(p.x) < min(lArea.x, 260.0) ? 1.0 : 0.0; if (lKind > 7.5 && lKind < 8.5 || lArea.x > 1e5) return 1.0; if (lKind > 2.5 && lKind < 3.5 && p.y < 0.0) p.y /= 1.7; if (lKind > 10.5 && p.x > 0.0) p.x /= 1.7; if (lKind > 6.5 && lKind < 7.5) { p.x /= 1.7; p.y *= 1.15; }
+  if (lKind > 1.5 && lKind < 2.5) return abs(p.x) < min(lArea.x, 260.0) ? 1.0 : 0.0; if (lKind > 7.5 && lKind < 8.5 || lArea.x > 1e5) return 1.0; if (lKind > 2.5 && lKind < 3.5 && p.y < 0.0) p.y /= 1.7; if (lKind > 10.5 && lKind < 12.5 && p.x > 0.0) p.x /= 1.7; if (lKind > 6.5 && lKind < 7.5) { p.x /= 1.7; p.y *= 1.15; }
   return 1.0 - soft3((length(p) / lArea.x - .3) / .7);
 }
 vec2 around(vec2 at) { float c = cos(lTurn), s = sin(lTurn); vec2 q = (at - lTap) / lNow.w; return vec2(q.x * c + q.y * s, -q.x * s + q.y * c); }
