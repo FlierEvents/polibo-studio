@@ -86,7 +86,7 @@ export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
   constructor(g, app) {
     this.lastOf = {}; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
-    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
+    this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.undone = []; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), el('span', { id: 'm-clock', hidden: true }), b('record', 'Record a clip', () => app.record()), b('hold', 'Pause the recording', () => app.holdClip()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn(); this.recording();
     for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k); } }, icon(I[k] ?? I['p_' + k]), label));
@@ -283,7 +283,21 @@ export class UI {
   tipBtn() { const k = this.g.opts[this.g.tool].tip || 'round'; return el('button.opt.shape', { id: 'tipBtn', title: 'Brush shape', ariaLabel: 'Brush shape: ' + TIP_NAMES[k], ariaExpanded: this.side === 'more', onclick: () => { this.toggleMore(true); $('#more').scrollTop = 0; } }, this.tipPic(k), el('span', {}, 'Shape')); }
 
   // --- previews, made with a tiny Studio and kept until the color changes ---
-  thumb(key, make) { const k = key + hex(this.g.color) + hex(this.g.color2) + this.g.settings.chroma + this.g.settings.light + this.g.settings.colorSet + this.g.colorMode; let c = this.thumbs.get(k); if (!c) { if (this.thumbs.size > 500) this.thumbs.clear(); this.thumbs.set(k, c = toCanvas(make())); } const o = el('canvas', { width: c.width, height: c.height }); o.getContext('2d').drawImage(c, 0, 0); return o; }
+  // SMALL PICTURES COME LATER. Opening Explode needs over sixty, and painting them all first
+  // held the panel back for most of a second. So hand out an empty canvas at once and paint
+  // for a few milliseconds per frame, until all are done. Only buttons do this (`later`): their
+  // pictures have a fixed size, so nothing jumps when one arrives.
+  thumb(key, make, later) {
+    const g = this.g, name = () => key + hex(g.color) + hex(g.color2) + g.settings.chroma + g.settings.light + g.settings.colorSet + g.colorMode, k = name(), o = el('canvas', { width: 248, height: 152 }), show = c => { o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); };
+    if (this.thumbs.has(k)) show(this.thumbs.get(k));
+    else {
+      const paint = () => { if (this.thumbs.size > 500) this.thumbs.clear(); if (!this.thumbs.has(k)) this.thumbs.set(k, toCanvas(make())); show(this.thumbs.get(k)); };
+      if (!later) paint(); else { if (!this.undone.length) requestAnimationFrame(() => this.paintThumbs()); this.undone.push(() => { if (o.isConnected && name() === k) paint(); }); }     // the tray may have been drawn again since
+    }
+    return o;
+  }
+  // With a redraw of the tray waiting, these canvases are about to be thrown away: let it go first.
+  paintThumbs() { const end = performance.now() + 8; while (!this.waiting && this.undone.length && performance.now() < end) this.undone.shift()(); if (this.undone.length) requestAnimationFrame(() => this.paintThumbs()); }
   mini(f) { const s = new Studio({ w: 124, h: 76, services: { text: textBitmap } }); s.u = 1.5; s.color = this.g.color; s.color2 = this.g.color2; s.colorMode = this.g.colorMode; s.adv.draw.cycle = s.adv.brush.cycle = s.adv.spray.cycle = 75; s.tool = this.g.tool; s.paper = this.g.paper; f(s); s.settle(); return s.page; }
   wear(tool) { const g = this.g; return g.adv[tool].tint === 'own' ? null : { mode: g.colorMode, c1: g.color, c2: g.color2, run: .1 }; }
   squiggle(s) { s.down(14, 48); for (let i = 1; i <= 24; i++) s.move(14 + i * 4, 40 + 16 * Math.cos(i / 4)); s.up(); }
@@ -362,7 +376,7 @@ export class UI {
   tray() {
     const g = this.g, o = g.opts, t = g.tool, box = $('#options'), out = [];
     const group = (...k) => { k = k.flat().filter(Boolean); if (k.length) out.push(el('div.group', {}, ...k)); };
-    const opt = (label, on, act, key, make, cls = '') => el('button.opt' + cls, { title: label, ariaPressed: on, className: 'opt' + cls.replace('.', ' ') + (on ? ' on' : ''), onclick: () => { act(); g.emit('change'); } }, make ? this.thumb(key, make) : null, el('span', {}, label));
+    const opt = (label, on, act, key, make, cls = '') => el('button.opt' + cls, { title: label, ariaPressed: on, className: 'opt' + cls.replace('.', ' ') + (on ? ' on' : ''), onclick: () => { act(); g.emit('change'); } }, make ? this.thumb(key, make, true) : null, el('span', {}, label));
     const named = (label, e) => el('label.named', {}, label, e), plain = (label, act, on) => el('button.line' + (on ? '.on' : ''), { onclick: () => { act(); g.emit('change'); } }, label);
     const paste = () => [plain('Paste', () => { g.setTool('grab'); g.paste(); }), plain('Paste on new layer', () => g.pasteLayer())];
     // Which relative of a family is in use. Stands beside the button, so a phone shows both.
