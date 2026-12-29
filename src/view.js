@@ -33,6 +33,9 @@ export class View {
 
     this.items = new Sprites(this.world, 6); this.moving = new Sprites(this.world, 7); this.items.clip = this.moving.clip = this.clip;
     this.ink = new Ink(this.scene, 9); this.at = { x: 0, y: 0, k: 1 }; this.shake = 0; this.pages = new Map(); this.stack = new Stack(this.shards); this.renderer.setClearColor(0, 0);
+    // The explosion shader is by far the largest, and the graphics card prepares it the first
+    // time it draws with it. So draw one triangle of no size now, not at the first explosion.
+    this.shards.begin(); this.shards.kind(0, false); this.shards.tri(...Array(12).fill(0), 1, 1, 1); this.shards.end(); this.renderer.render(this.shards.m, this.cam);
   }
   resize(w, h) {
     // One canvas pixel per screen pixel, or the browser would stretch the picture and
