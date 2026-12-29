@@ -9,7 +9,11 @@ export const BLAST_KIN = {
   drips: ['Drips', { drips: 'Long', melt: 'Even', colordrips: 'New colors', inkrun: 'Ink', negmelt: 'Negative', acid: 'Acid' }],
   burst: ['Pixel burst', { pixelpop: 'Plain', inverse: 'Inside out' }],
   fade: ['Pixel fade', { dissolve: 'Switch off', negative: 'Negative', dotscreen: 'Printed dots' }],
-  strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }]
+  strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }],
+  crackers: ['Firecracker', { firecracker: 'One bang', fireworks: 'Fireworks', colorburst: 'Color burst' }],
+  whirl: ['Whirlpool', { whirlpool: 'Whirlpool', stir: 'Stirred paint' }],
+  funhouse: ['Funhouse mirror', { funhouse: 'Smooth', wackybend: 'Rubber' }],
+  pull: ['Taffy pull', { taffy: 'Strands', wetglass: 'Wet glass' }]
 };
 export const BRUSH_KIN = {
   twirl: ['Twirl', { twirl: 'Left', untwirl: 'Right' }],
