@@ -43,6 +43,13 @@ describe('selecting', () => {
   test('polygon: corners, closed by tapping the first', () => { const g = sel('poly'); for (const p of [[30, 30], [150, 30], [90, 120]]) tap(g, ...p); expect(g.picked).toBeFalsy(); tap(g, 32, 31); expect(on(g, 90, 60)).toBe(true); expect(on(g, 35, 110)).toBe(false); expect(g.poly).toBe(null); });
   test('polygon: add and take away', () => { const g = sel('poly'), tri = (...q) => { for (const p of q) tap(g, ...p); g.closePoly(); }; tri([10, 10], [90, 10], [90, 130], [10, 130]); g.opts.select.add = 'more'; tri([110, 10], [190, 10], [190, 130], [110, 130]); expect(on(g, 50, 60) && on(g, 150, 60)).toBe(true); g.opts.select.add = 'less'; tri([10, 10], [90, 10], [90, 130], [10, 130]); expect(on(g, 50, 60)).toBe(false); expect(on(g, 150, 60)).toBe(true); });
   test('by color: one tap selects a patch; Add joins another', () => { const g = sel('wand'); put(g, 1, BLACK, wallAt(100)); tap(g, 20, 70); expect(on(g, 20, 20)).toBe(true); expect(on(g, 180, 20)).toBe(false); g.opts.select.add = 'more'; tap(g, 180, 70); expect(on(g, 20, 20) && on(g, 180, 20)).toBe(true); });
+  test('by color: Add never removes, Take away never adds, and Shift and Alt do the same', () => {
+    for (const keys of [false, true]) {
+      const g = sel('wand'), as = k => { if (keys) g.keys = { more: { shift: true }, less: { alt: true } }[k]; else g.opts.select.add = k; }; put(g, 1, BLACK, wallAt(100));
+      as('less'); tap(g, 20, 70); expect(g.picked).toBeFalsy(); as('more'); tap(g, 20, 70); tap(g, 20, 70); expect(on(g, 20, 20)).toBe(true); expect(on(g, 180, 20)).toBe(false); as('less'); tap(g, 180, 70); expect(on(g, 20, 20)).toBe(true); expect(on(g, 180, 20)).toBe(false);
+      as('more'); tap(g, 180, 70); as('less'); tap(g, 20, 70); expect(on(g, 20, 20)).toBe(false); expect(on(g, 180, 20)).toBe(true);
+    }
+  });
   test('perfect squares and circles, in any direction', () => { for (const how of ['rect', 'oval']) for (const to of [[150, 60], [30, 60]]) { const g = sel(how); g.adv.select.even = 'even'; g.down(90, 40); g.move(...to); g.up(); const { box } = g.picked; expect(Math.abs((box.x1 - box.x0) - (box.y1 - box.y0)), how).toBeLessThanOrEqual(1); } });
 });
 describe('nothing happened? say why', () => {

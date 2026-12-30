@@ -61,7 +61,7 @@ const app = {
   double(x, y, keys) {
     if (g.poly) return g.closePoly();
     if (g.shut || g.tool === 'select' && g.opts.select.how === 'wand' && !keys.ctrl) return;
-    if (g.tool === 'select') { if (g.opts.select.how === 'pen') { if (g.nib?.nodes.length > 2 && !g.nib.closed) { g.nib.closed = true; g.penRedo(); g.emit('change'); return; } } return g.wand(x, y, { every: keys.ctrl, add: keys.shift }); }
+    if (g.tool === 'select') { if (g.opts.select.how === 'pen') { if (g.nib?.nodes.length > 2 && !g.nib.closed) { g.nib.closed = true; g.penRedo(); g.emit('change'); return; } } return g.wand(x, y, { every: keys.ctrl, add: keys.shift && 'more' }); }
     const it = g.hit(x, y); if ((g.tool === 'text' || g.tool === 'grab') && it?.type === 'text') { g.selected = it.id; return ui.words(it); }
     if (g.tool !== 'grab') return; const o = g.opts.grab;
     if (it && o.what === 'things' || o.what === 'layer' && g.layerQuad() && g.pointAt(g.layerQuad(), x, y) >= 0) { o.pull = o.pull === 'free' ? 'keep' : 'free'; g.report('switch', { on: o.pull === 'free' }); return g.emit('change'); }
@@ -245,6 +245,7 @@ addEventListener('keydown', e => {
   if (k === '[' || k === ']') return app.step(k === ']' ? 1 : -1);
   if (k === '+' || k === '=') return app.zoomBy(1.25); if (k === '-') return app.zoomBy(.8); if (k === '0') return app.unzoom();
   if (k === 'v' && g.tool === 'select') return ui.nextPick(e.shiftKey ? -1 : 1);
+  if (k === 'a' && g.tool === 'select' && g.opts.select.how === 'wand') return ui.nextJoin();
   if (KEYS[k]) ui.pickTool(KEYS[k]);
 });
 addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ' && penDown) { penDown = false; g.up(); } });

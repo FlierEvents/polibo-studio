@@ -86,7 +86,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | | Mouse or touch | Keyboard |
 |---|---|---|
 | Paint | Drag | Arrow keys move, hold Space to paint |
-| Tools | Tap a button | D draw, B brush, S spray, F fill, M effects, W smear, R stamp, N clone, T text, G grab, V select, E erase, K explode |
+| Tools | Tap a button | D draw, B brush, S spray, F fill, M effects, W smear, R stamp, N clone, T text, G grab, V select, A wand, E erase, K explode |
 | Colors and palettes | Tap your two colors | Q |
 | Matching colors | The six swatches beside them, or the little wheel | 1 to 6, H for the next, J for a matching second color |
 | Random colors, palette | Dice | U, Shift+U. Z goes back |
@@ -98,7 +98,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | **Freeze an explosion** | Tap anywhere | Space |
 | Play the picture | Play button | Y |
 | Selection | Buttons under it | Ctrl+A all, Ctrl+I invert, Ctrl+D or Esc let go, Ctrl+C, X, V, Delete |
-| Select by color | Double-click a color with Select | Ctrl adds or takes away, Ctrl+double-click takes that color everywhere |
+| Select by color | Tap a color with the Wand, or double-click one with Select | A picks the Wand, and again for New, Add or Take away. Hold Shift to add, Alt to take away. Ctrl does whichever fits, Ctrl+double-click takes that color everywhere |
 | Zoom and look around | Grab > View, pinch, or Ctrl and scroll | `+`, `-`, `0` |
 | Undo, redo | Arrow buttons | Ctrl+Z, Ctrl+Shift+Z |
 | Copy, cut, paste, delete a sticker | Buttons under it | Ctrl+C, X, V, Delete. Ctrl+Shift+V pastes on a new layer |
@@ -242,7 +242,7 @@ Pick **Select (V)** and choose how, with the icons above the picture or the butt
 
 - **Box, Circle, Lasso:** drag. For a perfect square or circle, set *Box and circle* in the Controls.
 - **Polygon:** tap the corners. Tap the first one again, double-click or press Enter to close it.
-- **By color:** tap a color to select that patch.
+- **By color** (the **Wand, A**): tap a color to select that patch. To select several, choose **Add** or hold Shift, and tap the next ones. **Take away** or Alt removes a patch.
 
 - **Magnetic:** drag roughly along an edge and the line sticks to it. Controls has its strength and reach.
 - **Curve:** tap to add points, tap the first one to close. Curves round themselves; drag while adding a point to pull out Bezier handles; tap a point to make it sharp or round; drag points and handles afterwards. **Edit as curve** turns any selection into points.

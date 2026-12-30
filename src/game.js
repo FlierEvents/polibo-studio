@@ -269,7 +269,7 @@ export class Studio {
     if (t === 'text') { const l = this.wordsAt(x, y); if (l) { this.pickLayer(l.id); this.emit('words'); return; } if (this.opts.text.look) { this.addWords(this.opts.text.look, x, y); return; } }
     if (t === 'text') return this.addText(x, y);
     if (t === 'blast') return this.explode(x, y);
-    if (t === 'select') { if (this.opts.select.how === 'wand') return this.wand(x, y, { add: this.keys.ctrl || this.keys.shift || this.keys.alt || this.opts.select.add !== 'new' }); if (this.keys.ctrl && this.opts.select.how !== 'pen') return this.wand(x, y, { add: true }); return this.pickDown(x, y); }
+    if (t === 'select') { if (this.opts.select.how === 'wand') return this.wand(x, y, { add: this.keys.ctrl || (this.keys.shift ? 'more' : this.keys.alt ? 'less' : this.opts.select.add !== 'new' && this.opts.select.add) }); if (this.keys.ctrl && this.opts.select.how !== 'pen') return this.wand(x, y, { add: true }); return this.pickDown(x, y); }
     if (t === 'clone') {
       // The first tap (or Alt and tap) chooses what to copy. Later ones paint.
       const back = this.opts.clone.from === 'before' && this.live;
@@ -659,12 +659,13 @@ export class Studio {
   // PICK BY COLOR. Double-click: the area of one color around that spot. Ctrl and click: add
   // such an area, or take it away if it was selected. Ctrl and double-click: that color
   // everywhere. How different a color may be is "Color reach" in the controls.
+  // add: 'more' only adds, 'less' only takes away, true does whichever fits the spot.
   wand(x, y, { add = false, every = false } = {}) {
-    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.nib = null; this.stroke = null;
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.nib = null; this.stroke = null; if (add === 'less' && !this.picked) return;
     const { data: d } = this.composite(), tol = this.adv.select.tol, m = new Uint8Array(this.w * this.h), i = (y * this.w + x) * 4;
     if (every) for (let j = 0; j < m.length; j++) { const k = j * 4, e = Math.abs(d[k] - d[i]) + Math.abs(d[k + 1] - d[i + 1]) + Math.abs(d[k + 2] - d[i + 2]); m[j] = e <= tol ? 255 : e <= tol + 40 ? 255 - (e - tol) / 40 * 255 : 0; }
     else { const f = flood({ w: this.w, h: this.h, data: d }, x, y, tol).mask; for (let j = 0; j < m.length; j++) m[j] = f[j] === 1 ? 255 : f[j] ? 160 : 0; }
-    const old = add && this.picked?.mask, less = old && old[y * this.w + x] > 127; if (old) for (let j = 0; j < m.length; j++) m[j] = less ? Math.min(old[j], 255 - m[j]) : Math.max(old[j], m[j]);
+    const old = add && this.picked?.mask, less = add === 'less' || add !== 'more' && old && old[y * this.w + x] > 127; if (old) for (let j = 0; j < m.length; j++) m[j] = less ? Math.min(old[j], 255 - m[j]) : Math.max(old[j], m[j]);
     this.setPicked(m); this.report('snip');
   }
   // The shape of one sticker or of words.
