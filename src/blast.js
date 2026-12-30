@@ -9,7 +9,7 @@
 //   pose()        where is piece p at time t?
 //   paintBlast()  draws that moment into the page's pixels (used on freeze)
 //   view.js draws the same pose() with the graphics card while it moves.
-import { changed, calmDown, liquidAt, mapOf, settle } from './liquid.js';
+import { changed, calmDown, liquidAt, mapOf, settle, WHOLE } from './liquid.js';
 import { BLAST, BLAST_DEFAULTS, FINE_CUT, PIXEL, TURNS, UNIT_H } from './config.js';
 import { C, goldenColor as paletteColor, HEAT, oklch, pick, ramp } from './colors.js';
 import { centroid, clamp, clipHalf, golden, hash2, mod, noise2, rng, rotate, smooth, TAU, thrown, voronoi } from './math.js';
@@ -524,6 +524,8 @@ export const MODES = {
   tunnel: liquid('tunnel', 'Print tunnel', 'Small prints of the whole picture, one inside the other, every other one a negative', 'A finished picture', 'petals', { flow: 'negative', flowSoft: 0, flowPaper: 'change', area: 280 }),
   bubbles: liquid('bubble', 'Rising bubbles', 'Round lenses swell up, with a negative ring in each', 'Dots, flowers and other small patterns', 'petals', { flow: 'negative', flowStep: 60, flowSoft: .1, area: 240 }),
   funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow, like in a bent mirror', 'Faces, animals, words, plaid', 'plaid', { flow: 'none', flowStep: 40, area: 420 }),
+  negwaves: liquid('waves', 'Negative waves', 'Rings pulse out at different speeds, and the picture turns negative where they cross', 'Anything, even an empty page', 'petals', { flow: 'negative', flowSoft: .1, flowPaper: 'change', area: WHOLE }, 3.4),
+  jelly: liquid('jelly', 'Jelly', 'The page bobs up and down, every part at its own speed, and slowly settles', 'Plaid, stripes, words and faces', 'plaid', { flow: 'none', area: WHOLE }, 3),
   wetglass: liquid('glass', 'Wet glass', 'Long panes of the picture shoot past each other, all one way', 'Full pages with many colors, and photos', 'terrazzo', { turn: 25, area: 320 }),
   hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 }),
   // --- 1998 style. Big flat colors, chunky pixels, hard edges and choppy motion: how a paint

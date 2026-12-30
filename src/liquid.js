@@ -15,7 +15,7 @@
 // for the graphics card while it moves. Change both, test/liquid.test.js compares numbers.
 import { clamp, mod, rng, smooth, TAU } from './math.js';
 
-export const FIELDS = ['none', 'push', 'run', 'smoke', 'marble', 'whirl', 'ripple', 'taffy', 'tunnel', 'bubble', 'fun', 'glass', 'wax', 'stir'];
+export const FIELDS = ['none', 'push', 'run', 'smoke', 'marble', 'whirl', 'ripple', 'taffy', 'tunnel', 'bubble', 'fun', 'glass', 'wax', 'stir', 'waves', 'jelly'];
 export const FLOWS = { none: 'Stay as they are', negative: 'Turn inside out and back', shift: 'Go around the color wheel', posterneg: 'Few shades, negative', poster: 'Few shades', trade: 'Trade places', duo: 'My two colors', gray: 'Lose their color' };
 const KIND = { none: 0, negative: 1, poster: 2, posterneg: 3, shift: 4, trade: 5, duo: 7, gray: 8 };      // numbers as in glassy()
 // Where a field reaches past the edge of the page, the picture folds back like a mirror.
@@ -141,6 +141,26 @@ export function field(L, x, y, a, o) {
     for (let i = 1; i < N; i += 2) { const q = at[i], dx = x - 1.25 * q[0], dy = y - 1.25 * q[1], g = -8 * turn * Math.exp(-(dx * dx + dy * dy) / (R * R)), c = Math.cos(g), v = Math.sin(g); x = 1.25 * q[0] + dx * c + dy * v; y = 1.25 * q[1] - dx * v + dy * c; }
     const g = 30 * turn * Math.exp(-Math.hypot(x, y) / (105 * C)), c = Math.cos(g), v = Math.sin(g), w = 24 * turn, X1 = x * c + y * v, Y1 = -x * v + y * c;
     x = X1 + w * Math.sin(Y1 / (27 * C) + ph[0]); y = Y1 + w * Math.sin(X1 / (31 * C) + ph[1]);
+  } else if (L.kind === 14) {
+    // WAVES THAT CROSS. Three places send out rings, each at its own speed: the tap and two
+    // others. A ring is a sine, above zero on a crest and below it in a trough. Multiply the
+    // three: the sign flips each time you step over one ring, and two flips undo each other.
+    //      crest x crest = +    crest x trough = -    trough x trough = +
+    // Minus is negative, so where rings cross they leave a checkered pattern.
+    // The beat, `w`, starts quick and dies down, so the page comes to rest.
+    let sign = 1; const w = 1.6 * (1 - Math.exp(-a / .6)); far = 0;
+    for (let i = 0; i < 3; i++) {
+      const cx = i ? at[2 * i - 1][0] : 0, cy = i ? at[2 * i - 1][1] : 0, dx = X - cx, dy = Y - cy, d = Math.hypot(dx, dy), on = smooth((400 * a - d) / 40) * Math.min(1, 4 * B), z = Math.sin(d / ([15, 11, 19][i] * C) - [14, 9, 19][i] * w);
+      sign *= 1 + (clamp(2.5 * z, -1, 1) - 1) * on; const m = 9 * B * Math.min(1, s) * on * z / Math.max(d, 12); x += dx * m; y += dy * m;
+    }
+    far = (.5 - .5 * sign) * L.step;
+  } else if (L.kind === 15) {
+    // JELLY. Waves that stay in place and only go up and down, like a plucked string. Each has
+    // its own width and beat, so every part of the page bobs at its own speed, less and less.
+    const A = 34 * B * Math.exp(-.45 * a), w = 1.6 * (1 - Math.exp(-a / .6));
+    y += A * (Math.sin(x / (46 * C) + ph[0]) * Math.sin(9 * w) + .7 * Math.sin(x / (25 * C) + ph[1]) * Math.sin(14 * w) + .4 * Math.sin(x / (14 * C) + ph[2]) * Math.sin(21 * w));
+    x += .6 * A * (Math.sin(y / (40 * C) + ph[3]) * Math.sin(11 * w) + .5 * Math.sin(y / (21 * C) + ph[0]) * Math.sin(17 * w));
+    const k = 1 + .22 * Math.min(2, B) * Math.sin(12 * w) * Math.exp(-.6 * a - r / 170); x *= k; y *= k;
   }
   o.x = x; o.y = y; o.far = far < 0 ? Math.hypot(x - X, y - Y) : far; return o;
 }
@@ -184,7 +204,7 @@ export function settle(L, o, a) {
 // FEWER QUESTIONS. The formulas are slow and their answers change smoothly, so for the
 // picture you keep, ask only at every few pixels and blend between the four nearest answers.
 // Drips and prints have hard edges and are asked everywhere.
-const EVERY = { 3: 3, 7: 2, 9: 2, 13: 2 };
+const EVERY = { 3: 3, 7: 2, 9: 2, 13: 2, 14: 2 };
 export function mapOf(L, a) {
   if (L.kind === 8 || L.kind === 2 || L.kind === 11) return (x, y, o) => warp(L, x, y, a, o);
   const q = Math.max(1, Math.min(EVERY[L.kind] || 4, Math.floor(L.u * (EVERY[L.kind] ? 3 : 6)))), W = Math.ceil(L.w / q) + 2, H = Math.ceil(L.h / q) + 2, d = new Float32Array(W * H * 4), o = {};
@@ -248,6 +268,18 @@ vec4 field(vec2 p, float a, vec2 size) {
     for (int i = 1; i < ${N}; i += 2) { vec2 o = 1.25 * lAt[i].xy, d = p - o; float g = -8.0 * turn * exp(-dot(d, d) / (R * R)), c = cos(g), v = sin(g); p = o + vec2(d.x * c + d.y * v, -d.x * v + d.y * c); }
     float g = 30.0 * turn * exp(-length(p) / (105.0 * C)), c = cos(g), v = sin(g), w = 24.0 * turn; vec2 q = vec2(p.x * c + p.y * v, -p.x * v + p.y * c);
     p = q + w * vec2(sin(q.y / (27.0 * C) + lPh.x), sin(q.x / (31.0 * C) + lPh.y));
+  } else if (k0 == 14) {
+    float sg = 1.0, w = 1.6 * (1.0 - exp(-a / .6));
+    for (int i = 0; i < 3; i++) {
+      vec2 o = i == 0 ? vec2(0.0) : i == 1 ? lAt[1].xy : lAt[3].xy, v = P - o; float d = length(v), on = soft3((400.0 * a - d) / 40.0) * min(1.0, 4.0 * B), z = sin(d / ((i == 0 ? 15.0 : i == 1 ? 11.0 : 19.0) * C) - (i == 0 ? 14.0 : i == 1 ? 9.0 : 19.0) * w);
+      sg *= 1.0 + (clamp(2.5 * z, -1.0, 1.0) - 1.0) * on; p += v * 9.0 * B * min(1.0, s) * on * z / max(d, 12.0);
+    }
+    far = (.5 - .5 * sg) * D;
+  } else if (k0 == 15) {
+    float A = 34.0 * B * exp(-.45 * a), w = 1.6 * (1.0 - exp(-a / .6));
+    p.y += A * (sin(p.x / (46.0 * C) + lPh.x) * sin(9.0 * w) + .7 * sin(p.x / (25.0 * C) + lPh.y) * sin(14.0 * w) + .4 * sin(p.x / (14.0 * C) + lPh.z) * sin(21.0 * w));
+    p.x += .6 * A * (sin(p.y / (40.0 * C) + lPh.w) * sin(11.0 * w) + .5 * sin(p.y / (21.0 * C) + lPh.x) * sin(17.0 * w));
+    p *= 1.0 + .22 * min(2.0, B) * sin(12.0 * w) * exp(-.6 * a - r / 170.0);
   }
   return vec4(p, far < 0.0 ? length(p - P) : far, edge);
 }

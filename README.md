@@ -188,7 +188,7 @@ Twelve explosions run, sag or soak instead of breaking: Drips, Color drips, Ink 
 
 ## Liquid explosions
 
-Thirteen explosions treat the picture as wet paint. They work in an area you choose, slow down, and **stay as paint**, so you can tap again beside them. Find them under **Kind > Liquid**.
+Fifteen explosions treat the picture as wet paint. They work in an area you choose, slow down, and **stay as paint**, so you can tap again beside them. Find them under **Kind > Liquid**.
 
 | Explosion | What it does | Best on |
 |---|---|---|
@@ -203,6 +203,8 @@ Thirteen explosions treat the picture as wet paint. They work in an area you cho
 | Print tunnel | Small prints of the picture, one inside the other | A finished picture |
 | Rising bubbles | Lenses with a negative ring | Dots, flowers, small patterns |
 | Funhouse mirror | Wide and narrow, like in a bent mirror | Faces, words, plaid |
+| Negative waves | Rings from three places at different speeds, negative where they cross | Anything, even an empty page |
+| Jelly | The page bobs up and down, every part at its own speed | Plaid, stripes, words, faces |
 | Wet glass | Long panes that shoot past each other, all one way | Full pages, photos |
 | Hot wax | Long tongues of paint, thrown one way | Solid shapes, full pages |
 
@@ -370,7 +372,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 73 explosions, as formulas of time |
+| `src/blast.js` | The 75 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush and spray lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/coloring.js` | The Coloring page effect: finds areas and draws lines round them |
