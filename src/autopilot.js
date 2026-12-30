@@ -3,7 +3,6 @@
 // pointer does, so if the autopilot can finish a page, so can you.
 import { C } from './colors.js';
 import { LEVELS } from './levels.js';
-import { ART } from './art.js';
 import { TAU } from './math.js';
 
 // GENERATOR FUNCTIONS. function* can pause at `yield` and carry on later, so a
@@ -15,39 +14,38 @@ export function* stroke(g, path, seconds = .8, n = 30) {
 }
 export function* colorPage(g, wait = .1) { for (let i = 0; i < 200 && g.colorNext(C); i++) yield wait; }
 
-// Explosions that say what they are within half a second and are quick to freeze.
-const BANGS = ['kaboom', 'glass', 'fireworks', 'whirlpool', 'popcorn', 'shockrings', 'firecracker', 'apart', 'colorburst', 'bricks', 'zigzag', 'confetti'];
-const QUICK = ['rainbow', 'spring', 'grass', 'mirror', 'rings', 'vines'], FILLS = [['multi', 'terrazzo'], ['mono', 'dots'], ['multi', 'petals'], ['mono', 'zigzag'], ['multi', 'sweets'], ['mono', 'checks']];
+// Explosions that say what they are within half a second and are quick to freeze, in threes
+// that look good on top of each other: one that throws, one that breaks, one that bends.
+const STACKS = [['flyout', 'glass', 'whirlpool'], ['fireworks', 'bricks', 'shockrings'], ['firecracker', 'apart', 'zigzag'], ['colorburst', 'diamonds', 'liquify'], ['popcorn', 'strips', 'ripples'], ['splats', 'confetti', 'accordion']];
+const FILLS = [['multi', 'terrazzo'], ['mono', 'dots'], ['multi', 'petals'], ['mono', 'zigzag'], ['multi', 'sweets'], ['mono', 'checks']];
 
 // Bright, and each one far from the last, so a smear between two stays clean.
 const LOUD = [[255, 92, 92], [40, 150, 255], [255, 200, 40], [150, 90, 235], [30, 190, 150], [255, 120, 190], [255, 140, 40]];
 
 // THE DEMO BEHIND THE TITLE: everything at once, and fast. Color goes down in giant strokes,
-// gets smeared, blows up, stops in mid-air and is smeared again, round after round.
+// gets smeared, and then explosion goes off on top of explosion, each one blowing up the
+// frozen wreckage of the last, with a smear through the middle of it all.
 // Calm (reduced motion) colors one page in and then holds still.
 export function* show(g, { calm = false } = {}) {
   if (calm) { g.starter(LEVELS[0]); yield* colorPage(g, 0); yield 1e9; }
-  const { w, h } = g, arts = Object.keys(ART), quick = (path, s) => stroke(g, t => { const [x, y] = path(t); return [w * x, h * y]; }, s, Math.ceil(s * 60));
+  const { w, h } = g, quick = (path, s) => stroke(g, t => { const [x, y] = path(t); return [w * x, h * y]; }, s, Math.ceil(s * 60));
   let hue = 0; const next = () => { g.color = LOUD[hue++ % LOUD.length]; g.color2 = LOUD[(hue + 2) % LOUD.length]; };
   const eye = h > w ? .3 : .45;      // on a phone the title covers the middle, so aim above it
-  const brush = (kind, size) => { g.setTool('brush'); g.opts.brush.kind = kind; g.size.brush = size; next(); };
   const smear = (kind, path, s) => { g.setTool('smear'); g.opts.smear.kind = kind; g.size.smear = 5; return quick(path, s); };
   const pour = (n, x, y) => { g.setTool('fill'); [g.opts.fill.kind, g.opts.fill.pattern] = FILLS[n % FILLS.length]; next(); g.down(w * x, h * y); g.up(); };
-  // By the blast's own clock, so the demo looks the same at any speed.
-  function* bang(n, x, y) { g.setTool('blast'); g.explode(w * x, h * y, BANGS[n % BANGS.length], n + 3); while (g.blast && g.blast.t < g.blast.b.end * .36) yield .02; g.freeze(); yield .12; }
+  // By the blast's own clock, so the demo looks the same at any speed. The next one starts
+  // on what this one leaves hanging in the air.
+  function* bang(mode, x, y, share) { g.setTool('blast'); g.explode(w * x, h * y, mode, hue++); while (g.blast && g.blast.t < g.blast.b.end * share) yield .02; g.freeze(); yield .06; }
   for (let n = 0; ; n++) {
     g.undoStack = [];      // nobody can undo the demo, so do not let it pile up
-    const flip = n % 2 ? x => 1 - x : x => x;
-    for (let i = 0; i < 3; i++) { brush(i === 1 ? 'oil' : 'house', 7); yield* quick(t => [flip(i % 2 ? 1 - t : t), .22 + .28 * i + .07 * Math.sin(t * TAU)], .26); }
-    for (let i = 0; i < 3; i++) { pour(n * 3 + i, .5, .09 + .27 * i); yield .09; }      // into the gaps between them
-    yield* smear('finger', t => [flip(.08 + .84 * t), .5 + .36 * Math.sin(t * TAU * 2)], .6);
-    yield* bang(n * 2, .5, eye);
-    yield* smear('bristle', t => [.5 + (.12 + .3 * t) * Math.cos(t * TAU * 1.5), eye + (.12 + .3 * t) * Math.sin(t * TAU * 1.5)], .7);
-    brush(QUICK[n % QUICK.length], 4); yield* quick(t => [flip(.95 - .9 * t), .3 + .2 * Math.sin(t * TAU * 1.5)], .45);
-    g.setTool('stamp'); g.size.stamp = 4;
-    for (let i = 0; i < 4; i++) { next(); g.opts.stamp.name = arts[(n * 5 + i * 3) % arts.length]; g.down(w * flip(.14 + .24 * i), h * (i % 2 ? .82 : .7)); g.up(); yield .1; }
-    yield* bang(n * 2 + 1, flip(.35), eye + .12);
-    yield* smear('streak', t => [flip(.9 - .8 * t), .25 + .5 * t + .15 * Math.sin(t * TAU * 2)], .5);
+    const flip = n % 2 ? x => 1 - x : x => x, one = STACKS[n % STACKS.length], two = STACKS[(n + 3) % STACKS.length];
+    for (let i = 0; i < 3; i++) { g.setTool('brush'); g.opts.brush.kind = i === 1 ? 'oil' : 'house'; g.size.brush = 7; next(); yield* quick(t => [flip(i % 2 ? 1 - t : t), .22 + .28 * i + .07 * Math.sin(t * TAU)], .22); }
+    for (let i = 0; i < 3; i++) { pour(n * 3 + i, .5, .09 + .27 * i); yield .06; }      // into the gaps between them
+    yield* smear('finger', t => [flip(.08 + .84 * t), .5 + .36 * Math.sin(t * TAU * 2)], .45);
+    yield* bang(one[0], flip(.3), eye, .24); yield* bang(one[1], flip(.7), eye + .1, .24); yield* bang(one[2], .5, eye, .34);
+    yield* smear('bristle', t => [.5 + (.12 + .3 * t) * Math.cos(t * TAU * 1.5), eye + (.12 + .3 * t) * Math.sin(t * TAU * 1.5)], .6);
+    yield* bang(two[0], flip(.65), eye, .24); yield* bang(two[1], flip(.3), eye + .1, .24); yield* bang(two[2], .5, eye, .34);
+    yield* smear('streak', t => [flip(.9 - .8 * t), .25 + .5 * t + .15 * Math.sin(t * TAU * 2)], .45);
   }
 }
 
