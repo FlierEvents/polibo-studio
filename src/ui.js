@@ -52,10 +52,8 @@ export const I = {
   match: '<circle cx="12" cy="12" r="8.500"/><circle class="f" cx="12" cy="3.500" r="3"/><circle class="f" cx="12" cy="20.500" r="3"/><path d="M12 8v8"/>',
   undo: '<path d="M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="M15 5l5 5-5 5 M20 10H10a6 6 0 0 0 0 12h3"/>', library: '<path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.500 13v7 M13 16.500h7"/>', files: '<path d="M5 3h10l4 4v14H5z M8 3v6h7V3 M8 21v-7h8v7"/>', play: '<path class="f" d="M7 4l13 8-13 8z"/>', stop: '<path class="f" d="M6 6h12v12H6z"/>', pause: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>', record: '<circle cx="12" cy="12" r="9"/><circle class="f" cx="12" cy="12" r="5"/>', hold: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>', full: '<path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/>', layers: '<path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle class="f" cx="12" cy="12" r="3"/>', shut: '<path d="M2 11c4 6 16 6 20 0 M6 15l-2 3 M12 16v3 M18 15l2 3"/>', drop: '<path d="M13 7l4 4 M11 9l4 4-8 8H3v-4z M14 6l2-2a2.500 2.500 0 0 1 4 4l-2 2"/>', swap: '<path d="M4 8h13l-3-3 M20 16H7l3 3"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle class="f" cx="9" cy="9" r="1.6"/><circle class="f" cx="15" cy="15" r="1.6"/><circle class="f" cx="15" cy="9" r="1.6"/><circle class="f" cx="9" cy="15" r="1.6"/>', reset: '<path d="M5 12a7 7 0 1 0 2.500-5.400 M4 4v4.500h4.500"/>', back: '<path d="M10 6l-6 6 6 6 M4 12h16"/>', close: '<path d="M6 6l12 12 M18 6L6 18"/>', plus: '<path d="M12 5v14 M5 12h14"/>', settings: '<path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
-const TOOL = { draw: ['Draw', 'D'], brush: ['Brush', 'B'], blast: ['Explode', 'K'], spray: ['Spray', 'S'], fill: ['Fill', 'F'], smear: ['Smear', 'W', 'Smear and effects'], stamp: ['Stamp', 'R'], clone: ['Clone', 'N'], text: ['Text', 'T'], select: ['Select', 'V'], wand: ['Wand', null, 'Magic wand: select everything of one color'], grab: ['Grab', 'G'], erase: ['Erase', 'E'] };
-// Smear and Effects share a button, which returns to the one used last. M goes straight to the effects.
-const RUBS = ['smear', 'mix'], titleOf = t => t === 'mix' ? 'Effects' : TOOL[t][0];
-export const KEYS = { ...Object.fromEntries(Object.entries(TOOL).filter(([, v]) => v[1]).map(([k, v]) => [v[1].toLowerCase(), k])), m: 'mix' };
+const TOOL = { draw: ['Draw', 'D'], brush: ['Brush', 'B'], blast: ['Explode', 'K'], spray: ['Spray', 'S'], fill: ['Fill', 'F'], mix: ['Effects', 'M'], smear: ['Smear', 'W'], stamp: ['Stamp', 'R'], clone: ['Clone', 'N'], text: ['Text', 'T'], select: ['Select', 'V'], wand: ['Wand', null, 'Magic wand: select everything of one color'], grab: ['Grab', 'G'], erase: ['Erase', 'E'] };
+export const KEYS = Object.fromEntries(Object.entries(TOOL).filter(([, v]) => v[1]).map(([k, v]) => [v[1].toLowerCase(), k]));
 // Quickest first. V walks through them.
 // Buttons that are really one way of selecting, given a place of their own in the toolbar.
 // They put the Select tool into that mode, and light up for as long as it is in it.
@@ -88,11 +86,11 @@ const LOOK_KEYS = ['tones', 'detail', 'mixed', 'recolor', 'recolorBy', 'along', 
 export class UI {
   // `app` is main.js: actions that need the browser (files, full screen, sound).
   constructor(g, app) {
-    this.lastOf = {}; this.rub = 'smear'; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
+    this.lastOf = {}; this.mixed = {};      // the relative last used in each family, the mixer last used by brush and on the whole page
     this.g = g; this.app = app; this.hues = 0; this.held = { 1: false, 2: false }; this.pairs = []; this.sets = []; this.thumbs = new Map(); this.undone = []; this.folder = 'Outside'; this.tab = 'Starters'; this.motion = 'hop'; this.unfolded = {}; this.slot = 1; this.kept = loadMine().map(unhex); this.recent = []; this.presets = loadPresets(); this.tries = {};
     const b = (id, label, fn) => el('button.icon', { id: 'm-' + id, title: label, ariaLabel: label, onclick: fn }, icon(I[id]));
     $('#menu').append(...isNative ? [b('home', 'My pictures', () => app.home())] : [], b('undo', 'Undo (Ctrl+Z)', () => g.undo()), b('redo', 'Redo (Ctrl+Shift+Z)', () => g.redo()), b('library', 'Library', () => this.library()), b('layers', 'Layers (L)', () => this.toggleLayers()), b('files', 'Save, open and print', () => this.files()), b('play', 'Play the picture (Y)', () => app.togglePlay()), el('span', { id: 'm-clock', hidden: true }), b('record', 'Record a clip', () => app.record()), b('hold', 'Pause the recording', () => app.holdClip()), b('pause', 'Pause (P)', () => app.pause(true)), ...isNative ? [] : [b('full', 'Full screen', () => app.fullscreen())], b('solid', 'Solid colors, no dots or dithering (O)', () => app.set('solid', !g.settings.solid)), b('settings', 'Settings', () => this.settings())); this.solidBtn(); this.recording();
-    for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k === 'smear' ? this.rub : k); } }, icon(I[k] ?? I['p_' + k]), label));
+    for (const [k, [label, key, title]] of Object.entries(TOOL)) $('#tools').append(el('button', { id: 't-' + k, title: key ? `${title || label} (${key})` : title || label, onclick: () => { app.sound.wake(); this.pickTool(k); } }, icon(I[k] ?? I['p_' + k]), label));
     // An ordinary mouse wheel only turns up and down. Over the two long strips it goes sideways.
     for (const id of ['#options', '#colors', '#setups']) $(id).addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $(id).scrollLeft += e.deltaY; }, { passive: true });
     // Watched on the window: the row may be redrawn under a finger that is holding a swatch.
@@ -114,9 +112,8 @@ export class UI {
   // --- the parts that follow the state ---
   refresh() {
     const g = this.g;
-    if (RUBS.includes(g.tool)) this.rub = g.tool;
     const picked = Object.values(PICK_TOOLS).includes(g.opts.select.how);
-    for (const k in TOOL) { const b = $('#t-' + k), on = PICK_TOOLS[k] ? g.tool === 'select' && g.opts.select.how === PICK_TOOLS[k] : k === 'select' ? g.tool === 'select' && !picked : k === 'smear' ? RUBS.includes(g.tool) : g.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const k in TOOL) { const b = $('#t-' + k), on = PICK_TOOLS[k] ? g.tool === 'select' && g.opts.select.how === PICK_TOOLS[k] : k === 'select' ? g.tool === 'select' && !picked : g.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     $('#m-undo').disabled = !g.undoStack.length; $('#m-redo').disabled = !g.redoStack.length; $('#m-play').replaceChildren(icon(g.playing ? I.stop : I.play)); $('#m-play').title = g.playing ? 'Stop' : 'Play the picture (Y)';
     this.knobs(); this.setups(); this.tray(); this.colors(); this.picks(); this.whole(); this.status(); this.floating(); this.more(); this.layers(); this.paints();
   }
@@ -248,7 +245,7 @@ export class UI {
     const before = this.wasBefore?.place === place ? this.wasBefore.v : null, wide = (pic, text, f, off) => el('button.line', { onclick: f, disabled: !!off }, icon(I[pic]), text), resetAll = wide('reset', 'Reset', () => reset(all)); resetAll.id = 'moreReset';
     syncs.push(() => resetAll.disabled = !all.some(moved)); const sync = () => { syncs.forEach(f => f()); if (t === 'fill') for (const r of document.querySelectorAll('#fill-rows .field')) r.follow(); };
     const note = { blast: 'For the next explosion. What is on the page stays as it is.', grab: it ? 'For the selected thing.' : 'For the next sticker. Select one to change it.', text: it ? 'For the selected words.' : 'For the next words.' }[t], y = this.moreTool === t ? box.scrollTop : 0; this.moreTool = t;
-    box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, titleOf(t)), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
+    box.replaceChildren(el('div.head', {}, el('div.title', {}, icon(I[t]), el('h2', {}, TOOL[t][0]), el('button.icon', { title: 'Close (C)', ariaLabel: 'Close the controls', onclick: () => this.toggleMore(false) }, icon(I.close))),
       el('div.acts', {}, wide('dice', 'Randomize', () => shuffle(all, c => half(c, any))), resetAll, wide('back', 'Go back', () => { const v = before, c = this.wasBefore.colors; keep(); this.wearColors(c); put(whole, c => v[c[0]]); }, !before))), ...note ? [el('p.note', {}, note)] : [], ...t === 'blast' && MODES[g.opts.blast.mode].best ? [this.bestOn(MODES[g.opts.blast.mode])] : [], ...['draw', 'brush', 'spray'].includes(t) ? [el('div', { id: 'stroke', ariaHidden: true })] : [], ...hasPresets(t) && this.presets[t].length ? [this.presetCard()] : [], ...cards); this.follow = () => { for (const k of [detailOf(g), quickOf(g), softOf(g)]) { const c = all.find(q => q[0] === k), i = c && $('#a-' + k); if (i) { i.value = value(c); fillRange(i); } } sync(); this.preview(); }; this.preview(); sync(); box.scrollTop = y;
   }
 
@@ -332,7 +329,7 @@ export class UI {
   setups() {
     const g = this.g, t = g.tool, box = $('#setups'), has = hasPresets(t); box.hidden = !has; if (!has) return;
     const list = this.presets[t], now = take(g), on = list.findIndex(p => same(p, now)), back = this.tries[t]?.length, key = [t, on, !!back, ...list.map(p => nameOf(t, p))].join('|'); if (key === this.setupKey) return;
-    const moved = this.setupKey?.split('|')[0] !== t || on >= 0, x = box.querySelector('.saved')?.scrollLeft || 0, name = titleOf(t), b = (id, pic, title, f, off) => el('button.line', { id, title, ariaLabel: title, disabled: !!off, onclick: f }, icon(I[pic])); this.setupKey = key;
+    const moved = this.setupKey?.split('|')[0] !== t || on >= 0, x = box.querySelector('.saved')?.scrollLeft || 0, name = TOOL[t][0], b = (id, pic, title, f, off) => el('button.line', { id, title, ariaLabel: title, disabled: !!off, onclick: f }, icon(I[pic])); this.setupKey = key;
     box.replaceChildren(el('div.do', {}, b('roll', 'dice', `Randomize ${name}: another kind and new controls (Shift+C)`, () => this.rollTool()), b('unroll', 'back', `Back to ${name} as it was (Shift+Z)`, () => this.lastSetup(), !back), b('keep', 'keep', `Save ${name} as it is now`, () => this.savePreset(), on >= 0)),
       el('div.saved', { role: 'group', ariaLabel: name + ' presets' }, ...list.length ? list.map((p, i) => el('button.line' + (i === on ? '.on' : ''), { id: 'preset-' + i, title: `Use preset ${i + 1}: ${nameOf(t, p)}`, ariaPressed: i === on, onclick: () => this.usePreset(i) }, `${i + 1} ${nameOf(t, p)}`)) : [el('span', {}, 'Saved presets go here')]));
     const row = box.querySelector('.saved'), mark = row.querySelector('.on'); row.scrollLeft = x; if (moved && mark) row.scrollLeft = Math.max(0, mark.offsetLeft - row.offsetLeft - 30);
@@ -422,17 +419,15 @@ export class UI {
       group(opt('Solid', f.kind === 'solid', () => f.kind = 'solid', 'f', () => make({}))); group([['linear', 'Blend'], ['radial', 'Round'], ['fan', 'Fan'], ['diamond', 'Diamond'], ['waves', 'Waves']].map(([k, l]) => opt(l, f.kind === 'blend' && f.shape === k, () => { f.kind = 'blend'; f.shape = k; }, 'fb' + k, () => make({ kind: 'blend', shape: k }, 80))));
       group(Object.keys(MONO).map(k => opt(cap(k), f.kind === 'mono' && f.pattern === k, () => { f.kind = 'mono'; f.pattern = k; }, 'fm' + k, () => make({ kind: 'mono', pattern: k })))); group(Object.keys(MULTI).map(k => opt(cap(k), f.kind === 'multi' && f.pattern === k, () => { f.kind = 'multi'; f.pattern = k; }, 'fu' + k, () => make({ kind: 'multi', pattern: k }))));
     }
-    if (RUBS.includes(t)) {
+    if (t === 'mix') {
       // Effects share their controls. Yours stay for the next effect; those of a preset do not.
       const swap = f => { const had = readyNow(g); f(); if (had) useReady(g, 'Normal'); };
-      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; }, on = to => { if (t !== 'mix') g.setTool('mix'); swap(() => go(to)); };
-      group(plain('Smear', () => g.setTool('smear'), t === 'smear'), plain('Effect brush', () => on('mini'), t === 'mix' && !isM), plain('Whole page', () => on('mega'), t === 'mix' && isM));
-      if (t === 'mix') {
-        if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
-        if (isM) group(named('Kind', dropdown({ ariaLabel: 'Kind of effect' }, Object.entries(FAMILIES).map(([k, [l]]) => [k, l]), this.mixKind || 'all', v => { this.mixKind = v; g.emit('change'); })));
-        if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way(), m.kind === k && this.ready()].flat()));
-        else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way(), m.kind === k && this.ready()].flat()));
-      }
+      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
+      group(plain('Brush', () => swap(() => go('mini')), !isM), plain('Whole page', () => swap(() => go('mega')), isM));
+      if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
+      if (isM) group(named('Kind', dropdown({ ariaLabel: 'Kind of effect' }, Object.entries(FAMILIES).map(([k, [l]]) => [k, l]), this.mixKind || 'all', v => { this.mixKind = v; g.emit('change'); })));
+      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way(), m.kind === k && this.ready()].flat()));
+      else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way(), m.kind === k && this.ready()].flat()));
     }
     if (t === 'smear') { group(Object.entries(SMEAR).map(([k, v]) => opt(v.label, o.smear.kind === k, () => o.smear.kind = k, 'sm' + k, () => { const s = new Studio({ w: 248, h: 152 }); s.page.data.set(this.sample().data); s.u = .8; s.tool = 'smear'; s.color = g.color; s.opts.smear.kind = k; s.size.smear = 5; s.settings.toolScale = 1.6; for (const y of [40, 76, 112]) { s.down(70, y); for (let i = 1; i <= 12; i++) s.move(70 + i * 11, y + 12 * Math.sin(i / 2)); s.up(); } return s.page; }))); }
     if (t === 'clone') {

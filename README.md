@@ -86,7 +86,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | | Mouse or touch | Keyboard |
 |---|---|---|
 | Paint | Drag | Arrow keys move, hold Space to paint |
-| Tools | Tap a button | D draw, B brush, S spray, F fill, W smear, M its effects, R stamp, N clone, T text, G grab, V select, E erase, K explode |
+| Tools | Tap a button | D draw, B brush, S spray, F fill, M effects, W smear, R stamp, N clone, T text, G grab, V select, E erase, K explode |
 | Colors and palettes | Tap your two colors | Q |
 | Matching colors | The six swatches beside them, or the little wheel | 1 to 6, H for the next, J for a matching second color |
 | Random colors, palette | Dice | U, Shift+U. Z goes back |
@@ -224,7 +224,7 @@ Color circles and the other modes with big colored shapes show the picture throu
 
 - **Shape** (first button for Draw, Brush, Erase and Clone) opens 35 tips: polygons, flat and slanted nibs, combs, dots, stars, hearts, gears, arrows and more. Solid tips leave a line; pictures like stars leave separate prints. **Leaves** can force either.
 - Under the shapes: turn, squash, point along the stroke, space between prints, mix of sizes, scatter.
-- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, its effects and Spray stop at 120.
+- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, Effects and Spray stop at 120.
 - To add a tip, add polygons inside a circle of radius 1 to `TIPS` in `src/tips.js`.
 
 ## Turning and varying explosions
@@ -311,7 +311,7 @@ The words become paint on a layer of their own. Brushes, effects, smears, explos
 
 ## Mixing with the layer behind
 
-Smear, its effects, Erase and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. Effects work with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and effects pick up the layers below too.
+Smear, Effects, Erase and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. Effects work with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and effects pick up the layers below too.
 
 ## The dots
 
@@ -372,7 +372,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
 | `src/blast.js` | The 72 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush and spray lays paint |
-| `src/mixers.js` | The effects of the Smear tool |
+| `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |
 | `src/blend.js` | Blend modes and ways to mix two colors |
 | `src/layers.js` | The layer list, masks, and looking down through the stack |
