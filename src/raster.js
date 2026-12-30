@@ -1,7 +1,7 @@
 // raster.js - paint made of pixels. Works on plain arrays, so it runs in Node.
 //
 // A bitmap is { w, h, data }, 4 bytes per pixel: red, green, blue, alpha.
-import { clamp, segDist } from './math.js';
+import { clamp } from './math.js';
 
 export const bitmap = (w, h) => {
   w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
@@ -53,17 +53,22 @@ export function polyCover(pts, w, h, put) {
 
 // Everything within r of the segment a-b: the exact path of a round brush.
 // Cover fades over one pixel at the rim, or over `soft` pixels for fuzzy tools.
-export function capsuleCover(ax, ay, bx, by, r, soft, w, h, put) {
+// `full(y, l, e)`, if given, takes each fully covered stretch whole, pixels l to e.
+export function capsuleCover(ax, ay, bx, by, r, soft, w, h, put, full) {
   const R = r + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + R));
   const y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + R));
-  const f = Math.max(1, soft);
-  const at = (x, y) => (r + .5 - segDist(x + .5, y + .5, ax, ay, bx, by)) / f;
+  const f = Math.max(1, soft), dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+  // segDist() written out, with a plain square root: hypot() is several times slower.
+  const at = (x, y) => { const X = x + .5 - ax, Y = y + .5 - ay, t = len2 ? clamp((X * dx + Y * dy) / len2) : 0, u = X - t * dx, v = Y - t * dy; return (r + .5 - Math.sqrt(u * u + v * v)) / f; };
   for (let y = y0; y <= y1; y++) {
+    // Only the part of the segment within R of this row can reach it, so start there and
+    // not at the corner of the box, which a slanted line leaves mostly empty.
+    let l = x0, e = x1; if (dy) { const p = clamp((y + .5 - ay - R) / dy), q = clamp((y + .5 - ay + R) / dy); l = Math.max(l, Math.floor(ax + Math.min(p * dx, q * dx) - R)); e = Math.min(e, Math.ceil(ax + Math.max(p * dx, q * dx) + R)); }
     // The shape has no dents, so in each row the fully covered part is one stretch. Walk
     // in from both sides until it is full, and skip the sums in the middle.
-    let l = x0, e = x1; for (; l <= e; l++) { const c = at(l, y); if (c >= 1) break; if (c > 0) put(l, y, c); }
+    for (; l <= e; l++) { const c = at(l, y); if (c >= 1) break; if (c > 0) put(l, y, c); }
     for (; e > l; e--) { const c = at(e, y); if (c >= 1) break; if (c > 0) put(e, y, c); }
-    for (; l <= e; l++) put(l, y, 1);
+    if (full) { if (l <= e) full(y, l, e); } else for (; l <= e; l++) put(l, y, 1);
   }
 }
 
@@ -164,6 +169,7 @@ export class Page {
   constructor(w, h, solid = true, shared = null) {
     this.w = w; this.h = h; this.solid = solid;
     this.data = new Uint8ClampedArray(w * h * 4); if (solid) this.data.fill(255);
+    this.ints = new Uint32Array(this.data.buffer);      // the same pixels, four bytes at a time
     this.base = shared ? shared.base : this.data.slice();
     this.mask = shared ? shared.mask : new Uint8Array(w * h);
     this.rub = false;      // true while an eraser works on film: remove paint, add none

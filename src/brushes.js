@@ -63,12 +63,23 @@ const softNow = g => g.tool === 'brush' ? g.adv.brush.soft : 0;
 const thin = (g, x, y) => 1 - .9 * softNow(g) * Math.min(1, x * x + y * y);
 // A line in any color, painted straight on, for brushes that mix many colors.
 export function rawLine(g, ax, ay, bx, by, r, col, a = 1) {
-  capsuleCover(ax, ay, bx, by, r, Math.max(1, softNow(g) * r * 2), g.w, g.h, (x, y, c) => over(g.page.data, (y * g.w + x) * 4, col[0], col[1], col[2], c * a));
-  g.page.mark(Math.min(ax, bx) - r - 2, Math.min(ay, by) - r - 2, Math.max(ax, bx) + r + 2, Math.max(ay, by) + r + 2);
+  const p = g.page, d = p.data, w = g.w, [R, G, B] = col;
+  // Inside, solid paint is one color: work out the first pixel and repeat it along the row.
+  capsuleCover(ax, ay, bx, by, r, Math.max(1, softNow(g) * r * 2), w, g.h, (x, y, c) => over(d, (y * w + x) * 4, R, G, B, c * a),
+    (y, l, e) => { const i = y * w + l, n = y * w + e; if (a >= 1) { over(d, i * 4, R, G, B, 1); p.ints.fill(p.ints[i], i, n + 1); } else for (let j = i; j <= n; j++) over(d, j * 4, R, G, B, a); });
+  p.mark(Math.min(ax, bx) - r - 2, Math.min(ay, by) - r - 2, Math.max(ax, bx) + r + 2, Math.max(ay, by) + r + 2);
 }
 // Let paint build up: each pass covers part of what is still uncovered, so the
 // cover creeps toward full and never jumps past it (exponential approach).
 const soak = (g, x, y, c, col, opacity) => { const m = g.page.mask[y * g.w + x] / 255; g.page.cover(x, y, m + (1 - m) * c, col, opacity); };
+// The same for the round tip, straight onto page p, skipping what is already full.
+const soakAt = (p, x, y, c, col, opacity) => { const m = p.mask[y * p.w + x]; if (m < 255) p.cover(x, y, m / 255 + (1 - m / 255) * c, col, opacity); };
+// Visit every pixel within R of the middle, row by row: f(x, y, how far right, how far down).
+function inRound(w, h, cx, cy, R, f) {
+  for (let y = Math.max(0, Math.ceil(cy - R - .5)), y1 = Math.min(h - 1, Math.floor(cy + R - .5)); y <= y1; y++) {
+    const dy = y + .5 - cy, half = Math.sqrt(R * R - dy * dy); for (let x = Math.max(0, Math.ceil(cx - half - .5)), x1 = Math.min(w - 1, Math.floor(cx + half - .5)); x <= x1; x++) f(x, y, x + .5 - cx, dy);
+  }
+}
 const every = (st, len, gap, f) => { gap /= st.amount ?? 1; st.left = (st.left ?? 0) + len; while (st.left >= gap) { st.left -= gap; f(1 - st.left / Math.max(len, 1e-6)); } };
 // A big brush has more hairs, not fatter ones. Hairs share out the area, so four times as
 // many need half the thickness each.
@@ -112,7 +123,9 @@ export const REAL = {
     } } },
   water: { label: 'Watercolor', seg(g, st, a, b, r) {
     if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .3, (cx, cy, ang, z, strong) => {
-      const n = patch(1.6, g.rand() * 99), k = softNow(g); eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 * (1 - k * e * e) + .16 * (1 - k) * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+      const n = patch(1.6, g.rand() * 99), k = softNow(g), p = g.page, col = g.color;
+      if (!g.tip) inRound(g.w, g.h, cx, cy, z * 1.35, (x, y, dx, dy) => { const lx = dx / z, ly = dy / z, e = Math.sqrt(lx * lx + ly * ly) / (.8 + .55 * n(lx, ly)); if (e < 1) { const q = e * e; soakAt(p, x, y, .07 * (1 - k * q) + .16 * (1 - k) * q * q * q, col, .62); } });
+      else eachOut(g.tip, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 * (1 - k * e * e) + .16 * (1 - k) * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r * .3, r * .3, t => {
       const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), s = g.rand() * 99;
       // A puddle's edge: a circle whose radius is wobbled by smooth noise.
@@ -136,8 +149,9 @@ export const REAL = {
     if (g.tip?.prints) return streaky(g, st, a, b, r, (k, x, y) => hash2(k, 3) > .3 && paperAt(g, x, y) + hash2(x, y) * .5 > .5 ? g.color : null, .9);
     const T = turnOf(g, st, a, b, r), W = r * .035 / Math.sqrt(hairs(g, r)) + .3;
     st.dry = (st.dry ?? 0) + Math.hypot(b[0] - a[0], b[1] - a[1]) / (g.u * 700 * Math.max(1, r / (40 * g.u)));   // runs out of paint
-    for (const [x, y, , k] of bristles(g, st, 60, r)) if (k > st.dry) capsuleCover(...hair(a, b, x, y, r, T), W, Math.max(1, softNow(g) * W * 2), g.w, g.h,
-      (px, py, c) => paperAt(g, px, py) + hash2(px, py) * .5 > .62 && g.page.cover(px, py, c * thin(g, x, y), g.color, .9));
+    const p = g.page, col = g.color; for (const [x, y, , k] of bristles(g, st, 60, r)) if (k > st.dry) { const share = thin(g, x, y); capsuleCover(...hair(a, b, x, y, r, T), W, Math.max(1, softNow(g) * W * 2), g.w, g.h,
+      // Look at the paper only where this hair would add paint: hairs overlap a lot.
+      (px, py, c) => Math.round(c * share * 255) > p.mask[py * p.w + px] && paperAt(g, px, py) + hash2(px, py) * .5 > .62 && p.cover(px, py, c * share, col, .9)); }
     g.page.mark(Math.min(a[0], b[0]) - r - 2, Math.min(a[1], b[1]) - r - 2, Math.max(a[0], b[0]) + r + 2, Math.max(a[1], b[1]) + r + 2); } },
   sponge: { label: 'Sponge', seg(g, st, a, b, r) {
     if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .9, (cx, cy, ang, z) => { const n = patch(Math.min(16, 5 * Math.sqrt(Math.max(1, z / HUGE))), g.rand() * 99);
@@ -149,12 +163,13 @@ export const REAL = {
       g.page.mark(cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1);
     }); } },
   air: { label: 'Airbrush', seg(g, st, a, b, r) {
-    if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .2, (cx, cy, ang, z, strong) => { eachOut(g.tip || DISC, cx, cy, z, ang, g.w, g.h, (x, y, d) => soak(g, x, y, Math.min(.9, .16 * strong * puff(g, d * d)), g.color, 1), 1.27); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+    if (g.tip) return dabs(g, st, a, b, r, r * .2, (cx, cy, ang, z, strong) => { eachOut(g.tip, cx, cy, z, ang, g.w, g.h, (x, y, d) => soak(g, x, y, Math.min(.9, .16 * strong * puff(g, d * d)), g.color, 1), 1.27); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+    // A round puff depends only on the distance, so work the hill out once, in 1024 steps.
+    const N = 1024, hill = Float32Array.from({ length: N + 1 }, (_, i) => .16 * puff(g, (i + .5) / N * 1.6)), R = r * Math.sqrt(1.6), s = N / (R * R), p = g.page, col = g.color;
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r * .2, r * .2, t => {
-      const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), X = Math.ceil(r * 1.3);
-      for (let y = -X; y <= X; y++) for (let x = -X; x <= X; x++) { const px = cx + x | 0, py = cy + y | 0, q = (x * x + y * y) / (r * r);
-        if (px >= 0 && py >= 0 && px < g.w && py < g.h && q < 1.6) soak(g, px, py, .16 * puff(g, q), g.color, 1); }
-      g.page.mark(cx - X, cy - X, cx + X, cy + X);
+      const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t);
+      inRound(g.w, g.h, cx, cy, R, (x, y, dx, dy) => soakAt(p, x, y, hill[(dx * dx + dy * dy) * s | 0], col, 1));
+      p.mark(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1);
     }); } }
 };
 

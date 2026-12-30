@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { COOKIES, SHAPES, Studio, TOOLS } from '../src/game.js';
 import { MEDIA, MOVING, REAL, SPRAY, STYLES, WACKY } from '../src/brushes.js';
-import { flood, polyCover } from '../src/raster.js';
+import { capsuleCover, flood, polyCover } from '../src/raster.js';
 import { MEGA, MINI } from '../src/mixers.js';
 import { MONO, MULTI } from '../src/patterns.js';
-import { inPoly, rng } from '../src/math.js';
+import { inPoly, rng, segDist } from '../src/math.js';
 import { ART, artBitmap, editGrid, EDITED, saveGrid } from '../src/art.js';
 
 const make = o => new Studio({ w: 240, h: 160, ...o });
@@ -14,6 +14,14 @@ const drag = (g, ...p) => { g.down(...p[0]); p.slice(1).forEach(q => g.move(...q
 const undoable = (g, act) => { const a = g.page.data.slice(); act(); g.settle(); const b = g.page.data.slice(); expect(same(a, b)).toBe(false); g.undo(); expect(same(a, g.page.data)).toBe(true); g.redo(); expect(same(b, g.page.data)).toBe(true); };
 
 test('polygon fill matches a point-by-point count', () => { const r = rng(9), pts = Array.from({ length: 7 }, () => [r() * 60, r() * 60]); let a = 0, b = 0; polyCover(pts, 60, 60, (x, y, c) => a += c); for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) if (inPoly((x + .5) / 4, (y + .5) / 4, pts)) b += 1 / 16; expect(a).toBeCloseTo(b, -1); });
+test('a thick line matches a point-by-point count, with and without whole stretches', () => {
+  const r = rng(4), w = 60, h = 50; for (let n = 0; n < 60; n++) {
+    const a = [r() * 80 - 10, r() * 70 - 10], b = n % 5 ? [r() * 80 - 10, r() * 70 - 10] : a, R = r() * 14 + .3, soft = n % 3 ? 1 : R, one = new Float32Array(w * h), two = new Float32Array(w * h), want = new Float32Array(w * h);
+    capsuleCover(...a, ...b, R, soft, w, h, (x, y, c) => one[y * w + x] += c); capsuleCover(...a, ...b, R, soft, w, h, (x, y, c) => two[y * w + x] += c, (y, l, e) => { for (let x = l; x <= e; x++) two[y * w + x] += 1; });
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) want[y * w + x] = Math.max(0, Math.min(1, (R + .5 - segDist(x + .5, y + .5, ...a, ...b)) / Math.max(1, soft)));
+    expect(one.every((v, i) => Math.abs(v - want[i]) < 1e-5)).toBe(true); expect(same(one, two)).toBe(true);
+  }
+});
 test('flood fill matches a simple four-neighbour search', () => {
   const r = rng(2), w = 50, h = 40, d = new Uint8ClampedArray(w * h * 4).fill(255); for (let i = 0; i < w * h; i++) if (r() < .35) d[i * 4] = 0; d[(20 * w + 25) * 4] = 255;
   const { count } = flood({ w, h, data: d }, 25, 20, 10), seen = new Set([20 * w + 25]), q = [20 * w + 25]; while (q.length) { const i = q.pop(), x = i % w; for (const n of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (n >= 0 && n < w * h && !seen.has(n) && d[n * 4] === 255) { seen.add(n); q.push(n); } }
