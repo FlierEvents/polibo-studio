@@ -473,7 +473,7 @@ export const MODES = {
   taffy: liquid('taffy', 'Taffy pull', 'Pulls the paint sideways into long strands', 'Words and single shapes with room beside them', 'shapes', { flow: 'shift', flowStep: 90, trail: 3, trailGap: .22, area: 240 }),
   tunnel: liquid('tunnel', 'Print tunnel', 'Small prints of the whole picture, one inside the other, every other one a negative', 'A finished picture', 'petals', { flow: 'negative', flowSoft: 0, flowPaper: 'change', area: 280 }),
   bubbles: liquid('bubble', 'Rising bubbles', 'Round lenses swell up, with a negative ring in each', 'Dots, flowers and other small patterns', 'petals', { flow: 'negative', flowStep: 60, flowSoft: .1, area: 240 }),
-  funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow and its colors trade places', 'Faces, animals, words, plaid', 'plaid', { flow: 'trade', flowStep: 40, area: 420 }),
+  funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow, like in a bent mirror', 'Faces, animals, words, plaid', 'plaid', { flow: 'none', flowStep: 40, area: 420 }),
   wetglass: liquid('glass', 'Wet glass', 'Long panes of the picture shoot past each other, all one way', 'Full pages with many colors, and photos', 'terrazzo', { turn: 25, area: 320 }),
   hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 }),
   // --- 1998 style. Big flat colors, chunky pixels, hard edges and choppy motion: how a paint

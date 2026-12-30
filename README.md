@@ -202,7 +202,7 @@ Thirteen explosions treat the picture as wet paint. They work in an area you cho
 | Taffy pull | Sideways strands | Words and single shapes |
 | Print tunnel | Small prints of the picture, one inside the other | A finished picture |
 | Rising bubbles | Lenses with a negative ring | Dots, flowers, small patterns |
-| Funhouse mirror | Wide and narrow, colors trading places | Faces, words, plaid |
+| Funhouse mirror | Wide and narrow, like in a bent mirror | Faces, words, plaid |
 | Wet glass | Long panes that shoot past each other, all one way | Full pages, photos |
 | Hot wax | Long tongues of paint, thrown one way | Solid shapes, full pages |
 
