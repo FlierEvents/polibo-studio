@@ -79,7 +79,7 @@ const NORMAL = advDefaults();
 export const loadControls = () => { try { return JSON.parse(read('controls-2')) || {}; } catch { return {}; } };
 export const saveControls = g => { try {
   const moved = (now, rest, skip = []) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== rest[k] && !skip.includes(k))), some = l => Object.fromEntries(l.filter(q => Object.keys(q[1]).length));
-  const adv = some(Object.keys(g.adv).filter(t => t !== 'blast').map(t => [t, moved(g.adv[t], NORMAL[t])])), blasts = some(Object.keys(MODES).map(m => [m, moved(g.ownControls(m), normalOf(m), LOFI)]));
+  const adv = some(Object.keys(g.adv).filter(t => t !== 'blast').map(t => [t, moved(g.adv[t], NORMAL[t])])), blasts = some(Object.keys(MODES).map(m => [m, moved(m === g.opts.blast.mode && g.rolled || g.ownControls(m), normalOf(m), LOFI)]));
   localStorage.setItem(APP + '-controls-2', JSON.stringify({ adv, blasts, colorMode: g.colorMode, match: g.match, mood: g.mood, shapes: g.shapes }));
 } catch { /* not allowed here */ } };
 // Shape controls as saved, keeping only names and values that still make sense.

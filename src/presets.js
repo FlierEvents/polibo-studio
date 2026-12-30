@@ -59,7 +59,7 @@ export const wildShape = c => c[0] === 'corners' ? one([3, 4, 5, 6, 8, 11, 16]) 
 export const half = (c, f = tame) => c[0] === 'soft' && c[4] === 1 ? Math.round(Math.random() * 20) / 20 : Math.random() < .5 ? f(c) : c[2];
 // The whole tool: another kind, and new controls for it. The size stays under your finger.
 export function roll(g, t = g.tool) {
-  const now = take(g, t), opts = { ...now.opts, ...TOOLS[t].roll(now.opts) }, rest = normal(t, opts); put(g, { opts, size: now.size, adv: rest }, t);
+  const now = take(g, t), opts = { ...now.opts, ...TOOLS[t].roll(now.opts) }, rest = normal(t, opts), had = t === 'blast' && { ...g.ownControls(opts.mode) }; put(g, { opts, size: now.size, adv: rest }, t); if (had) g.rolled = had;
   for (const c of ADV[t]) if (NEEDS[t]?.[c[0]]?.(g) ?? true) g.adv[t][c[0]] = half(c.with(2, rest[c[0]]));
   if (t === 'stamp') for (const c of GEO) if (geoOf(opts.name).includes(c[0])) g.setShape(opts.name, c[0], half(c, wildShape));
 }

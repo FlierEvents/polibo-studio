@@ -340,12 +340,12 @@ export class UI {
   // under: the explosion it landed on, and the controls that one had, which come back too.
   // same: only the controls changed, so the picker can stay in the group it shows.
   jump(f, same) {
-    const g = this.g, t = g.tool, was = { ...take(g), colors: [g.color, g.color2], ...t === 'stamp' && { shapes: structuredClone(g.shapes) } }, blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
+    const g = this.g, t = g.tool, was = { ...take(g), rolled: g.rolled, colors: [g.color, g.color2], ...t === 'stamp' && { shapes: structuredClone(g.shapes) } }, blasts = { ...g.blasts }; f(); if (t === 'blast') { const m = g.opts.blast.mode; if (m !== was.opts.mode) was.under = [m, blasts[m]]; }
     this.tries[t] = [...this.tries[t] || [], was].slice(-20); this.jumped(same);
   }
   jumped(same) { this.wasBefore = null; this.moreKey = null; this.showOn = !same; const g = this.g, o = g.opts; if (g.tool === 'blast' && !same) this.kind = 'all'; if (g.tool === 'mix' && !same) this.mixKind = 'all'; if (g.tool === 'stamp' && !(o.stamp.name in FOLDERS[this.folder])) this.folder = Object.keys(FOLDERS).find(k => o.stamp.name in FOLDERS[k]) || this.folder; this.app.keepControls(); g.emit('change'); }
   rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => { roll(g); this.diceColors(); }); g.report('corner', { i: Math.random() * 7 | 0 }); }
-  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.shapes) g.shapes = was.shapes; this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
+  lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (g.tool === 'blast') g.rolled = was.rolled; if (was.shapes) g.shapes = was.shapes; this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
   // STYLE AND PRESET of the chosen explosion or effect, under the big dice (beside it on a phone).
   // Style picks a relative that shares its button. Preset lists the ready-made setups, which

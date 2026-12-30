@@ -69,7 +69,7 @@ let nextId = 1;
 export class Studio {
   constructor({ w, h, u, settings = {}, services = {}, seed = 7, calm = false, adv = {} }) {
     this.adv = advDefaults(); for (const t in adv) if (this.adv[t]) Object.assign(this.adv[t], adv[t]);
-    this.blasts = {};      // the controls of every explosion but the chosen one, whose controls are in adv.blast
+    this.rolled = null; this.blasts = {};      // the controls of every explosion but the chosen one, whose controls are in adv.blast
     this.colorMode = 'mine'; this.match = 'opposite'; this.mood = 'palette';      // which colors count as matching, and what the dice pick from
     this.keys = {}; this.zoom = 1;      // keys: which of Shift, Ctrl and Alt are down. zoom: how much larger the page is shown
     this.settings = { ...DEFAULTS, ...settings }; this.services = { text: blockText, words: (w, px) => blockText({ ...w, size: px, color: w.c1 }), ...services };
@@ -836,7 +836,8 @@ export class Studio {
   get blastControls() { return this.controlsFor(this.opts.blast.mode); }
   // Each explosion has controls of its own. One you have not changed yet has its normal ones.
   ownControls(mode) { return mode === this.opts.blast.mode ? this.adv.blast : this.blasts[mode] ?? normalOf(mode); }
-  setBlast(mode) { const next = { ...this.ownControls(mode) }; this.blasts[this.opts.blast.mode] = this.adv.blast; this.adv.blast = next; this.opts.blast.mode = mode; }
+  // What the dice rolled goes when you leave: `rolled` is what that explosion had before.
+  setBlast(mode) { const next = { ...this.ownControls(mode) }; this.blasts[this.opts.blast.mode] = this.rolled ?? this.adv.blast; this.rolled = null; this.adv.blast = next; this.opts.blast.mode = mode; }
   // Does the paper behind this explosion count as "nothing"? On film, white does.
   isFilm(b, page, part) { return part?.how === 'out' || !page.solid && b.ctl.behind === 'white'; }
   clearParts(bl) { for (const q of bl.parts) { const p = byId(this.layers, q.id)?.page; if (!p) continue; if (q.how) { p.data.set(this.within(q, null, bl.b, p)); p.markAll(); continue; } if (this.isFilm(bl.b, p)) p.data.fill(0); else { const d = p.data, c = bl.b.paper; for (let i = 0; i < d.length; i += 4) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; } } p.markAll(); } }
