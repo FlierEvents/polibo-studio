@@ -422,7 +422,7 @@ export class UI {
     if (t === 'mix') {
       // Effects share their controls. Yours stay for the next effect; those of a preset do not.
       const swap = f => { const had = readyNow(g); f(); if (had) useReady(g, 'Normal'); };
-      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative('Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
+      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative(isM ? 'Style' : 'Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
       group(plain('Brush', () => swap(() => go('mini')), !isM), plain('Whole page', () => swap(() => go('mega')), isM));
       if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
       if (isM) group(named('Kind', dropdown({ ariaLabel: 'Kind of effect' }, Object.entries(FAMILIES).map(([k, [l]]) => [k, l]), this.mixKind || 'all', v => { this.mixKind = v; g.emit('change'); })));

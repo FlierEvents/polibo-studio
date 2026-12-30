@@ -26,7 +26,18 @@ export const BRUSH_KIN = {
   magnify: ['Magnify', { bulge: 'Magnify', pinch: 'Pinch' }],
   light: ['Light', { bright: 'Lighter', shade: 'Darker' }]
 };
-export const PAGE_KIN = { magnify: ['Magnify', { fisheye: 'Magnify', pinch: 'Pinch' }] };
+export const PAGE_KIN = {
+  magnify: ['Magnify', { fisheye: 'Magnify', pinch: 'Pinch' }],
+  mirror: ['Mirror', { mirror: 'Side to side', flip: 'Upside down', four: 'Four ways', corner: 'Folded corner', halls: 'Hall of mirrors' }],
+  ripple: ['Ripple', { ripple: 'Waves', rings: 'Water rings', wobble: 'Wobble' }],
+  planet: ['Little planet', { planet: 'Rolled up', unroll: 'Unrolled' }],
+  blocks: ['Blocks', { blocks: 'Squares', hexes: 'Honeycomb' }],
+  cut: ['Cut up', { shuffle: 'Shuffled tiles', slices: 'Slipped slices', tornvideo: 'Torn video' }],
+  blur: ['Blur', { soften: 'Soft', glowing: 'Glow', rush: 'Rushing', frosted: 'Frosted glass' }],
+  sketch: ['Sketch', { sketch: 'Pencil', inked: 'Inked outlines', hatched: 'Pen hatching' }],
+  hue: ['New colors', { hue: 'Shifted', swap: 'Traded' }],
+  steps: ['Few shades', { steps: 'Even steps', popcolor: 'Poster' }]
+};
 
 export const familyOf = (families, key) => Object.keys(families).find(f => key in families[f][1]);
 // One entry per button. A family stands where its first relative was, and offers the one in
