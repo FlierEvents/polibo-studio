@@ -34,7 +34,7 @@ export function colorStep([r, g, b]) {
 // bits = struck pieces, slide = grit, chips = little electronic chirps.
 const BLASTS = {
   firecracker: ['clay', 'bits'], rings: ['metal', 'bits'], bullseye: ['glass', 'bits'], colorburst: ['glass', 'bits'], fireworks: ['clay', 'bits'], splats: ['clay', 'slide'], sunburst: ['wood', 'slide'], strips: ['wood', 'slide'],
-  flyout: ['glass', 'bits'], flock: ['wood', 'slide'], chain: ['clay', 'bits'], glass: ['glass', 'bits'], popcorn: ['wood', 'bits'], bricks: ['clay', 'bits'], confetti: ['wood', 'bits'], apart: ['wood', 'slide'], flip: ['wood', 'bits'], melt: ['clay', 'slide'], popart: ['wood', 'bits'],
+  flyout: ['glass', 'bits'], flock: ['wood', 'slide'], chain: ['clay', 'bits'], glass: ['glass', 'bits'], popcorn: ['wood', 'bits'], bricks: ['clay', 'bits'], confetti: ['wood', 'bits'], apart: ['wood', 'slide'], flip: ['wood', 'bits'], dominoes: ['wood', 'bits'], melt: ['clay', 'slide'], popart: ['wood', 'bits'],
   neon: ['glass', 'chips'], flowers: ['wood', 'bits'], poppers: ['wood', 'bits'], volcano: ['clay', 'slide'], frames: ['wood', 'bits'], checker: ['wood', 'bits'], diamonds: ['glass', 'bits'], lift: ['wood', 'slide'], vacuum: ['metal', 'slide'], bounce: ['wood', 'bits'],
   pixelpop: ['metal', 'chips'], dissolve: ['metal', 'chips'], mosaic: ['metal', 'chips'], glitch: ['metal', 'chips'],
   inverse: ['metal', 'chips'], plates: ['wood', 'chips'], trails: ['glass', 'chips'], interlace: ['metal', 'slide'], negative: ['glass', 'chips'], dotscreen: ['clay', 'chips'], blocksmear: ['metal', 'slide'],

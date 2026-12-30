@@ -263,13 +263,29 @@ export const MODES = {
     move: (p, a, s) => { const k = (1 - Math.exp(-2.2 * a)) * .55; s.x += (p.cx - p.ox) * k; s.y += (p.cy - p.oy) * k; s.rot = p.spin * .05 * k; }
   },
   flip: {
-    label: 'Domino flip', about: 'Tiles turn over to their colored backs',
+    label: 'Tile flip', about: 'Tiles turn over to their colored backs',
     shapes: o => tiles(o.w, o.h, 40 * o.u * o.q, (i, j, s = 40 * o.u * o.q) => [inPage(rect(i * s, j * s, s, s), o.w, o.h)]),
     delay: (o, d) => d / (BLAST.wave * .55 * o.u), round: 0, life: 1.3, peek: .6,
     init: (p, o, d, i) => { p.color = goldenColor(i); },
     // Turning a card seen from the front: its width is the cosine of the angle,
     // and a negative cosine means we are looking at the back.
     move: (p, a, s) => { const c = Math.cos(Math.min(a * 2.6, Math.PI)); s.sx = Math.abs(c); s.mix = c < 0 ? 1 : 0; const e = 1 - smooth((a - .75) / .5); s.sx *= e; s.sy *= e; }
+  },
+  dominoes: {
+    label: 'Dominoes', about: 'Rows of tall tiles knock each other over', peek: .85,
+    shapes: o => { const a = 24 * o.u * o.q, b = 62 * o.u * o.q, out = []; for (let j = 0; j * b < o.h; j++) for (let i = 0; i * a < o.w; i++) out.push(inPage(rect(i * a, j * b, a, b), o.w, o.h)); return out; },
+    // The fall runs along each row, and a little later in rows farther from the tap.
+    delay: (o, d, c) => (Math.abs(c[0] - o.x) * 1.8 + Math.abs(c[1] - o.y) * .8) / (BLAST.wave * o.u), round: 0, life: 2.4, even: true, inward: true, bare: true, spin: 0,
+    // A tile lies on top of the one it knocked over.
+    order: (p, q) => q.delay - p.delay,
+    init: p => { p.dir = p.cx < p.ox ? -1 : 1; p.foot = [p.dir * Math.max(...p.pts.map(q => q[0] * p.dir)), Math.max(...p.pts.map(q => q[1]))]; },
+    // TIPPING OVER. A tile turns about its foot, the bottom corner on the side it falls to. The
+    // foot stays put, so the middle goes to   foot - R(angle) foot.   It starts slowly, like
+    // anything that tips, hits its neighbor and bounces once. Then the whole heap drops.
+    move: (p, a, s) => {
+      const k = a * 2 * Math.sqrt(p.f), t = p.dir * 1.4 * (k < 1 ? k * k : 1 - .12 * Math.sin(Math.min(1, (k - 1) * 2.5) * Math.PI)), r = rotate(...p.foot, t), late = Math.max(0, a - 1.15);
+      s.x = p.cx + p.foot[0] - r[0]; s.y = p.cy + p.foot[1] - r[1] + .9 * BLAST.gravity * p.u * late * late; s.rot = t;
+    }
   },
   melt: {
     label: 'Melt', about: 'Runs down the page like wet paint',
@@ -590,7 +606,7 @@ export const GROUPS = {
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
   retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'smokebomb', 'mushroomcloud', 'accordion', 'foldover', 'wackybend']],
-  slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],
+  slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip', 'dominoes']],
   color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
 };
 
