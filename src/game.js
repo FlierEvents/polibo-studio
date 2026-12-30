@@ -29,11 +29,11 @@ import { byId, composite, isPlain, makeLayer, mergeInto, MOST_LAYERS, pixelAt } 
 
 const ART_NAMES = Object.keys(ART);
 
-export const TOOLS = ['draw', 'brush', 'spray', 'fill', 'mix', 'smear', 'stamp', 'clone', 'text', 'grab', 'cut', 'erase', 'blast', 'select'];
+export const TOOLS = ['draw', 'brush', 'spray', 'fill', 'mix', 'smear', 'stamp', 'clone', 'text', 'grab', 'erase', 'blast', 'select'];
 // Tools that paint on the page. While something is selected they only reach inside it.
 const PAINTERS = ['draw', 'brush', 'spray', 'fill', 'mix', 'smear', 'stamp', 'clone', 'erase'];
 export const SHAPES = { free: 'Freehand', line: 'Line', curve: 'Curve', rect: 'Rectangle', oval: 'Oval', poly: 'Polygon' };
-export const COOKIES = {   // cookie cutters: outlines around (0,0), about 1 wide each way
+export const COOKIES = {   // shapes to select with: outlines around (0,0), about 1 wide each way
   heart: Array.from({ length: 48 }, (_, i) => { const t = i / 48 * TAU; return [Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 15]; }),
   star: Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - TAU / 4, r = i & 1 ? .45 : 1; return [r * Math.cos(a), r * Math.sin(a)]; }),
   // FOURIER SHAPES: a circle whose radius is nudged by cosine waves.
@@ -41,7 +41,7 @@ export const COOKIES = {   // cookie cutters: outlines around (0,0), about 1 wid
   blob: Array.from({ length: 72 }, (_, i) => { const a = i / 72 * TAU, r = .8 + .12 * Math.cos(2 * a + 1) + .08 * Math.cos(3 * a) + .05 * Math.cos(5 * a + 2); return [r * Math.cos(a), r * Math.sin(a)]; }),
   gem: [[-.6, -.8], [.6, -.8], [1, -.2], [0, 1], [-1, -.2]]
 };
-// A cutter gets the same blunt corners as the stamps.
+// These shapes get the same blunt corners as the stamps.
 const CORNERS = { heart: 10, flower: 18, blob: 8 }, cookie = (name, off, soft) => off ? roundCorners(nudge(fewer(COOKIES[name], CORNERS[name] || 99).map(p => [p[0] * 16, p[1] * 16]), Math.min(2, off), seedOf(name) % 997, 0).map(p => [p[0] / 16, p[1] / 16]), soft * .3) : COOKIES[name];
 export const MOTIONS = { hop: 'Hop', sway: 'Sway', spin: 'Spin', drift: 'Drift', pulse: 'Pulse', drive: 'Drive across' };
 
@@ -76,12 +76,12 @@ export class Studio {
     this.calm = calm; this.rand = rng(seed); this.handlers = {};
     this.ink = null; this.tool = 'draw'; this.color = PALETTE.colors[12]; this.color2 = PALETTE.colors[19]; this.paper = 'drawing'; this.pageSound = null;
     this.shapes = { all: {}, each: {} };
-    this.size = { draw: 2, brush: 3, spray: 3, mix: 4, stamp: 2, erase: 3, cut: 3, smear: 3, clone: 3 };
+    this.size = { draw: 2, brush: 3, spray: 3, mix: 4, stamp: 2, erase: 3, smear: 3, clone: 3 };
     this.opts = {
       draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'house', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
       fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
       stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', look: null },
-      grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false, to: 'sticker' }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
+      grab: { what: 'things', pull: 'keep' }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new', shape: 'heart' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
     };
     this.resize(w, h, u);
   }
@@ -264,13 +264,12 @@ export class Studio {
     this.guy = false; this.shut = false; this.began = this.undoStack.length;
     const t = this.tool, st = { p: [x, y], start: [x, y], pts: [[x, y]] };
     if (t === 'draw' && this.bend) { this.stroke = { ...this.bend, bending: true }; return this.move(x, y); }
-    if (t === 'draw' && this.opts.draw.shape === 'poly' || (t === 'cut' && this.opts.cut.shape === 'poly') || (t === 'select' && this.opts.select.how === 'poly' && !this.keys.ctrl)) return this.polyTap(x, y);
+    if (t === 'draw' && this.opts.draw.shape === 'poly' || (t === 'select' && this.opts.select.how === 'poly' && !this.keys.ctrl)) return this.polyTap(x, y);
     if (t === 'grab' || t === 'text' && this.hit(x, y)) return this.grabDown(x, y);
     if (t === 'text') { const l = this.wordsAt(x, y); if (l) { this.pickLayer(l.id); this.emit('words'); return; } if (this.opts.text.look) { this.addWords(this.opts.text.look, x, y); return; } }
     if (t === 'text') return this.addText(x, y);
     if (t === 'blast') return this.explode(x, y);
     if (t === 'select') { if (this.opts.select.how === 'wand') return this.wand(x, y, { add: this.keys.ctrl || this.keys.shift || this.keys.alt || this.opts.select.add !== 'new' }); if (this.keys.ctrl && this.opts.select.how !== 'pen') return this.wand(x, y, { add: true }); return this.pickDown(x, y); }
-    if (t === 'cut') { if (COOKIES[this.opts.cut.shape]) { const s = sizeOf(SIZES, this.size.cut) * 3 * this.u; return this.cutOut(cookie(this.opts.cut.shape, this.settings.wonk, this.settings.soft).map(p => rotate(p[0] * s, p[1] * s, this.adv.cut.angle * Math.PI / 180)).map(p => [x + p[0], y + p[1]])); } this.stroke = st; return; }
     if (t === 'clone') {
       // The first tap (or Alt and tap) chooses what to copy. Later ones paint.
       const back = this.opts.clone.from === 'before' && this.live;
@@ -295,7 +294,6 @@ export class Studio {
     const a = st.p, b = [x, y];
     if (st.bending) return this.bendTo(x, y);
     if (this.tool === 'fill') { if (st.fill && this.opts.fill.kind === 'blend') this.pour(st, x, y); return; }
-    if (this.tool === 'cut') { st.p = b; if (this.opts.cut.shape === 'free') st.pts.push(b); return; }
     if (this.tool === 'stamp') { if (Math.hypot(x - a[0], y - a[1]) > this.stampSize * .9 * this.adv.stamp.gap) { this.stampAt(x, y); st.p = b; } return; }
     // STEADY HAND. The brush hangs on a string of length L behind the pointer. It
     // moves only when the string is tight, and only straight toward the pointer,
@@ -313,7 +311,6 @@ export class Studio {
     if (st.layer) { this.stroke = st; this.freeStep(); this.stroke = null; this.commit(); this.report('place', { size: .5, speed: this.speed }); this.emit('change'); return; }
     if (st.grab) { const it = this.sel; if (it && st.moved) this.report('place', { size: it.h / this.h, speed: this.speed }); this.commit(); return; }
     if (this.tool === 'select') return this.pickUp(st);
-    if (this.tool === 'cut') return this.cutOut(this.cutPath(st));
     if (st.late) this.dab(st, st.p, st.late); else if (!st.far && this.tip?.follow && (this.tool !== 'draw' || this.opts.draw.shape === 'free')) { st.tap = true; this.dab(st, st.p, st.p); }
     if (this.tool === 'draw') {
       const o = this.opts.draw;
@@ -398,7 +395,6 @@ export class Studio {
   }
   closePoly() {
     const pts = this.poly; this.poly = null; this.shut = true; if (!pts || pts.length < 3) return;      // shut: the double-click that closed it is not a double-click on a color
-    if (this.tool === 'cut') return this.cutOut(pts);
     if (this.tool === 'select') { this.nib = null; this.pickLoop(pts); return this.emit('change'); }
     this.report('door', { open: false }); this.begin(); if (this.opts.draw.filled) this.area(pts); this.line(pts, this.radius, true); this.commit();
   }
@@ -609,26 +605,11 @@ export class Studio {
   bare() { const film = this.layers.map(l => l.page.solid ? { ...l, visible: false } : l), on = v => { const c = { w: this.w, h: this.h, data: composite(film, this.w, this.h, undefined, undefined, film.length, v) }; this.drawItems(c); return c.data; }; return { w: this.w, h: this.h, data: seeThrough(on(255), on(0)) }; }
   composite() { const c = { w: this.w, h: this.h, data: composite(this.layers, this.w, this.h) }; this.drawItems(c); return c; }
 
-  // --- scissors ---
-  cutPath(st) {
-    const [x0, y0] = st.start, [x1, y1] = st.p, s = this.opts.cut.shape;
-    if (s === 'rect') return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    if (s === 'oval') return Array.from({ length: 64 }, (_, i) => [(x0 + x1) / 2 + (x1 - x0) / 2 * Math.cos(i * TAU / 64), (y0 + y1) / 2 + (y1 - y0) / 2 * Math.sin(i * TAU / 64)]);
-    return st.pts;
-  }
-  cutOut(pts) {
-    if (pts.length < 3) return; const cover = new Float32Array(this.w * this.h); let box = null;
-    polyCover(pts, this.w, this.h, (x, y, c) => { cover[y * this.w + x] = c; box = grow(box, x, y); });
-    if (!box || box.x1 - box.x0 < 2 || box.y1 - box.y0 < 2) return;
-    const own = this.opts.cut.to === 'layer' && this.layers.length < MOST_LAYERS;      // no room for another layer: a sticker, then
-    this.begin(true, 'cut'); if (own) this.pre = [this.wholePatch(this.layer)]; const it = this.lift(cover, box, !this.opts.cut.keep, this.adv.cut.feather), l = own && this.sheetFor(it); if (!own) this.items.push(it);
-    this.commit(); this.tool = 'grab'; this.opts.grab.what = own ? 'layer' : 'things'; if (own) this.active = l.id; else this.selected = it.id; this.emit('change'); this.report('snip');
-  }
   // Copy the covered part of the page into a sticker, and maybe clear it. `cover` runs from
   // 0 to 1 and covers the whole page; `box` is the part of it that matters.
-  lift(cover, box, clear, feather = 0) {
-    const pad = Math.ceil(feather * this.u), x0 = Math.max(0, box.x0 - pad), y0 = Math.max(0, box.y0 - pad), b = bitmap(Math.min(this.w - 1, box.x1 + pad) - x0 + 1, Math.min(this.h - 1, box.y1 + pad) - y0 + 1), d = this.page.data, part = new Float32Array(b.w * b.h);
-    for (let y = 0; y < b.h; y++) part.set(cover.subarray((y + y0) * this.w + x0, (y + y0) * this.w + x0 + b.w), y * b.w); if (feather) soften(part, b.w, b.h, feather * this.u);
+  lift(cover, box, clear) {
+    const { x0, y0 } = box, b = bitmap(box.x1 - x0 + 1, box.y1 - y0 + 1), d = this.page.data, part = new Float32Array(b.w * b.h);
+    for (let y = 0; y < b.h; y++) part.set(cover.subarray((y + y0) * this.w + x0, (y + y0) * this.w + x0 + b.w), y * b.w);
     part.forEach((c, k) => {
       if (!c) return; const x = k % b.w + x0, y = (k / b.w | 0) + y0, i = (y * this.w + x) * 4, j = k * 4;
       b.data[j] = d[i]; b.data[j + 1] = d[i + 1]; b.data[j + 2] = d[i + 2]; b.data[j + 3] = c * d[i + 3];
@@ -658,6 +639,8 @@ export class Studio {
     const how = this.opts.select.how, [x0, y0] = st.start; let [x1, y1] = st.p; if (how === 'magnet') return [...st.done, ...st.live]; if (how === 'free') return st.pts;
     // Perfect square or circle: the longer side counts, in the direction you drag.
     if (this.adv.select.even === 'even') { const s = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + (x1 < x0 ? -s : s); y1 = y0 + (y1 < y0 ? -s : s); }
+    // A heart or a star is made to fill the box you drag, so a flat box gives a flat heart.
+    if (how === 'shape') { const p = cookie(this.opts.select.shape, this.settings.wonk, this.settings.soft), [X, Y] = [0, 1].map(k => { const v = p.map(q => q[k]), lo = Math.min(...v); return [lo, Math.max(...v) - lo]; }); return p.map(q => [x0 + (q[0] - X[0]) / X[1] * (x1 - x0), y0 + (q[1] - Y[0]) / Y[1] * (y1 - y0)]); }
     return how === 'oval' ? Array.from({ length: 72 }, (_, i) => [(x0 + x1) / 2 + (x1 - x0) / 2 * Math.cos(i * TAU / 72), (y0 + y1) / 2 + (y1 - y0) / 2 * Math.sin(i * TAU / 72)]) : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   }
   pickUp(st) {
@@ -776,6 +759,10 @@ export class Studio {
     if (what === 'cut' || what === 'move') {
       this.picked = null; this.nib = null; this.begin(true, 'cut'); const it = this.lift(cover, box, true); if (what === 'cut') { this.clip = { ...it }; delete this.clip.id; } else this.items.push(it); this.commit();
       if (what === 'move') { this.tool = 'grab'; this.opts.grab.what = 'things'; this.selected = it.id; } this.report('snip'); this.emit('change'); return;
+    }
+    if (what === 'cutLayer') {      // the piece moves to a layer of its own, ready to be dragged
+      if (this.layers.length >= MOST_LAYERS) { this.report('nothing'); return; } this.picked = null; this.nib = null; this.begin(true, 'cut'); this.pre = [this.wholePatch(this.layer)]; const l = this.sheetFor(this.lift(cover, box, true)); this.commit();
+      this.active = l.id; this.tool = 'grab'; this.opts.grab.what = 'layer'; this.report('snip'); this.emit('change'); return;
     }
     if (what === 'layer') {
       if (this.layers.length >= MOST_LAYERS) { this.report('nothing'); return; } const from = this.layer.page.data;
@@ -1000,7 +987,7 @@ export class Studio {
   pace(dt) {
     if (!this.hover || dt <= 0) return; this.was ??= this.hover; const d = Math.hypot(this.hover[0] - this.was[0], this.hover[1] - this.was[1]) / this.u; this.was = [...this.hover];
     this.speed += (d / dt - this.speed) * (1 - Math.exp(-dt * 18)); this.rubbed += dt;
-    const t = this.tool, rubs = ['draw', 'brush', 'erase', 'smear', 'clone', 'spray', 'cut'].includes(t) || t === 'mix' && this.opts.mix.mode === 'mini';
+    const t = this.tool, rubs = ['draw', 'brush', 'erase', 'smear', 'clone', 'spray'].includes(t) || t === 'mix' && this.opts.mix.mode === 'mini';
     if (!this.stroke || this.stroke.grab || !rubs) return; this.travel += d;
     if (this.travel > 9 && this.rubbed > .07) { this.report('rub', { what: t === 'draw' ? this.opts.draw.medium : t, speed: this.speed }); this.travel = this.rubbed = 0; }
   }

@@ -86,7 +86,7 @@ The app is known to the stores as `com.polibostudio.app` (in `mobile/app.json`).
 | | Mouse or touch | Keyboard |
 |---|---|---|
 | Paint | Drag | Arrow keys move, hold Space to paint |
-| Tools | Tap a button | D draw, B brush, S spray, F fill, W smear, M its effects, R stamp, N clone, T text, G grab, V select, X cut, E erase, K explode |
+| Tools | Tap a button | D draw, B brush, S spray, F fill, W smear, M its effects, R stamp, N clone, T text, G grab, V select, E erase, K explode |
 | Colors and palettes | Tap your two colors | Q |
 | Matching colors | The six swatches beside them, or the little wheel | 1 to 6, H for the next, J for a matching second color |
 | Random colors, palette | Dice | U, Shift+U. Z goes back |
@@ -224,7 +224,7 @@ Color circles and the other modes with big colored shapes show the picture throu
 
 - **Shape** (first button for Draw, Brush, Erase and Clone) opens 35 tips: polygons, flat and slanted nibs, combs, dots, stars, hearts, gears, arrows and more. Solid tips leave a line; pictures like stars leave separate prints. **Leaves** can force either.
 - Under the shapes: turn, squash, point along the stroke, space between prints, mix of sizes, scatter.
-- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, its effects, Spray and cookie cutters stop at 120 and 360.
+- Brushes go up to 340 of the page's 480 units, stamps to 460. Smear, its effects and Spray stop at 120.
 - To add a tip, add polygons inside a circle of radius 1 to `TIPS` in `src/tips.js`.
 
 ## Turning and varying explosions
@@ -250,7 +250,7 @@ Pick **Select (V)** and choose how, with the icons above the picture or the butt
 
 **To work on the whole layer again,** press **Ctrl+D** or tap **Whole layer** at the top of the picture. The button is there whenever a selection or *Stay in shape* limits your paint. If a tool finds nothing to change, the same place says why: outside the selection, a hidden layer, or an empty one, with a button to put it right.
 
-Then **Move, Cut, Copy, Paste, Fill, Erase** or **To new layer**. Fill uses whatever the Fill tool is set to. While something is selected, every painting tool, effect and eraser only works inside it. 
+Then **Move, Cut, Copy, Paste, Fill, Erase**, **Cut to new layer** or **Copy to new layer**. Fill uses whatever the Fill tool is set to. While something is selected, every painting tool, effect and eraser only works inside it. 
 
 - **Double-click** a color to select that patch. **Ctrl-click** adds or takes away a patch, **Ctrl+double-click** takes that color everywhere. Hold **Shift** while dragging to add, **Alt** to take away.
 - **Everything on a layer:** Ctrl-click the layer's row, or **Select its content** in the Layers panel.
@@ -268,7 +268,7 @@ Paint always lands on the layer you are working on. The Controls have the **thre
 
 ## Grab: things, layers and the view
 
-- **Cut** makes a sticker you can move. Choose **On a new layer** to put the piece on a layer of its own instead: with *Cut it out* it moves there, with *Copy it* the original stays. **Paste on new layer** (Ctrl+Shift+V) does the same with whatever you cut or copied last.
+- To cut something out, select it first. **Shape** selects a heart, star, flower, blob or gem that fills the box you drag. **Move** then makes a sticker you can drag, and **Cut to new layer** puts the piece on a layer of its own. **Paste on new layer** (Ctrl+Shift+V) does the same with whatever you cut or copied last.
 - **Things** moves stickers, words and cut-outs. **Layer** moves everything on a layer. **View** drags the page around while zoomed in.
 - Grab points either keep the shape, stretch it, or move freely one corner at a time.
 
@@ -306,12 +306,12 @@ The words become paint on a layer of their own. Brushes, effects, smears, explos
 - Start from a ready-made look (Soft, Circles, Blocks, Gems, Triangles, Pebbles, Sharp, Tall, Wide, Apart, Bold), then tune rounded corners, number of corners, what they stand on, tall or wide, lean, size of parts, space between parts, small parts, unevenness, eyes, and line thickness. Only controls that do something for that shape are shown.
 - What is already on the page stays as it is. To reshape a placed sticker, select it and press **Shape**. That can be undone.
 - The lists in `art.js` stay tidy; `geometry.js` shapes them. Add a look to `GEO_LOOKS` or a control to `GEO` there.
-- **Settings > Coloring pages and cutters** has crude (0 to 2) and rounded corners for those. Coloring pages change the next time you open one.
+- **Settings > Coloring pages and select shapes** has crude (0 to 2) and rounded corners for those. Coloring pages change the next time you open one.
 - Stamps and stickers wear your colors: shades of your color, both colors, or a rainbow, as the **Color** menu says. Pick a color while a sticker is selected to repaint it. For the original colors choose **Its own colors** in the Stamp or Grab controls. Those, the patterns and the coloring pages follow the color set.
 
 ## Mixing with the layer behind
 
-Smear, its effects, Erase, Cut and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. Effects work with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and effects pick up the layers below too.
+Smear, its effects, Erase and Explode have a group **The layer behind** in their Controls. The paint a tool leaves can cover what is behind (normal), let it show through, or blend with it: multiply, difference and so on, with an amount. An eraser set to Multiply leaves its strokes tinted instead of gone. Effects work with a **Brush** or on the **Whole page**. Changing between them keeps the effect if both have it. **Direction** turns a twirl the other way, a magnifier into a pinch, or lighter into darker. **Drags it along** makes smears and effects pick up the layers below too.
 
 ## The dots
 
@@ -444,7 +444,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | Distance transform | A safe spot inside each area | `starter.js` |
 | Rotational symmetry | Copies around the middle | `game.js` `fan` |
 | A point on a string | Steady hand | `game.js` `move` |
-| Box blur with a running sum | Soft scissors | `game.js` `soften` |
+| Box blur with a running sum | Soft selections | `game.js` `soften` |
 | Color loops | Paint that changes color | `colors.js` `modeLoop`, `game.js` `colorAt` |
 | Blend modes as functions of two numbers | Clone stamp and layers | `blend.js` |
 | Alpha compositing | Seeing through a stack of layers, merging two | `layers.js` `composite`, `mergeInto` |
@@ -477,7 +477,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | Counting in bins | The main colors of a picture | `colors.js` `mainColors` |
 | Surface normal and light | Shaded balls in the spray can | `brushes.js` `solid` |
 | Ordered dithering | Newsprint effect | `mixers.js` |
-| Fourier-style shapes | Flower and blob cutters, paint splats | `game.js` `COOKIES`, `blast.js` `splats` |
+| Fourier-style shapes | Flower and blob selections, paint splats | `game.js` `COOKIES`, `blast.js` `splats` |
 | Twelfth root of 2 | Musical notes | `math.js` `semitone`, `tuning.js` |
 | Decaying sine from two multiplications | Every ringing object | `synth.js` `resonate` |
 | Vibration modes and still points | Why wood is not a string | `synth.js` `bar`, `plate`, `strike` |

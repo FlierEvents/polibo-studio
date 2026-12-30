@@ -10,11 +10,10 @@ import { BRUSHED, PAGED } from './menus.js';
 import { MEGA, MINI } from './mixers.js';
 import { MONO, MULTI } from './patterns.js';
 import { TIPS } from './tips.js';
-import { COOKIES } from './game.js';
 
 const keys = Object.keys, one = l => l[Math.random() * l.length | 0], other = (l, now) => one(l.filter(k => k !== now)), cap = s => s[0].toUpperCase() + s.slice(1);
-const BLENDS = { linear: 'Blend', radial: 'Round', fan: 'Fan', diamond: 'Diamond', waves: 'Waves' }, CUTS = { free: 'Freehand', poly: 'Polygon', oval: 'Circle', rect: 'Square' };
-const KINDS = { brush: { ...REAL, ...WACKY }, spray: { ...SPRAY, ...MOVING }, cut: { ...CUTS, ...COOKIES } }, tip = () => Math.random() < .5 ? 'round' : one(keys(TIPS));
+const BLENDS = { linear: 'Blend', radial: 'Round', fan: 'Fan', diamond: 'Diamond', waves: 'Waves' };
+const KINDS = { brush: { ...REAL, ...WACKY }, spray: { ...SPRAY, ...MOVING } }, tip = () => Math.random() < .5 ? 'round' : one(keys(TIPS));
 
 // Each tool: the options that are part of its setup, its name for a setup, whether that
 // still exists, and what the dice may choose. Select, Grab and Text are not here: they work
@@ -29,7 +28,6 @@ const TOOLS = {
   smear: { opts: ['kind'], name: o => SMEAR[o.kind].label, ok: o => SMEAR[o.kind], roll: o => ({ kind: other(keys(SMEAR), o.kind) }) },
   stamp: { opts: ['name', 'flip'], name: o => cap(o.name), ok: o => ART[o.name], roll: o => ({ name: other(keys(ART), o.name), flip: Math.random() < .5 }) },
   clone: { opts: ['follow', 'tip'], name: o => TIPS[o.tip][0], ok: o => TIPS[o.tip], roll: () => ({ tip: tip() }) },
-  cut: { opts: ['shape', 'keep', 'to'], name: o => CUTS[o.shape] || cap(o.shape), ok: o => KINDS.cut[o.shape], roll: o => ({ shape: other(keys(KINDS.cut), o.shape) }) },
   erase: { opts: ['tip'], name: o => TIPS[o.tip][0], ok: o => TIPS[o.tip], roll: () => ({ tip: tip() }) },
   blast: { opts: ['mode'], name: o => MODES[o.mode].label, ok: o => MODES[o.mode], roll: o => ({ mode: other(GROUPS.all[1], o.mode) }) }
 };

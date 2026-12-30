@@ -7,7 +7,7 @@ import { cleanPresets, hasPresets, nameOf, put, roll, same, take } from '../src/
 const make = t => { const g = new Studio({ w: 160, h: 120 }); g.setTool(t); return g; }, tools = Object.keys(ADV).filter(hasPresets);
 const others = (g, t) => JSON.stringify([g.color, g.color2, g.colorMode, Object.entries(g.adv).filter(q => q[0] !== t), Object.entries(g.opts).filter(q => q[0] !== t), Object.entries(g.size).filter(q => q[0] !== t)]);
 
-test('painting tools have presets, and the ones that work on the picture do not', () => { expect(tools).toHaveLength(11); for (const t of ['select', 'grab', 'text']) expect(hasPresets(t)).toBe(false); });
+test('painting tools have presets, and the ones that work on the picture do not', () => { expect(tools).toHaveLength(10); for (const t of ['select', 'grab', 'text']) expect(hasPresets(t)).toBe(false); });
 test.each(tools)('%s: a roll changes only that tool and can be taken back', t => {
   const g = make(t), was = take(g), rest = others(g, t); let changed = 0;
   for (let i = 0; i < 80; i++) {

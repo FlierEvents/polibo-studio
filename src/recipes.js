@@ -43,7 +43,7 @@ const BLASTS = {
 };
 export const blastSound = mode => BLASTS[mode] || ['clay', 'bits'];
 // What a tool feels like on paper: [material of the first touch, brightness of the rub].
-const RUBS = { pencil: ['wood', 1.5], marker: ['wood', .45], chalk: ['clay', 1.8], crayon: ['clay', .9], brush: ['wood', .4], spray: ['metal', 2.4], erase: ['clay', .7], mix: ['wood', .3], smear: ['clay', .22], clone: ['wood', .8], cut: ['metal', 1.8] };
+const RUBS = { pencil: ['wood', 1.5], marker: ['wood', .45], chalk: ['clay', 1.8], crayon: ['clay', .9], brush: ['wood', .4], spray: ['metal', 2.4], erase: ['clay', .7], mix: ['wood', .3], smear: ['clay', .22], clone: ['wood', .8] };
 
 // env = { scale: 'dorian', set: settings, rand }
 export function recipe(e, env) {

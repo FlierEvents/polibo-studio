@@ -41,8 +41,8 @@ Paint something. Then blow it up. Tap once to light the fuse, tap again and the 
 
 That loop is the whole app. The rest is there to serve it.
 
-FOURTEEN TOOLS
-Draw, Brush, Spray, Fill, Smear, Stamp, Clone, Text, Select, Magic wand, Grab, Cut, Erase and Explode. Smear also holds the effects, for a brush or the whole page.
+THIRTEEN TOOLS
+Draw, Brush, Spray, Fill, Smear, Stamp, Clone, Text, Select, Magic wand, Grab, Erase and Explode. Smear also holds the effects, for a brush or the whole page.
 
 EVERY SOUND IS MADE, NOT RECORDED
 Colours have notes. Each column of the palette is one step of the scale, so a picture plays as you paint it. Explosions are heard piece by piece as they fly, so slow motion and freezing stay in time.
@@ -214,7 +214,7 @@ may reject the build, so all three routes to the offer are spelled out. They are
 screen when a new picture is begun with none left. Record in the painter opens it too.
 
 ```
-Polibo Studio is a paint box: fourteen drawing tools, a gallery, and
+Polibo Studio is a paint box: thirteen drawing tools, a gallery, and
 sound that is generated rather than recorded. It works entirely
 offline and needs no account.
 
@@ -256,7 +256,7 @@ feel free to test the app with the device in airplane mode, where it
 is fully functional.
 
 ABOUT THE EXPLODE TOOL
-One of the fourteen tools breaks the user's own drawing into pieces
+One of the thirteen tools breaks the user's own drawing into pieces
 that can then be painted with. Its pointer is a cartoon bomb and one
 of its styles is called Firecracker. It is a paint effect applied to
 the user's own picture: nothing is aimed at anyone and there are no

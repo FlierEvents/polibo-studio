@@ -55,7 +55,7 @@ export const MAX_FRAME = 0.1;     // longest real time one frame may simulate
 export const SIZES = [2, 4, 8, 14, 24, 40, 70, 120, 200, 340];     // brush widths, units
 export const STAMP_SIZES = [24, 40, 64, 100, 150, 230, 340, 460];  // stamp widths, units
 // Tools that read every pixel under them many times stop at 120, or they would stutter.
-export const sizesOf = tool => tool === 'stamp' ? STAMP_SIZES : ['smear', 'mix', 'spray', 'cut'].includes(tool) ? SIZES.slice(0, 8) : SIZES;
+export const sizesOf = tool => tool === 'stamp' ? STAMP_SIZES : ['smear', 'mix', 'spray'].includes(tool) ? SIZES.slice(0, 8) : SIZES;
 // IN BETWEEN. The size slider may stop between two steps, say at 2.5. Each step is
 // about 1.7 times the last, so go in between by multiplying too: a (b / a)^f. Adding
 // equal amounts would make the small end jump and the big end crawl.
@@ -113,7 +113,7 @@ export const SETTINGS = [
   ['Tools'],
   ['toolScale', 'Size of brushes and tools', 'range', 1, 0.5, 2, 0.1, 'x'],
   ['cursorSize', 'Thickness of the black outline', 'range', 1, 0.6, 2.5, 0.1, 'x'],
-  ['Coloring pages and cutters'],
+  ['Coloring pages and select shapes'],
   ['wonk', 'How crude they look', 'range', 1, 0, 2, 0.1, 'x'],
   ['soft', 'Rounded corners', 'range', 0.6, 0, 1, 0.05, '%'],
   ['Motion'],
@@ -177,7 +177,7 @@ const TIP = [['tturn', 'Turn the shape', 0, -180, 180, 5, '°'], ['thin', 'Squas
 const BEHIND = [['meet', 'Paint left on top', 'normal', MEET_NAMES], ['by', 'How much', 1, 0, 1, .05, '%']], PULL = ['pull', 'Drags it along', 0, 0, 1, .05, '%'];
 const TINT = ['tint', 'Colors', 'follow', { follow: 'Follow my colors', own: 'Its own colors' }];
 export const ADV = {
-  select: [['even', 'Box and circle', 'free', { free: 'Any shape', even: 'Perfect square, circle' }], ['magnet', 'Magnet strength', .85, 0, 1, .05, '%'], ['reach', 'Magnet reach', 12, 2, 40, 1], ['curve', 'Round the curves', 1, 0, 1.5, .1, 'x'], ['soft', 'Soft edge', 0, 0, 24, 1], ['tol', 'Color reach (double-click)', 40, 0, 300, 5]],
+  select: [['even', 'Box, circle and shape', 'free', { free: 'Stretch freely', even: 'Keep them even' }], ['magnet', 'Magnet strength', .85, 0, 1, .05, '%'], ['reach', 'Magnet reach', 12, 2, 40, 1], ['curve', 'Round the curves', 1, 0, 1.5, .1, 'x'], ['soft', 'Soft edge', 0, 0, 24, 1], ['tol', 'Color reach (double-click)', 40, 0, 300, 5]],
   blast: [
     ['color', 'Piece colors', 'picture', { picture: 'From the picture', rainbow: 'Rainbow', blend: 'My two colors', bands: 'Rings of color', set: 'Color set, mixed', heat: 'Hot to cold', shadow: 'Shadows' }],
     ['tint', 'Color strength', .85, 0, 1, .05, '%'], ['tones', 'Other colors of the palette', 0, 0, 40, 1], ['behind', 'Paper', 'white', { white: 'White or clear', second: 'My second color', first: 'My color', black: 'Black' }],
@@ -208,7 +208,6 @@ export const ADV = {
   stamp: [['opacity', 'Opacity', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], ['angle', 'Turn', 0, -180, 180, 5, '°'], ['turn', 'Random turn', 0, 0, 1, .05], ['vary', 'Random size', 0, 0, .9, .05], ['gap', 'Spacing', 1, .3, 3, .1, 'x'], COPIES, TINT],
   text: [['spacing', 'Letter space', 0, -.1, .8, .02], ['leading', 'Line space', 1.22, .8, 2.5, .02], ['outline', 'Outline', 0, 0, .3, .01], ['shadow', 'Shadow', 0, 0, .3, .01], ['tall', 'Squash or stretch', 1, .2, 2.5, .05, 'x']],
   grab: [['alpha', 'Opacity', 1, .1, 1, .05, '%'], ['mspeed', 'Move speed in Play', 1, .1, 4, .1, 'x'], ['msize', 'Move size in Play', 1, 0, 3, .1, 'x'], TINT],
-  cut: [['feather', 'Soft edge', 0, 0, 24, 1], ['angle', 'Turn the cutter', 0, -180, 180, 5, '°'], ...BEHIND],
   erase: [['opacity', 'Strength', 1, .1, 1, .05, '%'], ['soft', 'Soft edge', 0, 0, 1, .05, '%'], STEADY, COPIES, ...BEHIND, ...TIP]
 };
 // How the panel sorts them: [title, keys, starts folded]. Keys not named here go in
@@ -221,7 +220,7 @@ export const SECTIONS = {
   blast: [['Size', ['detail', 'mixed']], ['Changed colors', ['recolor', 'recolorBy', 'along', 'glass', 'glassBy', 'levels', 'hueBy', 'feather', 'edge', 'featherVary']], ['Blending', ['meet', 'by', 'echo', 'echoEnd', 'echoLast', 'echoScreen']], ['Color', ['color', 'tint', 'tones', 'behind']], ['Pieces', ['shape', 'weave', 'pieces', 'round', 'border', 'grow']], ['Liquid', ['area', 'after', 'burst', 'hole', 'tear', 'trail', 'trailGap', 'bend', 'cell', 'flow', 'flowBy', 'flowStep', 'flowSoft', 'flowPaper', 'split']], ['Movement', ['force', 'wave', 'gravity', 'wind', 'life']], ['Rotation', ['turn', 'spin', 'roll', 'swirl', 'swirlFar', 'vturn']], ['Variation', ['vtime', 'vspeed', 'vsize', 'vshade', 'vlife']], ['Dithered pieces', ['skin', 'skinCell', 'skinSteps', 'skinBy', 'order', 'jerk']], ['Lo-fi and blur', LOFI.slice(0, 11), true]],
   smear: [['Paint', []], BACK, PLAIN_HAND], clone: [['Paint', []], ['The copy', ['scale', 'angle', 'flip']], PLAIN_HAND, SHAPE], draw: [['Line', []], HAND, SHAPE], brush: [['Paint', []], HAND, SHAPE], erase: [['Eraser', []], BACK2, PLAIN_HAND, SHAPE],
   spray: [['Spray', []], ['Hand', ['copies', 'cycle']]], stamp: [['Stamp', []], ['A row of stamps', ['turn', 'vary', 'gap', 'copies']]], fill: [['Where it stops', []], ['Paint', ['opacity']], ['Pattern and blend', ['scale', 'angle', 'bands']]],
-  mix: [['Effects', []], BACK], text: [['Words', []]], grab: [['Sticker', []]], cut: [['Scissors', []], BACK2], select: [['Magnetic lasso', []], ['Curves and edges', ['curve', 'soft']], ['Picking by color', ['tol']]]
+  mix: [['Effects', []], BACK], text: [['Words', []]], grab: [['Sticker', []]], select: [['Magnetic lasso', []], ['Curves and edges', ['curve', 'soft']], ['Picking by color', ['tol']]]
 };
 export const advDefaults = () => Object.fromEntries(Object.entries(ADV).map(([t, l]) => [t, Object.fromEntries(l.map(c => [c[0], c[2]]))]));
 export const BLAST_DEFAULTS = advDefaults().blast;
