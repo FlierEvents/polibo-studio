@@ -12,6 +12,8 @@ export const BLAST_KIN = {
   strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }],
   crackers: ['Firecracker', { firecracker: 'One bang', chain: 'Chain bang', popcorn: 'Popcorn', fireworks: 'Fireworks', colorburst: 'Color burst' }],
   popart: ['Pop art', { popart: 'Starbursts', kaboom: 'Kaboom' }],
+  volcano: ['Volcano', { volcano: 'Lava', mushroomcloud: 'Mushroom cloud' }],
+  smoke: ['Smoke', { smoke: 'Plumes', smokebomb: 'Smoke bomb' }],
   whirl: ['Whirlpool', { whirlpool: 'Whirlpool', stir: 'Stirred paint' }],
   funhouse: ['Funhouse mirror', { funhouse: 'Smooth', wackybend: 'Rubber' }],
   pull: ['Taffy pull', { taffy: 'Strands', wetglass: 'Wet glass' }]
