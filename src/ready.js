@@ -127,6 +127,7 @@ export const PAGE = {
   emboss: { 'Coin': s(1.6, .5), 'Hammered tin': s(3, 2), 'Soft relief': s(.5, 3) },
   inked: { 'Fine liner': s(.4), 'Brush pen': s(2), 'Heavy ink': s(4) },
   crisp: { 'Touch up': s(.4), 'Crunchy': s(2.5, 1.5), 'Halo': s(2, 4) },
+  coloring: { 'Fine pen': s(.5, .6), 'Easy shapes': s(1.4, 2.2), 'Fat marker': s(2.6, 1.6) },
   hatched: { 'Fine nib': s(1, .5), 'Bold strokes': s(1, 2.2), 'Night scene': s(.6, 1) },
   stitched: { 'Sampler': s(1, .6), 'Chunky yarn': s(1, 2), 'Rug': s(1, 3.5) }
 };

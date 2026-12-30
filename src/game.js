@@ -946,7 +946,10 @@ export class Studio {
   // copy, so each has to take its own turn with it.
   megaMix() {
     const { kind, reach } = this.opts.mix, all = reach === 'all' && this.layers.length > 1; if (!all) return mega(this.page, kind, this.u, this.adv.mix);
-    this.pre = []; for (const l of this.layers.filter(q => q.visible)) { l.page.begin(); this.pre.push(this.wholePatch(l)); mega(l.page, kind, this.u, this.adv.mix); l.page.markAll();
+    // A coloring page is drawn once, from the whole picture as you see it, onto the lowest
+    // layer. Drawn layer by layer, paint and its outline would each get lines of their own.
+    const one = kind === 'coloring' ? composite(this.layers, this.w, this.h) : null; let first = true;
+    this.pre = []; for (const l of this.layers.filter(q => q.visible)) { l.page.begin(); this.pre.push(this.wholePatch(l)); if (one && !first) l.page.data.fill(0); else { l.page.look = one; mega(l.page, kind, this.u, this.adv.mix); l.page.look = null; } first = false; l.page.markAll();
       if (this.picked || this.meets('mix')) fuse({ out: l.page.data, tool: l.page.data.slice(), base: l.page.base, box: this.fullBox, w: this.w, behind: this.underOf(l.id), inside: this.picked?.mask, meet: this.adv.mix.meet, by: this.adv.mix.by, solid: l.page.solid }); }
   }
 

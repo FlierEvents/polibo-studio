@@ -5,6 +5,7 @@ import { PIXEL } from './config.js';
 import { clamp, hash2, lerp, mod, noise2, smooth, TAU } from './math.js';
 import { goldenColor, HEAT, oklab, pick, toOklab } from './colors.js';
 import { blur } from './blur.js';
+import { coloringPage } from './coloring.js';
 
 // WARPING. Every warp here answers one question for each new pixel: "which old
 // pixel should I show?" Asking it that way round leaves no holes.
@@ -120,6 +121,7 @@ export const MEGA = {
   emboss: ['Pressed metal', (p, u) => { const n = Math.max(1, Math.round(u * p.detail)); recolor(p, u, (o, x, y, i) => { const l = at => { const a = p.base[at + 3] / 255; return lum([p.base[at], p.base[at + 1], p.base[at + 2]]) * a + 255 * (1 - a); }, A = l((Math.max(0, y - n) * p.w + Math.max(0, x - n)) * 4), B = l((Math.min(p.h - 1, y + n) * p.w + Math.min(p.w - 1, x + n)) * 4), v = 140 + (B - A) * p.strength; o[0] = lerp(v, o[0], .25); o[1] = lerp(v, o[1], .25); o[2] = lerp(v, o[2], .25); }); }, 'texture'],
   inked: ['Inked outlines', (p, u) => recolor(p, u, (o, x, y, i) => { const k = sketch(p.base, p.w, i, 1.6 * p.strength) / 255; o[0] *= k; o[1] *= k; o[2] *= k; }), 'texture'],
   crisp: ['Sharper', (p, u) => { const n = Math.max(1, Math.round(u * p.detail)), k = .8 * p.strength; recolor(p, u, (o, x, y, i) => { const b = p.base, q = [[-n, 0], [n, 0], [0, -n], [0, n]].map(([a, c]) => (clamp(y + c, 0, p.h - 1) * p.w + clamp(x + a, 0, p.w - 1)) * 4).map(j => p.solid || b[j + 3] > 200 ? j : i); for (let c = 0; c < 3; c++) o[c] = clamp(o[c] + k * (4 * o[c] - b[q[0] + c] - b[q[1] + c] - b[q[2] + c] - b[q[3] + c]) / 2, 0, 255); }); }, 'texture'],
+  coloring: ['Coloring page', coloringPage, 'texture'],
   hatched: ['Pen hatching', (p, u) => { const s = Math.max(3, 6 * u * p.detail); recolor(p, u, (o, x, y) => { const v = lum(o) / 255 * p.strength, a = mod(x + y, s) < s * .3, b = mod(x - y, s) < s * .3, c = mod(x, s) < s * .3; const ink = v < .8 && a || v < .55 && b || v < .3 && c; o[0] = o[1] = ink ? 36 : 250; o[2] = ink ? 42 : 244; }); }, 'texture'],
   stitched: ['Cross-stitch', (p, u) => { const s = Math.max(4, Math.round(9 * u * p.detail)); recolor(p, u, (o, x, y) => { const X = mod(x, s) / s - .5, Y = mod(y, s) / s - .5, on = Math.min(Math.abs(X - Y), Math.abs(X + Y)) < .22, q = (Math.min(p.h - 1, y - mod(y, s) + (s >> 1)) * p.w + Math.min(p.w - 1, x - mod(x, s) + (s >> 1))) * 4; if (p.solid || p.base[q + 3] > 128) { o[0] = p.base[q]; o[1] = p.base[q + 1]; o[2] = p.base[q + 2]; } const k = on ? 1 : .62; for (let c = 0; c < 3; c++) o[c] = o[c] > 247 ? o[c] - (on ? 0 : 10) : o[c] * k; }); }, 'texture']
 };
