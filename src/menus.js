@@ -6,12 +6,15 @@ import { MEGA, MINI } from './mixers.js';
 
 // Family: [name on the button, { relative: name in the menu }].
 export const BLAST_KIN = {
-  drips: ['Drips', { drips: 'Long', melt: 'Even', colordrips: 'New colors', inkrun: 'Ink', negmelt: 'Negative', acid: 'Acid' }],
+  drips: ['Drips', { drips: 'Long', melt: 'Even', colordrips: 'New colors', inkrun: 'Ink', negmelt: 'Negative', acid: 'Acid', flipdrips: 'Inside out' }],
   burst: ['Pixel burst', { pixelpop: 'Plain', inverse: 'Inside out' }],
   fade: ['Pixel fade', { dissolve: 'Switch off', negative: 'Negative', dotscreen: 'Printed dots' }],
   strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }],
   crackers: ['Firecracker', { firecracker: 'One bang', chain: 'Chain bang', popcorn: 'Popcorn', fireworks: 'Fireworks', colorburst: 'Color burst' }],
-  popart: ['Pop art', { popart: 'Starbursts', kaboom: 'Kaboom' }],
+  popart: ['Pop art', { popart: 'Starbursts', bullseye: 'Circles', neon: 'Neon ripples', flowers: 'Flowers', kaboom: 'Kaboom' }],
+  rings: ['Big rings', { rings: 'Circles', frames: 'Squares' }],
+  prints: ['Double exposure', { exposure: 'Drift', zoomtrail: 'Zoom trail' }],
+  fold: ['Paper fold', { foldover: 'Corner', accordion: 'Accordion' }],
   volcano: ['Volcano', { volcano: 'Lava', mushroomcloud: 'Mushroom cloud' }],
   smoke: ['Smoke', { smoke: 'Plumes', smokebomb: 'Smoke bomb' }],
   whirl: ['Whirlpool', { whirlpool: 'Whirlpool', stir: 'Stirred paint' }],
