@@ -289,8 +289,9 @@ export class UI {
   // held the panel back for most of a second. So hand out an empty canvas at once and paint
   // for a few milliseconds per frame, until all are done. Only buttons do this (`later`): their
   // pictures have a fixed size, so nothing jumps when one arrives.
+  // The demo changes color several times a second, so there each picture is painted only once.
   thumb(key, make, later) {
-    const g = this.g, name = () => key + hex(g.color) + hex(g.color2) + g.settings.chroma + g.settings.light + g.settings.colorSet + g.colorMode, k = name(), o = el('canvas', { width: 248, height: 152 }), show = c => { o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); };
+    const g = this.g, name = () => key + (this.app.demo ? 'demo' : hex(g.color) + hex(g.color2)) + g.settings.chroma + g.settings.light + g.settings.colorSet + g.colorMode, k = name(), o = el('canvas', { width: 248, height: 152 }), show = c => { o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); };
     if (this.thumbs.has(k)) show(this.thumbs.get(k));
     else {
       const paint = () => { if (this.thumbs.size > 500) this.thumbs.clear(); if (!this.thumbs.has(k)) this.thumbs.set(k, toCanvas(make())); show(this.thumbs.get(k)); };
