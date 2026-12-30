@@ -326,14 +326,15 @@ export class UI {
     for (const [c, s, out] of this.quicks) { put(s, g.adv[t][c[0]]); out.textContent = c[0] === 'area' && g.adv[t].area >= WHOLE ? 'Page' : say(g.adv[t][c[0]], c[6]); }
   }
   // THE WHOLE TOOL AT ONCE, always in sight: dice, the way back, save, and one button for
-  // each setup you saved. The one that matches the tool as it is now is marked.
+  // each setup you saved. The one that matches the tool as it is now is marked. Explosions and
+  // effects have menus there instead, with the saved setups in one of them.
   setups() {
     const g = this.g, t = g.tool, box = $('#setups'), has = hasPresets(t); box.hidden = !has; if (!has) return;
-    const list = this.presets[t], now = take(g), on = list.findIndex(p => same(p, now)), back = this.tries[t]?.length, key = [t, on, !!back, ...list.map(p => nameOf(t, p))].join('|'); if (key === this.setupKey) return;
+    const list = this.presets[t], now = take(g), on = list.findIndex(p => same(p, now)), back = this.tries[t]?.length, ready = !!readyFor(g), made = ready ? readyNow(g) : null, key = [t, on, !!back, made, ready && (t === 'blast' ? g.opts.blast.mode : g.opts.mix.mode + g.opts.mix.kind), ...list.map(p => nameOf(t, p))].join('|'); if (key === this.setupKey) return;
     const moved = this.setupKey?.split('|')[0] !== t || on >= 0, x = box.querySelector('.saved')?.scrollLeft || 0, name = TOOL[t][0], b = (id, pic, title, f, off) => el('button.line', { id, title, ariaLabel: title, disabled: !!off, onclick: f }, icon(I[pic])); this.setupKey = key;
     box.replaceChildren(el('div.do', {}, b('roll', 'dice', `Randomize ${name}: another kind and new controls (Shift+C)`, () => this.rollTool()), b('unroll', 'back', `Back to ${name} as it was (Shift+Z)`, () => this.lastSetup(), !back), b('keep', 'keep', `Save ${name} as it is now`, () => this.savePreset(), on >= 0)),
-      el('div.saved', { role: 'group', ariaLabel: name + ' presets' }, ...list.length ? list.map((p, i) => el('button.line' + (i === on ? '.on' : ''), { id: 'preset-' + i, title: `Use preset ${i + 1}: ${nameOf(t, p)}`, ariaPressed: i === on, onclick: () => this.usePreset(i) }, `${i + 1} ${nameOf(t, p)}`)) : [el('span', {}, 'Saved presets go here')]));
-    const row = box.querySelector('.saved'), mark = row.querySelector('.on'); row.scrollLeft = x; if (moved && mark) row.scrollLeft = Math.max(0, mark.offsetLeft - row.offsetLeft - 30);
+      ready ? this.fine(made, on) : el('div.saved', { role: 'group', ariaLabel: name + ' presets' }, ...list.length ? list.map((p, i) => el('button.line' + (i === on ? '.on' : ''), { id: 'preset-' + i, title: `Use preset ${i + 1}: ${nameOf(t, p)}`, ariaPressed: i === on, onclick: () => this.usePreset(i) }, `${i + 1} ${nameOf(t, p)}`)) : [el('span', {}, 'Saved presets go here')]));
+    if (ready) return; const row = box.querySelector('.saved'), mark = row.querySelector('.on'); row.scrollLeft = x; if (moved && mark) row.scrollLeft = Math.max(0, mark.offsetLeft - row.offsetLeft - 30);
   }
   // Every jump to another setup can be taken back, or a good one would be lost to the next roll.
   // under: the explosion it landed on, and the controls that one had, which come back too.
@@ -346,13 +347,22 @@ export class UI {
   rollTool() { const g = this.g; if (!hasPresets(g.tool)) return; this.jump(() => { roll(g); this.diceColors(); }); g.report('corner', { i: Math.random() * 7 | 0 }); }
   lastSetup() { const g = this.g, was = this.tries[g.tool]?.pop(); if (!was) return; putSetup(g, was); if (was.shapes) g.shapes = was.shapes; this.wearColors(was.colors); if (was.under) g.blasts[was.under[0]] = was.under[1]; this.jumped(); g.report('switch', { on: false }); }
   usePreset(i) { const g = this.g; this.jump(() => putSetup(g, this.presets[g.tool][i])); g.report('switch', { on: true }); }
-  // READY-MADE PRESETS of the chosen explosion or effect: a menu of names, and a dice that picks
-  // one. They change only its controls. Back takes them back, like the big dice.
-  ready() {
-    const g = this.g, all = readyFor(g); if (!all) return null; const now = readyNow(g), use = f => { this.jump(f, true); g.report('switch', { on: true }); };
-    return [el('label.named', {}, 'Preset', el('select', { id: 'ready', ariaLabel: 'Preset', onchange: e => use(() => useReady(g, e.target.value)) }, ...now ? [] : [el('option', { value: '', selected: true, disabled: true }, 'My own')], ...Object.keys(all).map(k => el('option', { value: k, selected: k === now }, k)))),
-      el('button.line.die', { id: 'rollReady', title: 'Pick a preset at random', ariaLabel: 'Pick a preset at random', onclick: () => use(() => { rollReady(g); this.diceColors(); }) }, icon(I.dice))];
+  // STYLE AND PRESET of the chosen explosion or effect, under the big dice (beside it on a phone).
+  // Style picks a relative that shares its button. Preset lists the ready-made setups, which
+  // change only the controls, and then your own. The dice picks a ready-made one. Back takes any
+  // of them back, like the big dice.
+  fine(now, on) {
+    const g = this.g, t = g.tool, use = f => { this.jump(f, true); g.report('switch', { on: true }); }, item = (v, l) => el('option', { value: v, selected: v === (now ?? 'saved:' + on) }, l), made = Object.keys(readyFor(g)).map(k => item(k, k)), mine = this.presets[t].map((p, i) => item('saved:' + i, `${i + 1} ${nameOf(t, p)}`));
+    return el('div.fine', {}, this.styles(),
+      el('label.named', {}, 'Preset', el('select', { id: 'ready', ariaLabel: 'Preset', onchange: e => { const v = e.target.value; if (v.startsWith('saved:')) this.usePreset(+v.slice(6)); else use(() => useReady(g, v)); } }, ...now || on >= 0 ? [] : [el('option', { value: '', selected: true, disabled: true }, 'My own')], ...mine.length ? [el('optgroup', { label: 'Ready-made' }, ...made), el('optgroup', { label: 'Saved by you' }, ...mine)] : made)),
+      el('button.line.die', { id: 'rollReady', title: 'Pick a preset at random', ariaLabel: 'Pick a preset at random', onclick: () => use(() => { rollReady(g); this.diceColors(); }) }, icon(I.dice)));
   }
+  styles() {
+    const g = this.g, m = g.opts.mix, isM = m.mode === 'mega', [title, families, now, pick] = g.tool === 'blast' ? ['Style', BLAST_KIN, g.opts.blast.mode, k => g.setBlast(k)] : [isM ? 'Style' : 'Direction', isM ? PAGE_KIN : BRUSH_KIN, m.kind, k => this.swapMix(() => m.kind = k)], f = familyOf(families, now); if (!f) return '';
+    return el('label.named', {}, title, dropdown({ id: 'relative', ariaLabel: title }, Object.entries(families[f][1]), now, v => { pick(v); g.emit('change'); }));
+  }
+  // Effects share their controls. Yours stay for the next effect; those of a preset do not.
+  swapMix(f) { const g = this.g, had = readyNow(g); f(); if (had) useReady(g, 'Normal'); }
   // i: overwrite that one. Without it, add one.
   savePreset(i = this.presets[this.g.tool].length) { const g = this.g; this.presets[g.tool][i] = take(g); this.presetsChanged(); g.report('door', { open: true }); }
   dropPreset(i) { this.presets[this.g.tool].splice(i, 1); this.presetsChanged(); }
@@ -381,8 +391,8 @@ export class UI {
     const opt = (label, on, act, key, make, cls = '') => el('button.opt' + cls, { title: label, ariaPressed: on, className: 'opt' + cls.replace('.', ' ') + (on ? ' on' : ''), onclick: () => { act(); g.emit('change'); } }, make ? this.thumb(key, make, true) : null, el('span', {}, label));
     const named = (label, e) => el('label.named', {}, label, e), plain = (label, act, on) => el('button.line' + (on ? '.on' : ''), { onclick: () => { act(); g.emit('change'); } }, label);
     const paste = () => [plain('Paste', () => { g.setTool('grab'); g.paste(); }), plain('Paste on new layer', () => g.pasteLayer())];
-    // Which relative of a family is in use. Stands beside the button, so a phone shows both.
-    const relative = (title, families, now, pick) => { const f = familyOf(families, now); if (!f) return null; this.lastOf[f] = now; return named(title, dropdown({ id: 'relative', ariaLabel: title }, Object.entries(families[f][1]), now, v => { pick(v); g.emit('change'); })); };
+    // Which relative of a family is in use: its button stands for it from now on.
+    const inUse = (families, k) => { const f = familyOf(families, k); if (f) this.lastOf[f] = k; };
     const from = (defs, sel, set, pre, make, label = v => v.label) => Object.entries(defs).map(([k, v]) => opt(label(v, k), sel === k, () => set(k), pre + k + g.paper, () => make(k)));
     if (t === 'select') {
       const c = o.select;
@@ -423,14 +433,13 @@ export class UI {
       group(Object.keys(MONO).map(k => opt(cap(k), f.kind === 'mono' && f.pattern === k, () => { f.kind = 'mono'; f.pattern = k; }, 'fm' + k, () => make({ kind: 'mono', pattern: k })))); group(Object.keys(MULTI).map(k => opt(cap(k), f.kind === 'multi' && f.pattern === k, () => { f.kind = 'multi'; f.pattern = k; }, 'fu' + k, () => make({ kind: 'multi', pattern: k }))));
     }
     if (t === 'mix') {
-      // Effects share their controls. Yours stay for the next effect; those of a preset do not.
-      const swap = f => { const had = readyNow(g); f(); if (had) useReady(g, 'Normal'); };
-      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, way = () => relative(isM ? 'Style' : 'Direction', ways, m.kind, k => swap(() => m.kind = k)), go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
-      group(plain('Brush', () => swap(() => go('mini')), !isM), plain('Whole page', () => swap(() => go('mega')), isM));
+      const swap = f => this.swapMix(f);
+      const m = o.mix, isM = m.mode === 'mega', ways = isM ? PAGE_KIN : BRUSH_KIN, go = to => { if (m.mode === to) return; const was = m.kind; m.kind = across(was, to, this.mixed[to]); this.mixed[m.mode] = was; m.mode = to; };
+      inUse(ways, m.kind); group(plain('Brush', () => swap(() => go('mini')), !isM), plain('Whole page', () => swap(() => go('mega')), isM));
       if (isM && g.layers.length > 1) group(plain('Only ' + g.layer.name, () => m.reach = 'layer', m.reach !== 'all'), plain('All layers', () => m.reach = 'all', m.reach === 'all'));
       if (isM) group(named('Kind', dropdown({ ariaLabel: 'Kind of effect' }, Object.entries(FAMILIES).map(([k, [l]]) => [k, l]), this.mixKind || 'all', v => { this.mixKind = v; g.emit('change'); })));
-      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MEGA[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xg' + k, () => this.sampleWith(p => mega(p, k, .8))), m.kind === k && way(), m.kind === k && this.ready()].flat()));
-      else group(folded(BRUSHED, ways, m.kind, this.lastOf).flatMap(({ key: k, label }) => [opt(label || MINI[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); })), m.kind === k && way(), m.kind === k && this.ready()].flat()));
+      if (isM) group(folded(PAGED.filter(k => FAMILIES[this.mixKind || 'all'][1].includes(k)), ways, m.kind, this.lastOf).map(({ key: k, label }) => opt(label || MEGA[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xg' + k, () => this.sampleWith(p => mega(p, k, .8)))));
+      else group(folded(BRUSHED, ways, m.kind, this.lastOf).map(({ key: k, label }) => opt(label || MINI[k][0], m.kind === k, () => k !== m.kind && swap(() => m.kind = k), 'xm' + k, () => this.sampleWith(p => { for (let i = 0; i < 22; i++) mini(p, k, 110, 76, 62, 0, 0, .8); }))));
     }
     if (t === 'smear') { group(Object.entries(SMEAR).map(([k, v]) => opt(v.label, o.smear.kind === k, () => o.smear.kind = k, 'sm' + k, () => { const s = new Studio({ w: 248, h: 152 }); s.page.data.set(this.sample().data); s.u = .8; s.tool = 'smear'; s.color = g.color; s.opts.smear.kind = k; s.size.smear = 5; s.settings.toolScale = 1.6; for (const y of [40, 76, 112]) { s.down(70, y); for (let i = 1; i <= 12; i++) s.move(70 + i * 11, y + 12 * Math.sin(i / 2)); s.up(); } return s.page; }))); }
     if (t === 'clone') {
@@ -466,7 +475,8 @@ export class UI {
     }
     if (t === 'blast' && g.picked) group(named('In the selection', dropdown({ id: 'b-in', ariaLabel: 'In the selection' }, [['in', 'Stays inside'], ['out', 'Pieces fly out']], o.blast.within, v => { o.blast.within = v; g.emit('change'); })));
     if (t === 'blast') group(named('Kind', dropdown({ ariaLabel: 'Kind of explosion' }, Object.entries(GROUPS).map(([k, [l]]) => [k, l]), this.kind || 'all', v => { this.kind = v; g.emit('change'); })));
-    if (t === 'blast') group(folded(GROUPS[this.kind || 'all'][1], BLAST_KIN, o.blast.mode, this.lastOf).map(q => [q.key, MODES[q.key], q.label]).flatMap(([k, v, label]) => [opt(label || v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); })), o.blast.mode === k && relative('Style', BLAST_KIN, k, q => g.setBlast(q)), o.blast.mode === k && this.ready()].flat()));
+    if (t === 'blast') inUse(BLAST_KIN, o.blast.mode);
+    if (t === 'blast') group(folded(GROUPS[this.kind || 'all'][1], BLAST_KIN, o.blast.mode, this.lastOf).map(q => [q.key, MODES[q.key], q.label]).map(([k, v, label]) => opt(label || v.label, o.blast.mode === k, () => g.setBlast(k), 'b' + k + LOOK_KEYS.map(q => g.controlsFor(k)[q]), () => this.sampleWith(p => { const b = buildBlast({ mode: k, w: p.w, h: p.h, x: 124, y: 70, seed: 4, u: .75, ctl: { ...Object.fromEntries(LOOK_KEYS.map(q => [q, g.controlsFor(k)[q]])), c1: g.color, c2: g.color2 } }); const src = cloneBitmap(p); for (let i = 0; i < p.data.length; i += 4) p.data.set(b.paper, i); paintBlast(p, b, v.peek || .5, src); }))));
     // Rebuilding would lose the caret while someone types ABC words.
     if (box.contains(document.activeElement) && document.activeElement.type === 'text' && this.trayTool === t + o.brush.kind) return;
     const x = this.trayTool === t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : '') ? box.scrollLeft : 0; this.trayTool = t + (t === 'stamp' ? this.folder : t === 'mix' ? o.mix.mode + this.mixKind : t === 'blast' ? this.kind : ''); box.replaceChildren(...out); box.scrollLeft = x;
