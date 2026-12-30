@@ -10,7 +10,8 @@ export const BLAST_KIN = {
   burst: ['Pixel burst', { pixelpop: 'Plain', inverse: 'Inside out' }],
   fade: ['Pixel fade', { dissolve: 'Switch off', negative: 'Negative', dotscreen: 'Printed dots' }],
   strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }],
-  crackers: ['Firecracker', { firecracker: 'One bang', fireworks: 'Fireworks', colorburst: 'Color burst' }],
+  crackers: ['Firecracker', { firecracker: 'One bang', chain: 'Chain bang', popcorn: 'Popcorn', fireworks: 'Fireworks', colorburst: 'Color burst' }],
+  popart: ['Pop art', { popart: 'Starbursts', kaboom: 'Kaboom' }],
   whirl: ['Whirlpool', { whirlpool: 'Whirlpool', stir: 'Stirred paint' }],
   funhouse: ['Funhouse mirror', { funhouse: 'Smooth', wackybend: 'Rubber' }],
   pull: ['Taffy pull', { taffy: 'Strands', wetglass: 'Wet glass' }]
