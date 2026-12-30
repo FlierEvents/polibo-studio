@@ -143,6 +143,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 - **Smear (W)** drags wet paint: Finger, Bristles, Wet paint (adds your color), Palette knife, Push, Blend soft and Streak. In Controls, "How colors mix" chooses clean, average or deep mixing.
 - **Clone (N)** copies one part of the picture onto another. The first tap chooses what to copy; Alt and tap, or the button, chooses again. Controls has size, turn, mirror and blend modes.
 - **Before the explosion** (in the Clone options, after a freeze) paints the unbroken picture back in through the frozen pieces.
+- **Flock** (an explosion) turns the picture into birds that fly off.
 - **Debris:** loose explosions break into chunks, splinters, wedges and crumbs with eight kinds of surface. Shapes and Surface in the Explode controls pick just one kind.
 - **Lo-fi and blur** (a folded section in the Explode controls) is off until you use it and is not remembered for next time. It works on every explosion: pixel size, pixels that grow or sharpen over time, small sets of inks with dithering, twelve dither patterns, seven kinds of blur, blocky pieces, choppy motion and scan lines.
 
@@ -369,7 +370,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 71 explosions, as formulas of time |
+| `src/blast.js` | The 72 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush and spray lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |

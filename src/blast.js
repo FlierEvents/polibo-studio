@@ -178,6 +178,40 @@ export const MODES = {
     // are drawn last, on top.
     move: (p, a, s) => { const k = 1 / Math.max(.06, 1 - p.z * a); s.x = p.ox + (p.cx - p.ox) * k; s.y = p.oy + (p.cy - p.oy) * k; s.sx = s.sy = k; s.rot = p.spin * a; }
   },
+  flock: {
+    label: 'Flock', about: 'The picture turns into birds and flies away', peek: .8,
+    // BIRDS THAT FIT TOGETHER. Seen from above, a bird is two triangles that share its body,
+    // with the wing tips behind the tail. Birds in every other column fly down instead of up,
+    // and then the gaps between the ones are exactly the others, as in Escher's drawings:
+    //      |\   /|        Column c has its bodies on the line x = c * wide. A bird covers
+    //      | \ / |        `long` of that line, and its tips lie on the lines beside it, `back`
+    //      |  X  |        behind the tail. Down columns start `back` lower than up columns.
+    shapes: o => {
+      const wide = 31 * o.u * o.q, long = 27 * o.u * o.q, back = 12 * o.u * o.q, out = []; o.nest = [];
+      for (let c = 0; c * wide < o.w + wide; c++) for (let n = -2; n * long < o.h + 2 * long; n++) {
+        const down = c & 1, x = c * wide, top = n * long + (down ? back : 0), tip = down ? top - back : top + long + back, bird = { x, y: top + long / 2, down };
+        for (const side of [-1, 1]) { const q = inPage([[x, top], [x, top + long], [x + side * wide, tip]], o.w, o.h); if (q.length > 2 && centroid(q)[2] >= 1) { out.push(q); o.nest.push(bird); } }
+      }
+      return out;
+    },
+    delay: () => 0, round: 0, life: 2.5, even: true, inward: true, bare: true,
+    // Both wings ask the same bird, so they stay together. It is scared off by the bang: away
+    // from the tap, but rather up than down.
+    init: (p, o, d, i) => {
+      const b = p.bird = o.nest[i]; if (b.first) p.twin = b.first; else {
+        const dx = b.x - o.x, dy = b.y - o.y, far = Math.hypot(dx, dy) || 1, to = Math.atan2(dy / far * .7 - .6 + (o.rand() - .5) * .7, dx / far + (o.rand() - .5) * .7);
+        Object.assign(b, { first: p, far, to, turn: mod(to - (b.down ? TAU / 4 : -TAU / 4) + TAU / 2, TAU) - TAU / 2, v: (190 + 150 * o.rand()) * o.u, beat: 13 + 7 * o.rand(), sway: (o.rand() - .5) * 60 * o.u });
+      }
+      p.delay = b.far / (BLAST.wave * .8 * o.u); p.wing = [p.cx - b.x, p.cy - b.y];
+    },
+    move: (p, a, s) => {
+      const b = p.bird, go = b.v * p.f * a * a / (a + .45), side = b.sway * Math.sin(2.2 * a) * Math.min(1, a), c = Math.cos(b.to), n = Math.sin(b.to), rot = b.turn * smooth(a / .8);
+      // A wing that beats is seen from above as a wing that gets narrower and wider again. The
+      // bird comes a little toward you as it takes off, then shrinks into the distance.
+      const flap = .64 + .36 * Math.cos(b.beat * a), size = 1 + .2 * smooth(a / .5) - .5 * smooth(a / p.life), w = rotate(p.wing[0] * flap * size, p.wing[1] * size, rot);
+      s.x = b.x + go * c - side * n + w[0]; s.y = b.y + go * n + side * c + w[1]; s.rot = rot; s.sx = flap * size; s.sy = size;
+    }
+  },
   chain: {
     label: 'Chain bang', about: 'Six bangs, one after another',
     loose: true, shapes: o => scatter(o, 150),
@@ -550,7 +584,7 @@ export const normalOf = mode => ({ ...BLAST_DEFAULTS, ...MODES[mode]?.own });
 export const GROUPS = {
   all: ['All explosions', Object.keys(MODES)],
   circles: ['Circles and shapes', ['rings', 'bullseye', 'neon', 'frames', 'flowers', 'diamonds', 'splats', 'popart', 'vacuum']],
-  pieces: ['Breaking up', ['firecracker', 'chain', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'pixelpop', 'mosaic']],
+  pieces: ['Breaking up', ['firecracker', 'chain', 'flock', 'glass', 'popcorn', 'bricks', 'confetti', 'checker', 'bounce', 'flyout', 'pixelpop', 'mosaic']],
   lofi: ['Lo-fi pixels', ['pixelpop', 'dissolve', 'mosaic', 'glitch']],
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
@@ -639,7 +673,7 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
   // list. Sliders only say how much they count, so nothing jumps while you try them.
   // Strands take theirs from slow noise instead, or neighbours would part and the drips would fray.
   const luck = rng(seed + 71), any = () => luck() * 2 - 1, slow = p => [1, 2, 3, 4, 5].map(k => 2 * noise2(p.cx / (40 * u), seed + 9 * k) - 1);
-  for (const p of pieces) { const [a, b, c, d, e] = m.strands ? slow(p) : [any(), any(), any(), any(), any()]; p.lucky = [a, b, c, d]; if (!p.last && !p.sheet) p.delay += ctl.vtime * .45 * (a + 1); if (!p.star) p.life *= 1 + ctl.vlife * .7 * e; }
+  for (const p of pieces) { const [a, b, c, d, e] = p.luck = p.twin ? p.twin.luck : m.strands ? slow(p) : [any(), any(), any(), any(), any()]; p.lucky = [a, b, c, d]; if (!p.last && !p.sheet) p.delay += ctl.vtime * .45 * (a + 1); if (!p.star) p.life *= 1 + ctl.vlife * .7 * e; }
   const lut = ctl.color === 'blend' ? ramp(ctl.c1, ctl.c2) : ctl.color === 'heat' ? HEAT : null, far = farCorner(o), tone = rng(seed + 99);
   pieces.forEach((p, i) => {
     p.delay /= ctl.wave; p.spin *= ctl.spin; if (!p.star) p.life *= ctl.life;
@@ -654,9 +688,10 @@ export function buildBlast({ mode, w, h, x, y, seed = 1, calm = false, u = h / U
     p.dyed = !p.star && !p.extra; p.heat = ctl.color === 'heat' && !p.star;
   });
   // SURFACES. Four in ten stay plain; busy debris needs some calm to stand against.
-  // Blocks that must look like one ring, and the pixel modes, keep the bare picture.
+  // Blocks that must look like one ring, and the pixel modes, keep the bare picture. A mode that
+  // says `bare` does too, unless you pick a surface yourself.
   const cloth = rng(seed + 31), bare = m.seams || m.hard || m.flat;
-  pieces.forEach(p => { const r = cloth(), q = cloth(); p.weave = p.star || p.window || bare && !p.extra ? 0 : ctl.weave !== 'mixed' ? WEAVE_NAMES.indexOf(ctl.weave) : r < .4 ? 0 : 1 + (q * (WEAVE_NAMES.length - 1) | 0); });
+  pieces.forEach(p => { const r = cloth(), q = cloth(); p.weave = p.star || p.window || bare && !p.extra || m.bare && ctl.weave === 'mixed' ? 0 : ctl.weave !== 'mixed' ? WEAVE_NAMES.indexOf(ctl.weave) : r < .4 ? 0 : 1 + (q * (WEAVE_NAMES.length - 1) | 0); });
   // BIG SHAPES. Each growing circle, flower or splat is a colored glass over the picture. Work
   // out which glass each one is, and how soft its rim: a share of its size.
   if (!ctl.cut) { let n = 0; pieces.forEach(p => { if (!p.star) return; p.layer = n; if (!p.last && !p.window) { p.glass = ctl.glass === 'paint' ? 0 : ctl.glass === 'cycle' ? CYCLE[n % CYCLE.length] : GLASS.indexOf(ctl.glass); n++; } if (!p.last) p.soft = Math.min(.95, ctl.feather * (1 + ctl.featherVary * p.lucky[3])); }); }

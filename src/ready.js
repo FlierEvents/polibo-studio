@@ -16,6 +16,7 @@ export const BLASTS = {
   sunburst: { 'Pinwheel': { swirl: .8, border: 2 }, 'Thin rays': { pieces: 2.4, color: 'bands', tint: .5 }, 'Slow slices': { force: .5, life: 2.4, vtime: .5 } },
   strips: { 'Venetian blinds': { turn: 90, pieces: 1.8 }, 'Diagonal rush': { turn: 35, force: 2, vspeed: .6 }, 'Candy stripes': { color: 'set', weave: 'stripes', tint: .7 } },
   flyout: { 'In your face': { force: 2.2, grow: 1.2, pieces: .6 }, 'Tumbling wreck': { spin: 3.5, vturn: .8, shape: 'chunks' }, 'Ghost shards': { meet: 'show', by: .5, border: 0 } },
+  flock: { 'Starlings': { pieces: 2, color: 'shadow', tint: .9 }, 'Big gulls': { pieces: .35, life: 1.5 }, 'Parrots': { color: 'rainbow', tint: .6 } },
   chain: { 'Demolition': { force: 2, shape: 'chunks', gravity: 1 }, 'Confetti cannons': { color: 'set', shape: 'crumbs', pieces: 1.8 }, 'Slow fuse': { wave: .4, life: 2, force: .7 } },
   glass: { 'Safety glass': { shape: 'crumbs', pieces: 2.2, border: .5 }, 'Church window': { color: 'set', tint: .6, border: 4 }, 'Weightless': { gravity: -.9, life: 2.4, force: .5 } },
   popcorn: { 'Kettle corn': { round: .25, grow: .8, vsize: .7 }, 'Caramel': { recolor: 'duo', recolorBy: .7, round: .2 }, 'Burnt batch': { color: 'shadow', behind: 'black', force: 1.6 } },
