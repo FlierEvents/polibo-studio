@@ -101,7 +101,30 @@ const puff = (g, q) => lerp(Math.exp(-3.5 * q), .5 * (1 - q / 1.62), softNow(g))
 const dabs = (g, st, a, b, r, gap, f) => { const t = g.tip, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (t?.follow && st.ang === undefined && l < .01 && !st.tap) return; const ang = t ? t.turn + (t.follow ? heading(st, a, b, r) : 0) : 0; if (t?.prints) return eachPrint(g, st, t, a, b, r, (x, y, z) => f(x, y, ang, z, 5)); every(st, l || gap, gap, q => f(lerp(a[0], b[0], q), lerp(a[1], b[1], q), ang, r, 1)); };
 // A patch of slow noise, worked out coarsely and read in between. Asking the noise for
 // every pixel of a brush 800 pixels wide would take a tenth of a second per dab.
-const NN = 65; const patch = (k, s) => { const m = new Float32Array(NN * NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) m[j * NN + i] = noise2((i / (NN - 1) * 3 - 1.5) * k + s, (j / (NN - 1) * 3 - 1.5) * k); return (x, y) => { const u = clamp((x + 1.5) / 3) * (NN - 1.001), v = clamp((y + 1.5) / 3) * (NN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, n = j * NN + i; return (m[n] * (1 - a) + m[n + 1] * a) * (1 - b) + (m[n + NN] * (1 - a) + m[n + NN + 1] * a) * b; }; };
+const NN = 65, noises = (k, s) => { const m = new Float32Array(NN * NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) m[j * NN + i] = noise2((i / (NN - 1) * 3 - 1.5) * k + s, (j / (NN - 1) * 3 - 1.5) * k); return m; };
+const patch = (k, s) => { const m = noises(k, s); return (x, y) => { const u = clamp((x + 1.5) / 3) * (NN - 1.001), v = clamp((y + 1.5) / 3) * (NN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, n = j * NN + i; return (m[n] * (1 - a) + m[n + 1] * a) * (1 - b) + (m[n + NN] * (1 - a) + m[n + NN + 1] * a) * b; }; };
+// ONE ROUND PUDDLE OF WATERCOLOR, radius r. It covers up to half a million pixels, so every
+// step here is written out: the noise between two grid rows is mixed once per row, and what
+// is left for each pixel is one step along it, then the sums of page.cover() for solid paper.
+// A row has its own function because browsers speed up a function that is called often much
+// sooner than one long loop. In one piece, the first few dabs took 50 ms on Safari's engine.
+function puddle(p, cx, cy, r, k, col, opacity, seed) {
+  const m = noises(1.6, seed), row = new Float32Array(NN), far = r * 1.35, step = (NN - 1.001) / 3 / r, mid = (NN - 1.001) / 2;
+  for (let y = Math.max(0, Math.ceil(cy - far - .5)), y1 = Math.min(p.h - 1, Math.floor(cy + far - .5)); y <= y1; y++) {
+    const dy = y + .5 - cy, half = Math.sqrt(far * far - dy * dy), v = mid + dy * step, j = v | 0, t = v - j; for (let i = 0; i < NN; i++) row[i] = m[j * NN + i] * (1 - t) + m[j * NN + NN + i] * t;
+    puddleRow(p, y, Math.max(0, Math.ceil(cx - half - .5)), Math.min(p.w - 1, Math.floor(cx + half - .5)), cx, dy * dy, 1 / (r * r), row, mid, step, k, col, opacity);
+  }
+}
+function puddleRow(p, y, x0, x1, cx, dy2, rr, row, mid, step, k, col, opacity) {
+  const { w, data: d, base: b, mask } = p, R = col[0], G = col[1], B = col[2], most = .16 * (1 - k);
+  for (let x = x0; x <= x1; x++) {
+    const at = y * w + x, was = mask[at]; if (was === 255) continue;
+    const dx = x + .5 - cx, u = mid + dx * step, i = u | 0, edge = .8 + .55 * (row[i] + (row[i + 1] - row[i]) * (u - i)), q = (dx * dx + dy2) * rr / (edge * edge); if (q >= 1) continue;
+    const now = was + (255 - was) * (.07 * (1 - k * q) + most * q * q * q) + .5 | 0; if (now <= was) continue;
+    const o = at * 4; if (b[o + 3] < 255) { p.cover(x, y, now / 255, col, opacity); continue; }
+    mask[at] = now; const a = now / 255 * opacity; d[o] = b[o] + (R - b[o]) * a; d[o + 1] = b[o + 1] + (G - b[o + 1]) * a; d[o + 2] = b[o + 2] + (B - b[o + 2]) * a;
+  }
+}
 const DISC = { key: 'disc', polys: [Array.from({ length: 48 }, (_, i) => [Math.cos(i * TAU / 48), Math.sin(i * TAU / 48)])] }, HUGE = 60;      // wider than this many pixels, take the quick way
 
 // --- Paintbrush: realistic ---------------------------------------------------
@@ -122,10 +145,9 @@ export const REAL = {
       rawLine(g, ...path, W, q[4], .8 * thin(g, x, y));
     } } },
   water: { label: 'Watercolor', seg(g, st, a, b, r) {
-    if (g.tip || r > HUGE) return dabs(g, st, a, b, r, r * .3, (cx, cy, ang, z, strong) => {
-      const n = patch(1.6, g.rand() * 99), k = softNow(g), p = g.page, col = g.color;
-      if (!g.tip) inRound(g.w, g.h, cx, cy, z * 1.35, (x, y, dx, dy) => { const lx = dx / z, ly = dy / z, e = Math.sqrt(lx * lx + ly * ly) / (.8 + .55 * n(lx, ly)); if (e < 1) { const q = e * e; soakAt(p, x, y, .07 * (1 - k * q) + .16 * (1 - k) * q * q * q, col, .62); } });
-      else eachOut(g.tip, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 * (1 - k * e * e) + .16 * (1 - k) * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+    if (g.tip) return dabs(g, st, a, b, r, r * .3, (cx, cy, ang, z, strong) => {
+      const n = patch(1.6, g.rand() * 99), k = softNow(g); eachOut(g.tip, cx, cy, z, ang, g.w, g.h, (x, y, d, lx, ly) => { const e = d / (.8 + .55 * n(lx, ly)); if (e < 1) soak(g, x, y, Math.min(.8, (.07 * (1 - k * e * e) + .16 * (1 - k) * e ** 6) * strong), g.color, .62); }, 1.35); const R = z * 1.5; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
+    if (r > HUGE) return dabs(g, st, a, b, r, r * .3, (cx, cy) => { puddle(g.page, cx, cy, r, softNow(g), g.color, .62, g.rand() * 99); const R = r * 1.35 + 1; g.page.mark(cx - R, cy - R, cx + R, cy + R); });
     every(st, Math.hypot(b[0] - a[0], b[1] - a[1]) || r * .3, r * .3, t => {
       const cx = lerp(a[0], b[0], t), cy = lerp(a[1], b[1], t), s = g.rand() * 99;
       // A puddle's edge: a circle whose radius is wobbled by smooth noise.
