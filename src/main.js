@@ -44,7 +44,7 @@ const mine = loadControls();
 const app = {
   sound, demo: null, recorder: new Recorder(), keepControls() { saveControls(g); },
   start(what) {
-    sound.wake(); const keep = [g.settings]; this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
+    sound.wake(); const keep = [g.settings]; this.demo?.stop(); this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
     if (Object.hasOwn(MATCHES, mine.match)) g.match = mine.match; if (Object.hasOwn(MOODS, mine.mood)) g.mood = mine.mood; g.shapes = cleanShapes(mine.shapes); for (const t in g.adv) for (const k in g.adv[t]) if (typeof mine.adv?.[t]?.[k] === typeof g.adv[t][k]) g.adv[t][k] = mine.adv[t][k];
     for (const m in mine.blasts) if (Object.hasOwn(MODES, m)) { const c = normalOf(m); for (const k in c) if (typeof mine.blasts[m]?.[k] === typeof c[k]) c[k] = mine.blasts[m][k]; if (m === g.opts.blast.mode) g.adv.blast = c; else g.blasts[m] = c; }
     if (what === 'last') lastPicture().then(d => { if (d) { unpack(g, d); view.unzoom(g); fit(); } }); fitStart(); ui.refresh(); canvas.focus();
@@ -152,7 +152,7 @@ function layout() { view.resize(innerWidth, innerHeight);
   // An untouched page (or the demo) takes the window's new shape. A picture with
   // paint on it is never cut or stretched: it only gets shown larger or smaller.
   const s = shape(app.demo ? {} : g.settings), fresh = Math.abs(s.w / s.h - g.w / g.h) > .02 && (app.demo || !g.sized && !g.strokes && !g.level && !g.items.length);
-  if (fresh) { sound.quiet = true; g.resize(s.w, s.h, s.u); sound.quiet = false; if (app.demo) app.demo = new Demo(g, { calm }); }
+  if (fresh) { sound.quiet = true; g.resize(s.w, s.h, s.u); sound.quiet = false; if (app.demo) { app.demo.stop(); app.demo = new Demo(g, { calm }); } }
   fresh ? fitStart() : fit(); }
 new ResizeObserver(layout).observe($('#stage')); addEventListener('resize', layout);
 // Leaving the window stops the clock. If something was moving, wait for a yes
