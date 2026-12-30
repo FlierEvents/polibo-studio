@@ -149,7 +149,7 @@ export class UI {
     const b = (t, f, c = 'line') => el('button.' + c, { onclick: f }, t);
     if (key === 'run') bar.append(...g.settings.freeze ? [b('Freeze it here', () => g.freeze(), 'big')] : [], el('div.meter', {}, el('i')));
     if (key.startsWith('held')) { const s = slider({ min: 0, max: 1000, value: g.live.t / g.live.b.end * 1000, ariaLabel: 'Move the explosion back or forward', oninput: () => g.slide(s.value / 1000 * g.live.b.end), onchange: () => g.land() }); bar.append(s, b('Keep going', () => g.resume()), ...this.side === 'more' ? [b('Use new controls', () => g.retune())] : [], b('Done', () => { g.canScrub = false; this.refresh(); }, 'big')); }
-    if (key === 'picked') bar.append(b('Move', () => g.usePicked('move'), 'big'), b('Cut', () => g.usePicked('cut')), b('Copy', () => g.usePicked('copy')), b('Fill', () => g.usePicked('fill')), b('Erase', () => g.usePicked('erase')), b('Explode', () => g.setTool('blast')), b('Deselect', () => g.wholeLayer()));
+    if (key === 'picked') bar.append(b('Move', () => g.usePicked('move'), 'big'), b('Cut', () => g.usePicked('cut')), b('Copy', () => g.usePicked('copy')), b('Cut to new layer', () => g.usePicked('cutLayer')), b('Fill', () => g.usePicked('fill')), b('Erase', () => g.usePicked('erase')), b('Explode', () => g.setTool('blast')), b('Deselect', () => g.wholeLayer()));
     if (key === 'layer') bar.append(b('Flip', () => g.layerSet((q, m) => q.map(p => [2 * m[0] - p[0], p[1]]))), b('Upside down', () => g.layerSet((q, m) => q.map(p => [p[0], 2 * m[1] - p[1]]))), b('Turn 90°', () => g.layerSet((q, m) => q.map(p => [m[0] - (p[1] - m[1]), m[1] + (p[0] - m[0])]))), b('Middle', () => g.layerSet((q, m) => q.map(p => [p[0] + g.center[0] - m[0], p[1] + g.center[1] - m[1]]))),
       b('Fill the page', () => g.layerSet((q, m) => { const w = Math.max(...q.map(p => p[0])) - Math.min(...q.map(p => p[0])), h = Math.max(...q.map(p => p[1])) - Math.min(...q.map(p => p[1])), k = Math.min(g.canvas.w / w, g.canvas.h / h); return q.map(p => [g.center[0] + (p[0] - m[0]) * k, g.center[1] + (p[1] - m[1]) * k]); })));
     if (key.startsWith('item')) bar.append(...g.sel.type === 'text' ? [b('Edit words', () => this.words(g.sel))] : [], b('Texture inside', () => g.itemToLayer(), 'big'), ...this.shaped(g.sel) ? [b('Shape', () => { if (g.tool !== 'grab') g.setTool('grab'); this.openShape(); })] : [], b('Select shape', () => { g.pickItem(); g.setTool('select'); }), b('Flip', () => g.flipItem()), b('To front', () => g.frontItem()), b('Copy', () => { g.copyItem(); }), b('Cut', () => g.copyItem(true)), b('Flatten', () => g.flatten(false)), b('Trash', () => g.deleteItem()));
@@ -385,10 +385,11 @@ export class UI {
     const from = (defs, sel, set, pre, make, label = v => v.label) => Object.entries(defs).map(([k, v]) => opt(label(v, k), sel === k, () => set(k), pre + k + g.paper, () => make(k)));
     if (t === 'select') {
       const c = o.select;
-      group(Object.entries(PICKS).map(([k, l]) => el('button.opt.way' + (c.how === k ? '.on' : ''), { title: l, ariaPressed: c.how === k, onclick: () => this.setPick(k) }, icon(I['p_' + k]), el('span', {}, l))));
+      // A phone has these ways, and New, Add and Take away, in the strip above the picture.
+      group(Object.entries(PICKS).map(([k, l]) => el('button.opt.way' + (c.how === k ? '.on' : ''), { title: l, ariaPressed: c.how === k, onclick: () => this.setPick(k) }, icon(I['p_' + k]), el('span', {}, l)))); out.at(-1).classList.add('above');
       if (c.how === 'shape') group(Object.keys(COOKIES).map(k => plain(cap(k), () => c.shape = k, c.shape === k)));
-      if (c.how !== 'pen') group(plain('New', () => c.add = 'new', c.add === 'new'), plain('Add', () => c.add = 'more', c.add === 'more'), plain('Take away', () => c.add = 'less', c.add === 'less'));
-      group(...g.picked ? [plain('Edit as curve', () => g.penFrom()), plain('Cut to new layer', () => g.usePicked('cutLayer')), plain('Copy to new layer', () => g.usePicked('layer'))] : [], plain('Select all', () => g.pickAll()), plain('Layer content', () => g.pickPaint()), plain('Invert', () => g.pickRest()), ...g.clip ? paste() : []);
+      if (c.how !== 'pen') { group(plain('New', () => c.add = 'new', c.add === 'new'), plain('Add', () => c.add = 'more', c.add === 'more'), plain('Take away', () => c.add = 'less', c.add === 'less')); out.at(-1).classList.add('above'); }
+      group(...g.picked ? [plain('Edit as curve', () => g.penFrom()), plain('Copy to new layer', () => g.usePicked('layer'))] : [], plain('Select all', () => g.pickAll()), plain('Layer content', () => g.pickPaint()), plain('Invert', () => g.pickRest()), ...g.clip ? paste() : []);
     }
     if (this.hasTip()) group(this.tipBtn());
     if (t === 'draw') {
