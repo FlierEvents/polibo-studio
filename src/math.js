@@ -175,31 +175,6 @@ export function inPoly(px, py, poly) {
   return inside;
 }
 
-// PITCH BY AUTOCORRELATION, for Sound Art. Slide a copy of the wave along
-// itself. When the shift equals one full cycle the two line up and their dot
-// product peaks. Counting zero crossings is simpler, but a voice crosses zero
-// several times per cycle and reads as much too high.
-export function pitchOf(buf, rate, lo = 70, hi = 1000) {
-  const n = buf.length >> 1;
-  let e = 0;
-  for (let i = 0; i < n; i++) e += buf[i] * buf[i];
-  if (e / n < 1e-5) return 0;
-  const from = Math.floor(rate / hi), to = Math.min(n - 1, Math.ceil(rate / lo));
-  const c = [];
-  let best = 0;
-  for (let s = from; s <= to; s++) {
-    let sum = 0, e2 = 0;
-    for (let i = 0; i < n; i++) { sum += buf[i] * buf[i + s]; e2 += buf[i + s] ** 2; }
-    c[s] = sum / Math.sqrt(e * e2 + 1e-12);
-    if (c[s] > best) best = c[s];
-  }
-  if (best < 0.5) return 0;
-  // Two cycles line up just as well as one, so take the FIRST good peak.
-  for (let s = from + 1; s < to; s++)
-    if (c[s] > best * 0.9 && c[s] >= c[s - 1] && c[s] >= c[s + 1]) return rate / s;
-  return 0;
-}
-
 // MUSICAL PITCH. An octave doubles the frequency and has 12 equal steps, so each
 // step multiplies by the twelfth root of 2. Twelve of them make exactly 2.
 export const semitone = (n, base = 440) => base * 2 ** (n / 12);

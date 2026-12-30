@@ -20,7 +20,6 @@ describe('Voronoi cells', () => {
   test('each point belongs to its nearest seed', () => { for (let i = 0; i < 1000; i++) { const p = [r() * 300, r() * 200]; let n = 0; seeds.forEach((s, j) => { if (Math.hypot(s[0] - p[0], s[1] - p[1]) < Math.hypot(seeds[n][0] - p[0], seeds[n][1] - p[1])) n = j; }); expect(M.inPoly(...p, cells[n])).toBe(true); } });
 });
 test('centroid of a square', () => expect(M.centroid([[0, 0], [10, 0], [10, 10], [0, 10]])).toEqual([5, 5, 100]));
-test('pitch finder hears a buzzy voice, not its overtones', () => { for (const hz of [98, 220, 440, 700]) { const b = Float32Array.from({ length: 2048 }, (_, i) => .5 * Math.sin(M.TAU * hz * i / 44100) + .4 * Math.sin(M.TAU * 3 * hz * i / 44100)); expect(Math.abs(M.pitchOf(b, 44100) / hz - 1)).toBeLessThan(.03); } });
 test('twelve semitones double the pitch', () => expect(M.semitone(12) / M.semitone(0)).toBeCloseTo(2));
 test('OKLab round trip', () => { for (const c of [[200, 90, 40], [12, 200, 180], [128, 128, 128]]) { const o = oklab(...toOklab(c)); c.forEach((v, i) => expect(Math.abs(v - o[i])).toBeLessThanOrEqual(1)); } });
 test('a blend gets lighter evenly', () => { const l = ramp([20, 20, 60], [250, 240, 180]); for (let i = 16; i < 256; i += 16) expect(toOklab([...l.slice(i * 3, i * 3 + 3)])[0]).toBeGreaterThan(toOklab([...l.slice(i * 3 - 48, i * 3 - 45)])[0]); });

@@ -154,7 +154,7 @@ there is no analytics library, and the source contains no `fetch`, `XMLHttpReque
 - **Promotional text, description, keywords, support URL:** all in `LISTING.md`.
 - **Copyright:** `2026 Diego Cohen`, or the company's name once one exists.
 - **Sign-in required:** No. There is no account.
-- **Notes for review:** say that the microphone is optional and only used by the Sound tool,
+- **Notes for review:** say that the microphone is optional and only used to record a sound for a picture,
   that nothing is collected and the app makes no network calls, and how to reach the
   purchase screen. A reviewer who cannot find the thing being sold may reject the build.
 

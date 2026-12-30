@@ -13,7 +13,7 @@
       "userInterfaceStyle": "light",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSMicrophoneUsageDescription": "Sound Art paints with your voice, and you can record a sound for a picture. Nothing leaves your device.",
+        "NSMicrophoneUsageDescription": "Record a sound for your picture. It stays on your device.",
         "NSCameraUsageDescription": "Take a photo to paint on. It stays on your device.",
         "NSPhotoLibraryAddUsageDescription": "Save your pictures to Photos."
       }

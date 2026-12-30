@@ -1,7 +1,6 @@
 // brushes.js - how each tool lays paint. `g` is the Studio from game.js: it owns
 // the page, the colors, the settings and the lists of moving paint.
 // Sizes named r are in page pixels; g.u converts units to pixels.
-import { STEP } from './config.js';
 import { C, goldenColor, PALETTE, shade, tint } from './colors.js';
 import { artBitmap, rim } from './art.js';
 import { PAPERS } from './patterns.js';
@@ -9,7 +8,7 @@ import { bitmap, capsuleCover, over, polyCover, sample } from './raster.js';
 import { eachOut, eachPrint, heading, layTip, mapOf, outAt, tipOf } from './tips.js';
 import { BLENDS, MIXES } from './blend.js';
 import { mini } from './mixers.js';
-import { clamp, golden, hash2, lerp, mod, noise2, rotate, smooth, sunflower, TAU, thrown } from './math.js';
+import { clamp, hash2, lerp, mod, noise2, rotate, smooth, sunflower, TAU, thrown } from './math.js';
 
 // --- Pencil, chalk, crayon, marker ------------------------------------------
 // `dry` says how much paint sticks where the paper's bump height is p (0..1).
@@ -286,18 +285,6 @@ export const MOVES = {
   swim: (s, t, k, u) => { s.x = s.x0 + (s.flip ? 1 : -1) * 32 * u * t; s.y = s.y0 + 5 * u * Math.sin(t * 6); s.rot = s.rot0 + .22 * Math.sin(t * 9); },
   crawl: (s, t, k, u) => { s.x = s.x0 + (s.flip ? 1 : -1) * 13 * u * t; s.scaleX = 1 + .09 * Math.sin(t * 7); if (k > .97) s.scaleX = 1; }
 };
-
-// --- Sound Art ---------------------------------------------------------------
-// level (0..1) is loudness, pitch (Hz) is height of the voice, or 0 for noise.
-// We hear pitch in ratios, not differences, so use the logarithm: every octave
-// moves the color by the same amount.
-export const SOUNDART = {
-  ribbon: { label: 'Ribbon', draw(g, st, a, b, lv, col) { rawLine(g, ...a, ...b, (1 + 26 * lv) * g.u * g.opts.sound.gain, col); } },
-  blobs: { label: 'Blobs', draw(g, st, a, b, lv, col) { every(st, STEP, .035, () => { const n = st.n = (st.n ?? 0) + 1, [x, y] = sunflower(n % 40, 40), s = (8 + 60 * lv) * g.u; rawLine(g, b[0] + x * s, b[1] + y * s, b[0] + x * s, b[1] + y * s, (2 + 12 * lv * golden(n)) * g.u * g.opts.sound.gain, col); }); } },
-  bars: { label: 'Bars', draw(g, st, a, b, lv, col) { every(st, Math.hypot(b[0] - a[0], b[1] - a[1]), 5 * g.u, () => { const h = (3 + 90 * lv) * g.u * g.opts.sound.gain; rawLine(g, b[0], b[1] - h, b[0], b[1] + h, 1.7 * g.u, col); }); } },
-  burst: { label: 'Bursts', draw(g, st, a, b, lv, col) { every(st, STEP, .06, () => { const n = st.n = (st.n ?? 0) + 1, th = golden(n) * TAU, s = (8 + 95 * lv) * g.u * g.opts.sound.gain; rawLine(g, b[0], b[1], b[0] + s * Math.cos(th), b[1] + s * Math.sin(th), 1.3 * g.u, col); }); } }
-};
-export const pitchColor = hz => hz ? PALETTE.colors[12 + mod(Math.round(12 * Math.log2(hz / 110)), 12)] : C.slate;
 
 // --- Smear -------------------------------------------------------------------
 // THE LOADED FINGER. A finger dragged through wet paint picks some up, carries it

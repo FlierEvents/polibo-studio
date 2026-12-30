@@ -37,7 +37,7 @@ not buy Namecheap's SSL Certificates product.
 **Enforce HTTPS** under **Settings > Pages** stays greyed out until that certificate has been
 issued, which can take up to 24 hours after GitHub's DNS check goes green. Tick it as soon as
 it is available. The site needs HTTPS for three things that fail silently without it:
-installing the site as an app, working offline, and Sound Art's use of the microphone.
+installing the site as an app, working offline, and recording a sound for a picture.
 
 `app.polibostudio.com`, in `mobile/src/Painter.js`, is deliberately not a real address.
 Nothing is fetched from it. It only gives the phone app's WebView a fixed origin so the

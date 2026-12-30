@@ -3,7 +3,7 @@
 //   computed samples > level > pan --+----------------> limiter > volume > speakers
 //                                    |                    ^
 //                                    +--> room > reverb --+
-import { clamp, pitchOf } from './math.js';
+import { clamp } from './math.js';
 import { room } from './synth.js';
 import { scaleFor } from './tuning.js';
 import { recipe, render, TUNES, tuneBeat } from './recipes.js';
@@ -51,7 +51,7 @@ export class Sound {
     this.count++;
     if (e.type === 'page') { this.level = e.level; e = { ...e, type: 'door', open: true }; }
     if (e.type === 'freeze' || e.type === 'gone') this.hush('blast');       // stop bits that have not fallen yet
-    // While a real microphone listens we stay silent, or it would hear ourselves.
+    // While the microphone records we stay silent, or it would hear ourselves.
     if (this.quiet || !this.ctx || !this.set.sound || !this.set.volume || this.stream) return;
     const now = this.ctx.currentTime, gap = GAP[e.type] || .02; if (now - (this.last[e.type] ?? -1) < gap) return; this.last[e.type] = now;
     this.playList(recipe(e, this.env), now + .004, e.x, ['blast', 'shards', 'resume', 'sparks'].includes(e.type) ? 'blast' : '');
@@ -98,18 +98,8 @@ export class Sound {
   pause(p) { if (p) { this.held = this.page; this.hush(); this.stopPage(); } else if (this.held) { this.startPage(this.held); this.held = null; } }
 
   // --- microphone ---
-  async listen() {
-    this.wake(); this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    this.an = new AnalyserNode(this.ctx, { fftSize: 2048 }); this.ctx.createMediaStreamSource(this.stream).connect(this.an); this.wave = new Float32Array(2048);
-  }
-  deafen() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.an = null; }
-  // Loudness is the RMS: square every sample, average, take the root. A plain
-  // average would be zero, because a wave spends equal time above and below.
-  hear() {
-    if (!this.an) return null; this.an.getFloatTimeDomainData(this.wave); let s = 0; for (const v of this.wave) s += v * v;
-    return { level: Math.min(1, Math.sqrt(s / this.wave.length) * 5), pitch: pitchOf(this.wave, this.ctx.sampleRate) };
-  }
-  async record() { if (!this.stream) await this.listen(); const r = new MediaRecorder(this.stream), parts = []; r.ondataavailable = e => parts.push(e.data); r.start(); return () => new Promise(ok => { r.onstop = async () => { this.deafen(); ok(await this.decode(await new Blob(parts).arrayBuffer())); }; r.stop(); }); }
+  deafen() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; }
+  async record() { this.wake(); this.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const r = new MediaRecorder(this.stream), parts = []; r.ondataavailable = e => parts.push(e.data); r.start(); return () => new Promise(ok => { r.onstop = async () => { this.deafen(); ok(await this.decode(await new Blob(parts).arrayBuffer())); }; r.stop(); }); }
   async decode(buf) { this.wake(); return { buffer: await this.ctx.decodeAudioData(buf) }; }
 
   // Play one event into memory instead of the speakers, through the same path, and

@@ -75,11 +75,6 @@ const app = {
   togglePlay() { sound.wake(); if (g.playing) g.stop(); else g.play(); },
   async fullscreen() { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { ui.note('Full screen is not available here.'); } },
   // --- microphone ---
-  async listen(on) {
-    sound.deafen(); g.listening = false; g.hear(0, 0);
-    if (on) try { await sound.listen(); g.listening = true; } catch { ui.note('The microphone is not available.'); }
-    g.emit('change');
-  },
   async recordSound(btn) {
     if (this.stopRec) { const f = this.stopRec; this.stopRec = null; try { g.pageSound = await f(); } catch { ui.note('That recording did not work.'); } ui.library('Sounds'); return; }
     try { this.stopRec = await sound.record(); btn.textContent = 'Stop recording'; btn.classList.add('on'); } catch { ui.note('The microphone is not available.'); }
@@ -269,7 +264,6 @@ let before = 0;
 const frame = now => {
   const dt = Math.min(.1, (now - before) / 1000 || 0); before = now;
   if (!g.paused) keyMove(dt);
-  if (g.listening && !app.demo) { const h = sound.hear(); if (h) g.hear(h.level, h.pitch); }
   if (app.demo) app.demo.tick(dt); g.tick(dt); cursor.picking = ui.picking; cursor.hide = !!app.demo; if (app.peekEnd && now && Date.now() > app.peekEnd) { app.peekEnd = 0; if (!penDown && active === null) cursor.cursor = false; } canvas.className = g.blast ? 'busy' : g.tool === 'grab' ? 'grab' : '';
   if (app.recorder.now) { app.recorder.tick(g.paused ? 0 : dt, view.seen(g), app.shot); ui.clock(); }
   view.draw(g, dt, cursor); app.film?.(); if (g.blast) ui.meter();

@@ -15,7 +15,7 @@ import { edgeMap, penLoop, snap, wire } from './select.js';
 import { bitmap, blit, capsuleCover, flood, over, Page, polyCover } from './raster.js';
 import { ART, artBitmap } from './art.js';
 import { NORMAL_GEO, OLD_GEO, roundCorners } from './geometry.js';
-import { cloneSeg, drawFill, drawLine, MOVES, pitchColor, REAL, SMEAR, SOUNDART, sprayAt, WACKY } from './brushes.js';
+import { cloneSeg, drawFill, drawLine, MOVES, REAL, SMEAR, sprayAt, WACKY } from './brushes.js';
 import { mega, mini } from './mixers.js';
 import { around, moved, seeThrough } from './frame.js';
 import { bent, drag, inQuad, isConvex, isRect, middle, points, rectQuad, through, warpInto } from './free.js';
@@ -29,9 +29,9 @@ import { byId, composite, isPlain, makeLayer, mergeInto, MOST_LAYERS, pixelAt } 
 
 const ART_NAMES = Object.keys(ART);
 
-export const TOOLS = ['draw', 'brush', 'spray', 'sound', 'fill', 'mix', 'smear', 'stamp', 'clone', 'text', 'grab', 'cut', 'erase', 'blast', 'select'];
+export const TOOLS = ['draw', 'brush', 'spray', 'fill', 'mix', 'smear', 'stamp', 'clone', 'text', 'grab', 'cut', 'erase', 'blast', 'select'];
 // Tools that paint on the page. While something is selected they only reach inside it.
-const PAINTERS = ['draw', 'brush', 'spray', 'sound', 'fill', 'mix', 'smear', 'stamp', 'clone', 'erase'];
+const PAINTERS = ['draw', 'brush', 'spray', 'fill', 'mix', 'smear', 'stamp', 'clone', 'erase'];
 export const SHAPES = { free: 'Freehand', line: 'Line', curve: 'Curve', rect: 'Rectangle', oval: 'Oval', poly: 'Polygon' };
 export const COOKIES = {   // cookie cutters: outlines around (0,0), about 1 wide each way
   heart: Array.from({ length: 48 }, (_, i) => { const t = i / 48 * TAU; return [Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 15]; }),
@@ -79,7 +79,7 @@ export class Studio {
     this.size = { draw: 2, brush: 3, spray: 3, mix: 4, stamp: 2, erase: 3, cut: 3, smear: 3, clone: 3 };
     this.opts = {
       draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'house', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
-      sound: { kind: 'ribbon', hands: true, gain: 1 }, fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
+      fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
       stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', look: null },
       grab: { what: 'things', pull: 'keep' }, cut: { shape: 'free', keep: false, to: 'sticker' }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }
     };
@@ -282,8 +282,8 @@ export class Studio {
     if (t === 'fill') this.fillAt(x, y, st);
     else if (t === 'mix' && this.opts.mix.mode === 'mega') { this.megaMix(); this.report('mega', { strength: this.adv.mix.strength }); this.stroke = null; this.commit(); return; }
     else if (t === 'stamp') this.stampAt(x, y);
-    else if (t !== 'sound') this.dab(st, [x, y], [x, y]);
-    if (!['fill', 'stamp', 'sound', 'spray'].includes(t)) this.report('touch', { what: t === 'draw' ? this.opts.draw.medium : t, color: t === 'erase' ? [255, 255, 255] : this.color, size: this.size[t] ?? 2 });
+    else this.dab(st, [x, y], [x, y]);
+    if (!['fill', 'stamp', 'spray'].includes(t)) this.report('touch', { what: t === 'draw' ? this.opts.draw.medium : t, color: t === 'erase' ? [255, 255, 255] : this.color, size: this.size[t] ?? 2 });
     this.develop();
   }
   move(x, y) { this.shift(x, y); this.develop(); }
@@ -296,7 +296,6 @@ export class Studio {
     if (st.bending) return this.bendTo(x, y);
     if (this.tool === 'fill') { if (st.fill && this.opts.fill.kind === 'blend') this.pour(st, x, y); return; }
     if (this.tool === 'cut') { st.p = b; if (this.opts.cut.shape === 'free') st.pts.push(b); return; }
-    if (this.tool === 'sound') { st.p = b; return; }
     if (this.tool === 'stamp') { if (Math.hypot(x - a[0], y - a[1]) > this.stampSize * .9 * this.adv.stamp.gap) { this.stampAt(x, y); st.p = b; } return; }
     // STEADY HAND. The brush hangs on a string of length L behind the pointer. It
     // moves only when the string is tight, and only straight toward the pointer,
@@ -995,22 +994,6 @@ export class Studio {
   // Pick up another layer as paint. Choosing it again puts it down.
   paintWith(id) { this.ink = this.ink === id ? null : id; if (this.ink && !['draw', 'brush', 'spray', 'stamp', 'fill'].includes(this.tool)) this.setTool('brush'); this.report('corner', { i: this.ink ? 6 : 1 }); this.emit('change'); }
 
-  // --- sound art ---
-  hear(level, pitch) { this.sound = { level, pitch }; }
-  soundStep(dt) {
-    const o = this.opts.sound, adv = this.adv.sound; if (this.tool !== 'sound' || !this.sound || this.blast || this.playing) return;
-    // Smoothing: each step keeps `calm` of the old loudness and takes the rest from
-    // the new one, a running average that forgets the past exponentially.
-    this.loud = (this.loud ?? 0) * adv.calm + Math.min(1, this.sound.level * adv.sense) * (1 - adv.calm);
-    const s = { level: this.loud, pitch: this.sound.pitch && this.sound.pitch * 2 ** (adv.pitch / 12) };
-    const on = this.listening && s.level > .04 && (o.hands || this.stroke);
-    if (!on) { this.quiet = (this.quiet ?? 0) + dt; if (this.quiet > .6 && this.sst) { this.sst = null; if (!this.stroke) this.commit(); } return; }
-    this.quiet = 0; if (!this.sst) { if (!this.open) this.begin(); this.sst = {}; }
-    let b = this.stroke?.p;
-    if (o.hands) { this.wander = (this.wander ?? 0) + dt * (.35 + s.level) * adv.wander; const k = this.wander; b = [this.w * (.5 + .44 * Math.sin(k * .9)), this.h * (.5 + .42 * Math.sin(k * 1.31 + 1))]; }
-    SOUNDART[o.kind].draw(this, this.sst, this.sst.p || b, b, s.level, pitchColor(s.pitch)); this.sst.p = b;
-  }
-
   // HOW FAST IS THE HAND? Pointer events come unevenly and carry no speed. Compare
   // the position once per tick instead, and smooth it: move a share of the way to
   // the new reading, a bigger share after a longer tick.
@@ -1038,7 +1021,7 @@ export class Studio {
       if (this.blast.t >= this.blast.b.end * .999 && MODES[this.blast.b.mode].sheet && this.blast.b.ctl.after === 'stay') this.freeze(this.blast.b.end * .999);      // liquid paint comes to rest
       else if (this.blast.t >= this.blast.b.end) { const { mode, x, y, ctl } = this.blast.b; this.report('gone', { mode, p: [x, y], speed: BLAST.wave * Math.sqrt(ctl.force * ctl.wave) }); this.blast = null; this.live = null; this.commit(); this.emit('blastEnd'); this.emit('change'); } }
     this.acc += dt * this.settings.speed;
-    while (this.acc >= STEP) { this.acc -= STEP; if (this.actors.length || this.sprites.length) { this.stepPaint(STEP); if (!this.actors.length && !this.sprites.length && !this.stroke) this.commit(); } this.soundStep(STEP); }
+    while (this.acc >= STEP) { this.acc -= STEP; if (this.actors.length || this.sprites.length) { this.stepPaint(STEP); if (!this.actors.length && !this.sprites.length && !this.stroke) this.commit(); } }
   }
 }
 const nameFor = t => '“' + (t.trim().split('\n')[0].slice(0, 14) || 'Words') + '”';

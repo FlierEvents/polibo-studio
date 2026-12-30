@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { COOKIES, SHAPES, Studio, TOOLS } from '../src/game.js';
-import { MEDIA, MOVING, REAL, SOUNDART, SPRAY, STYLES, WACKY } from '../src/brushes.js';
+import { MEDIA, MOVING, REAL, SPRAY, STYLES, WACKY } from '../src/brushes.js';
 import { flood, polyCover } from '../src/raster.js';
 import { MEGA, MINI } from '../src/mixers.js';
 import { MONO, MULTI } from '../src/patterns.js';
@@ -29,7 +29,6 @@ describe('every tool paints, undoes and redoes', () => {
   for (const [kind, set] of [['mono', MONO], ['multi', MULTI]]) for (const k in set) test(`fill ${k}`, () => { const g = make(); g.tool = 'fill'; g.opts.fill = { kind, pattern: k }; undoable(g, () => drag(g, [60, 80])); });
   for (const k in ART) test(`stamp ${k}`, () => { const g = make(); g.tool = 'stamp'; g.opts.stamp.name = k; undoable(g, () => drag(g, [60, 80])); });
   for (const t of ['round', 'square']) test(`eraser ${t}`, () => { const g = make(); g.setPattern('quilt'); g.tool = 'erase'; g.opts.erase.tip = t; undoable(g, () => drag(g, [20, 20], [200, 130])); expect(px(g, 110, 75)).toEqual([255, 255, 255]); });
-  for (const k in SOUNDART) test(`sound art ${k}, hands-free`, () => { const g = make(); g.setTool('sound'); g.opts.sound.kind = k; g.listening = true; undoable(g, () => { g.hear(.6, 330); for (let i = 0; i < 90; i++) g.tick(1 / 60); g.hear(0, 0); for (let i = 0; i < 90; i++) g.tick(1 / 60); }); });
 });
 test('see-through paint does not darken where a stroke crosses itself', () => { const g = make(); g.opts.draw = { medium: 'marker', style: 'glass', shape: 'free' }; g.settings.grain = false; drag(g, [20, 80], [220, 80], [120, 80], [120, 20], [120, 140]); expect(px(g, 120, 80)).toEqual(px(g, 60, 80)); });
 test('a fast stroke has no gaps', () => { const g = make(); g.settings.grain = false; g.opts.draw.medium = 'marker'; drag(g, [10, 80], [230, 80]); for (let x = 10; x < 230; x++) expect(px(g, x, 80)).not.toEqual([255, 255, 255]); });

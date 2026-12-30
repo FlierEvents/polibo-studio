@@ -3,7 +3,7 @@
 // place for every tool. So is anything that belongs to the picture, such as which layer.
 import { ADV, NEEDS } from './config.js';
 import { GROUPS, MODES, normalOf } from './blast.js';
-import { MEDIA, MOVING, REAL, SMEAR, SOUNDART, SPRAY, STYLES, WACKY } from './brushes.js';
+import { MEDIA, MOVING, REAL, SMEAR, SPRAY, STYLES, WACKY } from './brushes.js';
 import { ART, geoOf } from './art.js';
 import { GEO, GEO_KEYS, NORMAL_GEO } from './geometry.js';
 import { BRUSHED, PAGED } from './menus.js';
@@ -23,7 +23,6 @@ const TOOLS = {
   draw: { opts: ['medium', 'style', 'shape', 'filled', 'tip'], name: o => MEDIA[o.medium].label, ok: o => MEDIA[o.medium] && STYLES[o.style], roll: o => ({ medium: other(keys(MEDIA), o.medium), style: one(keys(STYLES)), tip: tip() }) },
   brush: { opts: ['kind', 'tip', 'words'], name: o => KINDS.brush[o.kind].label, ok: o => KINDS.brush[o.kind], roll: o => ({ kind: other(keys(KINDS.brush), o.kind), tip: tip() }) },
   spray: { opts: ['kind', 'mix'], name: o => KINDS.spray[o.kind].label, ok: o => KINDS.spray[o.kind], roll: o => ({ kind: other(keys(KINDS.spray), o.kind), mix: Math.random() < .5 }) },
-  sound: { opts: ['kind', 'hands', 'gain'], name: o => SOUNDART[o.kind].label, ok: o => SOUNDART[o.kind], roll: o => ({ kind: other(keys(SOUNDART), o.kind) }) },
   fill: { opts: ['kind', 'pattern', 'shape'], name: o => o.kind === 'solid' ? 'Solid' : o.kind === 'blend' ? BLENDS[o.shape] : cap(o.pattern), ok: o => ({ solid: 1, blend: BLENDS[o.shape], mono: MONO[o.pattern], multi: MULTI[o.pattern] })[o.kind],
     roll: () => one([() => ({ kind: 'blend', shape: one(keys(BLENDS)) }), () => ({ kind: 'mono', pattern: one(keys(MONO)) }), () => ({ kind: 'multi', pattern: one(keys(MULTI)) })])() },
   mix: { opts: ['mode', 'kind'], name: o => (o.mode === 'mega' ? MEGA : MINI)[o.kind][0], ok: o => (o.mode === 'mega' ? MEGA : MINI)[o.kind], roll: o => ({ kind: other(o.mode === 'mega' ? PAGED : BRUSHED, o.kind) }) },
