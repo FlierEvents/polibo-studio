@@ -185,7 +185,7 @@ export class View {
         else if (t !== 'grab') ink.ring(x, y, Math.max(3, (t === 'mix' ? Math.max(10 * g.u, g.radius * 2.4) : t === 'smear' ? Math.max(4 * g.u, g.radius * 1.6) : t === 'clone' ? g.radius * 1.6 : g.radius) * k), th);
       }
     }
-    if (g.picked && !g.blast && !g.playing && !g.nib && !ui.hide) this.ants(g, th);
+    if (g.picked && !g.blast && !g.playing && !g.nib && (!ui.hide || ui.demo)) this.ants(g, th);
     ink.end();
   }
   // MARCHING ANTS. Walk along the outline and draw 5 pixels, skip 5, over and over. Start

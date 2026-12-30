@@ -265,7 +265,7 @@ let before = 0;
 const frame = now => {
   const dt = Math.min(.1, (now - before) / 1000 || 0); before = now;
   if (!g.paused) keyMove(dt);
-  if (app.demo) app.demo.tick(dt); g.tick(dt); cursor.picking = ui.picking; cursor.hide = !!app.demo; if (app.peekEnd && now && Date.now() > app.peekEnd) { app.peekEnd = 0; if (!penDown && active === null) cursor.cursor = false; } canvas.className = g.blast ? 'busy' : g.tool === 'grab' ? 'grab' : '';
+  if (app.demo) app.demo.tick(dt); g.tick(dt); cursor.picking = ui.picking; cursor.hide = cursor.demo = !!app.demo; if (app.peekEnd && now && Date.now() > app.peekEnd) { app.peekEnd = 0; if (!penDown && active === null) cursor.cursor = false; } canvas.className = g.blast ? 'busy' : g.tool === 'grab' ? 'grab' : '';
   if (app.recorder.now) { app.recorder.tick(g.paused ? 0 : dt, view.seen(g), app.shot); ui.clock(); }
   view.draw(g, dt, cursor); app.film?.(); if (g.blast) ui.meter();
 };

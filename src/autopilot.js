@@ -14,48 +14,76 @@ export function* stroke(g, path, seconds = .8, n = 30) {
 }
 export function* colorPage(g, wait = .1) { for (let i = 0; i < 200 && g.colorNext(C); i++) yield wait; }
 
-// Explosions in twos: one that bends or recolors the page, then one that breaks up what is left.
-const BANGS = [['popart', 'flock'], ['whirlpool', 'glass'], ['shockrings', 'dominoes'], ['stir', 'flyout'], ['flowers', 'bricks'], ['wackybend', 'checker'], ['taffy', 'sunburst'], ['ripples', 'diamonds']];
-// Where the clicks land, as shares of the page. Each one is far from the last.
-const CLICKS = [[.22, .25], [.78, .7], [.75, .2], [.25, .75]];
-// The painting in between: a smear and an effect, each in one big sweep.
-const SMEARS = ['swirl', 'wet', 'bristle', 'swirl', 'push'], EFFECTS = ['twirl', 'ripple', 'crystal', 'bulge', 'melt', 'untwirl', 'scatter'];
-const SWEEPS = [t => [.08 + .84 * t, .45 + .33 * Math.sin(t * TAU)], t => [.5 + (.1 + .32 * t) * Math.cos(t * TAU * 1.3), .45 + (.1 + .32 * t) * Math.sin(t * TAU * 1.3)], t => [.5 + .4 * Math.sin(t * TAU), .45 + .32 * Math.sin(t * TAU * 2)]];
-
 // Clay, sand, moss, ochre, bark, rose and slate, each one far from the last.
 const EARTH = [[184, 88, 58], [228, 205, 168], [112, 122, 70], [206, 150, 62], [94, 64, 50], [205, 145, 120], [74, 104, 104]];
-// Something to blow up, as most explosions show little on white paper: blocks, slanted bands or rings.
-const PAGES = [(x, y) => Math.floor(x * 5) + 3 * Math.floor(y * 5), (x, y) => Math.floor((x + y) * 6), (x, y) => Math.floor(Math.hypot(x - .5, y - .4) * 9)];
-function cover(g, n) {
-  const { w, h } = g, d = g.page.data, big = Math.max(w, h), at = PAGES[n % PAGES.length];
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { [d[i], d[i + 1], d[i + 2]] = EARTH[(at((x + (big - w) / 2) / big, (y + (big - h) / 2) / big) + n) % EARTH.length]; d[i + 3] = 255; }
-  g.page.markAll();
-}
+// Paths for the hand, in shares of the page: a wave from edge to edge, a spiral that opens, and an eight lying down.
+const wave = (y, tall = .06, turns = 1.5) => t => [-.04 + 1.08 * t, y + tall * Math.sin(t * TAU * turns)];
+const back = path => t => path(1 - t);
+const spiral = (x, y, r, turns = 2.5) => t => [x + r * (.15 + .85 * t) * Math.cos(t * TAU * turns), y + r * (.15 + .85 * t) * Math.sin(t * TAU * turns)];
+const eight = (x, y, rx, ry) => t => [x + rx * Math.sin(t * TAU), y + ry * Math.sin(t * TAU * 2)];
 
-// THE DEMO BEHIND THE TITLE: an earthy page, quick clicks around it with one explosion, a smear
-// and an effect swept through the wreckage, and then the same with another explosion.
+// THREE COMPOSITIONS. Each is a list of steps, and every step works on what the ones before it left:
+//   ground  a blend poured over everything        paint   one tool for several long strokes
+//   shape   a selection on a layer of its own, filled        inside  a selection on the picture itself
+//   bang    one explosion, clicked in a few places           join    let go, and lay the layer down
+const PIECES = [
+  [['ground', 'linear'],
+    ['paint', 'brush', 'house', 6, wave(.8), back(wave(.62)), wave(.92, .04), back(wave(.42, .08))],
+    ['paint', 'brush', 'oil', 5, wave(.7, .1), back(wave(.5, .1)), wave(.28, .08), back(wave(.12))],
+    ['paint', 'smear', 'wet', 5, eight(.5, .6, .45, .2), wave(.35, .2, 2)],
+    ['shape', 'oval', [.52, .1, .9, .55], 'mono', 'waves'], ['paint', 'mix', 'twirl', 5, spiral(.71, .32, .14)], ['bang', 'flock', 1.6, [.71, .32]], ['join'],
+    ['paint', 'brush', 'dry', 5, wave(.55, .12, 2), back(wave(.22, .1, 2)), wave(.85, .06, 2)],
+    ['bang', 'taffy', 2.2, [.3, .35], [.7, .65]],
+    ['paint', 'smear', 'swirl', 5, wave(.45, .22), back(wave(.7, .15))],
+    ['inside', 'blob', [.06, .08, .5, .62]], ['bang', 'dominoes', 2, [.12, .3]], ['join'],
+    ['bang', 'whirlpool', 2.6, [.6, .45]]],
+  [['ground', 'radial'],
+    ['paint', 'brush', 'water', 7, eight(.5, .45, .4, .3), wave(.25, .1), back(wave(.75, .1))],
+    ['paint', 'brush', 'sponge', 6, spiral(.3, .35, .25), spiral(.72, .6, .28)],
+    ['paint', 'brush', 'nib', 4, wave(.3, .16, 3), back(wave(.5, .16, 3)), wave(.7, .16, 3)],
+    ['paint', 'mix', 'ripple', 6, wave(.4, .15), back(wave(.65, .15))],
+    ['shape', 'flower', [.08, .1, .52, .66], 'multi', 'pebbles'], ['paint', 'smear', 'bristle', 5, eight(.3, .38, .2, .14)], ['bang', 'bricks', 1.6, [.3, .38]], ['join'],
+    ['paint', 'brush', 'oil', 5, spiral(.7, .4, .26), wave(.85, .06), back(wave(.12, .05))],
+    ['bang', 'ripples', 2.2, [.7, .4], [.25, .6]],
+    ['inside', 'oval', [.5, .12, .94, .72]], ['paint', 'mix', 'crystal', 6, spiral(.72, .42, .18)], ['bang', 'sunburst', 2, [.72, .42]], ['join'],
+    ['paint', 'smear', 'finger', 6, wave(.5, .25), back(wave(.4, .2, 2))],
+    ['bang', 'stir', 2.6, [.45, .45]]],
+  [['ground', 'waves'],
+    ['paint', 'brush', 'oil', 7, back(wave(.2, .1)), wave(.45, .1), back(wave(.7, .1)), wave(.92, .05)],
+    ['paint', 'brush', 'vines', 4, wave(.6, .1), back(wave(.35, .12))],
+    ['paint', 'smear', 'push', 6, wave(.3, .16, 2), back(wave(.65, .16, 2))],
+    ['shape', 'gem', [.5, .08, .92, .64], 'mono', 'scales'], ['paint', 'brush', 'dry', 5, spiral(.71, .34, .16)], ['bang', 'glass', 1.4, [.71, .3]], ['join'],
+    ['paint', 'brush', 'house', 5, eight(.35, .45, .28, .2), wave(.82, .08, 2)],
+    ['paint', 'mix', 'melt', 6, wave(.3, .08, 2), back(wave(.55, .08, 2))],
+    ['bang', 'jelly', 2.2, [.35, .4], [.75, .6]],
+    ['inside', 'flower', [.06, .1, .54, .68]], ['paint', 'smear', 'swirl', 5, spiral(.3, .4, .18)], ['bang', 'diamonds', 1.6, [.3, .4]], ['join'],
+    ['paint', 'brush', 'water', 6, wave(.5, .2), back(wave(.25, .15))],
+    ['bang', 'shockrings', 1.3, [.6, .4]]]
+];
+
+// THE DEMO BEHIND THE TITLE: one painting at a time, built up slowly, then a new ground over it.
 // Calm (reduced motion) colors one page in and then holds still.
 export function* show(g, { calm = false } = {}) {
   if (calm) { g.starter(LEVELS[0]); yield* colorPage(g, 0); yield 1e9; }
-  let hue = 0, turn = 0; const next = () => { g.undoStack = []; g.color = EARTH[hue++ % EARTH.length]; g.color2 = EARTH[(hue + 2) % EARTH.length]; };      // nobody can undo the demo, so do not let that pile up
-  const low = g.h > g.w ? .6 : 1;      // on a phone the title covers the middle, so aim above it
-  const sweep = (tool, kind) => { next(); g.setTool(tool); g.opts[tool].kind = kind; g.size[tool] = 5; const path = SWEEPS[turn++ % SWEEPS.length]; return stroke(g, t => { const [x, y] = path(t); return [g.w * x, g.h * y * low]; }, .32, 20); };
-  for (let n = 0; ; n++) {
-    cover(g, n);
-    for (const mode of BANGS[n % BANGS.length]) {
-      // Stay with the earth colors: no negatives, no trip around the color wheel, and shapes and
-      // sparks in the two colors in hand.
-      g.setTool('blast'); g.setBlast(mode); Object.assign(g.adv.blast, { flow: 'none', glass: 'tint', color: 'blend', tint: 0 });
-      for (const [x, y] of CLICKS) {
-        next(); g.explode(g.w * (n % 2 ? 1 - x : x), g.h * y * low, mode, hue);
-        // At double speed, by the blast's own clock, so the demo looks the same on any screen.
-        // The next click catches what this one leaves hanging in the air.
-        while (g.blast && g.blast.t < .42) { yield .016; if (g.blast) g.blast.t += .016; }
-        g.freeze(); yield .016;
-      }
-      yield* sweep('smear', SMEARS[turn % SMEARS.length]); yield* sweep('mix', EFFECTS[turn % EFFECTS.length]);
-    }
-  }
+  let hue = 0; const at = ([x, y]) => [g.w * x, g.h * y];
+  const next = () => { g.undoStack = []; g.color = EARTH[hue++ % EARTH.length]; g.color2 = EARTH[(hue + 2) % EARTH.length]; };      // nobody can undo the demo, so do not let that pile up
+  const drag = (path, seconds, n) => stroke(g, t => at(path(t)), seconds, n);
+  const pick = function* (shape, [x0, y0, x1, y1]) { g.setTool('select'); Object.assign(g.opts.select, { how: shape === 'oval' ? 'oval' : 'shape', shape, add: 'new' }); yield* drag(t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], .6, 12); yield .5; };
+  const pour = (kind, more) => { next(); g.setTool('fill'); Object.assign(g.opts.fill, { kind, look: 'own', ...more }); };      // look at this layer only, so an empty one fills to the edge of the selection
+  const STEPS = {
+    *ground(shape) { g.addLayer(); pour('blend', { shape }); yield* drag(t => [.3 + .3 * t, .1 + .8 * t], .8, 8); g.mergeDown(); },
+    *paint(tool, kind, size, ...paths) { g.setTool(tool); g.opts[tool].kind = kind; g.size[tool] = size; for (const path of paths) { next(); yield* drag(path, 1.8, 90); yield .15; } },
+    *shape(shape, box, kind, pattern) { g.addLayer(); yield* pick(shape, box); pour(kind, { pattern }); g.down(...at([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])); g.up(); },
+    *inside(shape, box) { yield* pick(shape, box); },
+    *bang(mode, seconds, ...spots) {
+      // Stay with the earth colors: no negatives, no trip around the color wheel, and an earth color where the paper would show.
+      if (g.picked && g.layer.page.solid) g.addLayer();      // on an empty layer a copy goes off, so the painting below stays whole
+      g.setTool('blast'); g.setBlast(mode); g.opts.blast.within = 'out'; Object.assign(g.adv.blast, { flow: 'none', glass: 'tint', color: 'blend', tint: 0, life: 1.8, behind: g.layer.page.solid ? 'second' : 'white' });
+      for (const spot of spots) { next(); g.explode(...at(spot), mode, hue); while (g.blast && g.blast.t < seconds) yield .016; g.freeze(); yield .5; }
+    },
+    *join() { g.unpick(); if (g.layers.length > 1) g.mergeDown(); }
+  };
+  for (let n = 0; ; n++) { for (const [step, ...how] of PIECES[n % PIECES.length]) { yield* STEPS[step](...how); yield .4; } yield 1.5; }
 }
 
 export class Demo {
