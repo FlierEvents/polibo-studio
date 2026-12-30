@@ -11,7 +11,7 @@ export const BLAST_KIN = {
   fade: ['Pixel fade', { dissolve: 'Switch off', negative: 'Negative', dotscreen: 'Printed dots' }],
   strips: ['Sliding strips', { strips: 'Left and right', lift: 'Up and down', interlace: 'Torn video' }],
   crackers: ['Firecracker', { firecracker: 'One bang', chain: 'Chain bang', popcorn: 'Popcorn', fireworks: 'Fireworks', colorburst: 'Color burst' }],
-  popart: ['Pop art', { popart: 'Starbursts', bullseye: 'Circles', neon: 'Neon ripples', flowers: 'Flowers', kaboom: 'Kaboom' }],
+  popart: ['Pop art', { popart: 'Starbursts', bullseye: 'Circles', neon: 'Neon ripples', flowers: 'Flowers' }],
   rings: ['Big rings', { rings: 'Circles', frames: 'Squares' }],
   prints: ['Double exposure', { exposure: 'Drift', zoomtrail: 'Zoom trail' }],
   fold: ['Paper fold', { foldover: 'Corner', accordion: 'Accordion' }],

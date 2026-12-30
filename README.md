@@ -160,7 +160,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 - **Lo-fi pixels** (Pixel pop, Pixel dissolve, Mosaic burst, Glitch) now dither their pieces from the start. **Lo-fi blends** are seven more: Inverse, Color plates, Echo blocks, Interlace, Negative, Dot screen and Block smear. All other explosions stay smooth unless you ask.
 - In a blend, the picture **stays behind** while a copy breaks up on top, and a blend mode mixes the two. The one behind thins out in a dither pattern of its own until nothing is left.
-- Close relatives share one button, and the **Style** menu next to Preset picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid, Inside out: the Inverting drips below), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots), *Sliding strips* (Left and right, Up and down, Torn video), *Firecracker* (One bang, Chain bang, Popcorn, Fireworks, Color burst), *Pop art* (Starbursts, Circles, Neon ripples, Flowers, Kaboom), *Big rings* (Circles, Squares), *Double exposure* (Drift, Zoom trail), *Paper fold* (Corner, Accordion), *Volcano* (Lava, Mushroom cloud), *Smoke* (Plumes, Smoke bomb), *Whirlpool* (Whirlpool, Stirred paint), *Funhouse mirror* (Smooth, Rubber: the Wacky bend below) and *Taffy pull* (Strands, Wet glass). The lists here use their full names.
+- Close relatives share one button, and the **Style** menu next to Preset picks between them: *Drips* (Long, Even, New colors, Ink, Negative, Acid, Inside out: the Inverting drips below), *Pixel burst* (Plain, Inside out), *Pixel fade* (Switch off, Negative, Printed dots), *Sliding strips* (Left and right, Up and down, Torn video), *Firecracker* (One bang, Chain bang, Popcorn, Fireworks, Color burst), *Pop art* (Starbursts, Circles, Neon ripples, Flowers), *Big rings* (Circles, Squares), *Double exposure* (Drift, Zoom trail), *Paper fold* (Corner, Accordion), *Volcano* (Lava, Mushroom cloud), *Smoke* (Plumes, Smoke bomb), *Whirlpool* (Whirlpool, Stirred paint), *Funhouse mirror* (Smooth, Rubber: the Wacky bend below) and *Taffy pull* (Strands, Wet glass). The lists here use their full names.
 - Controls for every explosion: **Blending** (blend mode, amount, whether the picture stays behind, for how long and its pattern) and **Dithered pieces** (pattern or All sorts, dot size, shades per color, amount). Where it applies you also get the order the pieces leave in and how jerky they move.
 - Pixel and drip explosions have **Detail** (a few big pieces, or very many small ones) beside Force, and most have **Mix of sizes**. **Color change** works on everything but the circles and liquids, which have their own. It can also grow with the distance a piece has moved.
 - Choosing an explosion sets the controls it likes. Each explosion keeps controls of its own, so moving or randomizing them changes that explosion and no other. **Reset** goes back to what that explosion likes.
@@ -168,14 +168,13 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 ## 1998 style explosions
 
-Nine explosions in the manner of the children's paint programs of the late nineties: flat colors, chunky pixels, hard edges and about twelve frames a second. Find them under **Kind > 1998 style**.
+Eight explosions in the manner of the children's paint programs of the late nineties: flat colors, chunky pixels, hard edges and about twelve frames a second. Find them under **Kind > 1998 style**.
 
 | Explosion | What it does |
 |---|---|
 | Color rays | Lines of color shoot out of the tap and push the picture away |
 | Shock waves | Rings of dashes roll out and shake the picture as they pass |
 | Zigzag lightning | Colored bolts, then it falls to bits |
-| Kaboom | A comic-book star |
 | Smoke bomb | Dithered smoke billows up |
 | Mushroom cloud | A column of fire and smoke that rolls over at the top |
 | Accordion | The picture folds up like a paper fan |
@@ -370,7 +369,7 @@ New stamps go in `src/art.js`, as short lists of ellipses, polygons and lines.
 | `src/config.js` | Sizes, speeds, slider ranges |
 | `src/game.js` | The rules: tools, undo, stickers, freezing. No screen needed |
 | `src/recorder.js` | Clips: when a frame is taken, and when it is shown |
-| `src/blast.js` | The 72 explosions, as formulas of time |
+| `src/blast.js` | The 71 explosions, as formulas of time |
 | `src/brushes.js` | How each pencil, brush and spray lays paint |
 | `src/mixers.js` | The Effects tool |
 | `src/menus.js` | Which explosions and effects share a button |

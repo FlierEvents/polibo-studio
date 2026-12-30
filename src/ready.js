@@ -73,7 +73,6 @@ export const BLASTS = {
   colorrays: { 'Laser show': { behind: 'black', pieces: 2, force: 1.6 }, 'Pinwheel': { swirl: .6 }, 'Slow rays': { force: .5, detail: .5 } },
   shockrings: { 'Alarm': { color: 'heat' }, 'Whirling waves': { swirl: .5 }, 'Soft drum': { force: .4, pieces: .6 } },
   zigzag: { 'Thunderstorm': { behind: 'black', pieces: 2 }, 'One big crack': { pieces: .4, shape: 'splinters' }, 'Toy storm': { pixel: 1.5, look: 'sixteen' } },
-  kaboom: { 'Pow': { force: 1.6, detail: .5 }, 'Little pop': { force: .5, detail: 2 }, 'Spinning star': { swirl: .4, color: 'rainbow' } },
   smokebomb: { 'Magic smoke': { color: 'rainbow', skinSteps: 2 }, 'Thick fog': { pieces: 2.2, skin: 'coarse' }, 'Windy day': { wind: .8, skin: 'off' } },
   mushroomcloud: { 'Candy cloud': { color: 'rainbow', skin: 'off' }, 'Black and white': { recolor: 'gray', color: 'shadow', skinSteps: 2 }, 'Tower': { force: 1.5, pieces: 1.8 } },
   accordion: { 'Paper fan': { swirl: .3 }, 'Tiny pleats': { detail: 2.5 }, 'Blinds': { turn: 90, detail: .6 } },

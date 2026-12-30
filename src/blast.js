@@ -505,16 +505,6 @@ export const MODES = {
       return Array.from({ length: n }, (_, k) => { const a = t + (k & 1 ? 1 : -1) * (.45 + .4 * o.rand()), l = step * (.8 + .4 * o.rand()), cx = x + l / 2 * Math.cos(a), cy = y + l / 2 * Math.sin(a), w = wide * (1 - k / n * .7); x += l * Math.cos(a); y += l * Math.sin(a);
         return drawn(o, { cx, cy, delay: late + k * .035, life: 1.15 - k * .035, color: goldenColor(i * 2), turn: a, pts: rect(-l / 2 - w * .3, -w / 2, l + w * .6, w), go: (p, a, s) => { s.rot = p.turn; s.sy = stepsDown(a / p.life); } }); }); }).flat()
   },
-  kaboom: {
-    label: 'Kaboom', about: 'A comic-book star jumps out of your tap', peek: .55, own: RETRO,
-    shapes: o => tilesOf(o, 24), delay: (o, d) => .2 + d / (BLAST.wave * o.u), round: 0, life: 1.4, even: true, hard: true, flat: true, chunk: 1,
-    move: (p, a, s) => { hopOut(p, a, s, 1.5); s.y += 220 * p.u * a * a; s.sx = s.sy = stepsDown(a / p.life); },
-    // Four stars, one inside the other: ink, two colors, and a pale middle. A star is not
-    // convex, so it is dealt out in slices: middle, valley, point, next valley.
-    over: o => { const n = 15, long = Array.from({ length: n }, () => .72 + .28 * o.rand()), R = 185 * o.u;
-      return [[1.07, [24, 22, 28]], [1, goldenColor(0)], [.74, goldenColor(4)], [.46, [255, 250, 226]]].flatMap(([k, color], j) => long.flatMap((q, i) => { const at = (r, t) => [r * R * k * Math.cos(t * TAU / n), r * R * k * Math.sin(t * TAU / n)], poly = [[0, 0], at(.5, i - .52), at(q, i), at(.5, i + .52)], c = centroid(poly);
-        return drawn(o, { mx: c[0], my: c[1], delay: j * .05, life: 1.3 - j * .05, color, pts: poly.map(z => [z[0] - c[0], z[1] - c[1]]), go: (p, a, s) => { const z = p.f * Math.min(1, .35 + a * 5) * (1 + .07 * Math.sin(a * 26) * Math.exp(-3 * a)) * stepsDown(a / p.life); s.x = p.cx + p.mx * z; s.y = p.cy + p.my * z; s.sx = s.sy = z; } }); })); }
-  },
   smokebomb: {
     label: 'Smoke bomb', about: 'Dithered smoke billows up and the picture is gone behind it', peek: .8, own: { ...RETRO, skin: 'usual', skinSteps: 3 },
     shapes: o => tilesOf(o, 13), delay: (o, d) => .35 + turnOf(o, [d, d * .7]) * .4 + d / (BLAST.wave * .55 * o.u), round: 0, life: .3, even: true, hard: true, chunk: 1, move: () => {},
@@ -565,7 +555,7 @@ export const GROUPS = {
   blends: ['Lo-fi blends', ['inverse', 'plates', 'trails', 'interlace', 'negative', 'dotscreen', 'blocksmear']],
   melts: ['Melt and blend', ['drips', 'colordrips', 'inkrun', 'negmelt', 'acid', 'slump', 'windmelt', 'lava', 'bleed', 'exposure', 'zoomtrail', 'melt']],
   liquid: ['Liquid', Object.keys(MODES).filter(k => MODES[k].sheet)],
-  retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'kaboom', 'smokebomb', 'mushroomcloud', 'accordion', 'foldover', 'wackybend']],
+  retro: ['1998 style', ['colorrays', 'shockrings', 'zigzag', 'smokebomb', 'mushroomcloud', 'accordion', 'foldover', 'wackybend']],
   slides: ['Coming apart', ['apart', 'sunburst', 'strips', 'lift', 'flip']],
   color: ['Colorful', ['colorburst', 'fireworks', 'poppers', 'volcano', 'splats', 'bullseye', 'neon', 'flowers', 'popart']]
 };
