@@ -115,13 +115,14 @@ export class View {
   // A hidden picture of any size, and a camera over the page with its first row first.
   hide(w, h, g) { const t = this.hidden ??= {}, q = t[w + 'x' + h] ??= new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: false }); for (const k in t) if (t[k] !== q && Object.keys(t).length > 2) { t[k].dispose(); delete t[k]; } Object.assign(this.asideCam, { right: g.w, top: g.h }); this.asideCam.updateProjectionMatrix(); return q; }
   // Send only the rectangle that changed. A brush stroke touches a few percent of the
-  // page, and re-sending eight million bytes per frame would stutter on phones.
+  // page, and re-sending eight million bytes per frame would stutter on phones. It goes in
+  // one piece: row by row, which is how three.js sends update ranges, is slow on an iPhone.
   upload(p) {
     let t = this.pages.get(p); if (!t) { this.pages.set(p, t = toTexture({ w: p.w, h: p.h, data: new Uint8Array(p.data.buffer) }, false)); p.fresh = null; this.sent = true; return t; }
-    if (!p.fresh) return t; const { x0, y0, x1, y1 } = p.fresh; p.fresh = null; this.sent = true; t.clearUpdateRanges();
-    // three.js sends each range as one strip of a single row, so give it one per row.
-    if ((x1 - x0) * (y1 - y0) < p.w * p.h * .5) for (let y = y0; y <= y1; y++) t.addUpdateRange((y * p.w + x0) * 4, (x1 - x0 + 1) * 4);
-    t.needsUpdate = true; return t;
+    if (!p.fresh) return t; const { x0, y0, x1, y1 } = p.fresh, at = new THREE.Vector2(x0, y0); p.fresh = null; this.sent = true;
+    // The source has to be a new texture over the same paint. Given t itself, three.js would
+    // copy what the graphics card already has, and the new paint would never arrive.
+    this.renderer.copyTextureToTexture(new THREE.DataTexture(t.image.data, p.w, p.h), t, new THREE.Box2(at, new THREE.Vector2(x1 + 1, y1 + 1)), at); return t;
   }
   show(tex) { this.page.material.uniforms.map.value = tex; }
   stackUp(g, mv) { this.sent = false; for (const l of g.layers) if (l.visible || g.layers.some(q => q.visible && q.mask?.id === l.id)) this.upload(l.page); return this.stack.render(this.renderer, g, mv, p => this.upload(p), this.sent); }
