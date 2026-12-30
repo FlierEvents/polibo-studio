@@ -178,10 +178,6 @@ blocker and not a nice-to-have.
 - Restore a purchase after deleting the app. It is the step most often skipped and most
   often broken.
 
-A fifth screenshot, of the Sound tool, has to be taken by hand. `scripts/shots.mjs` cannot
-stage it: the tool advances its mark from the sound itself rather than from the pointer, so
-there is nothing for a script to drive without real audio.
-
 ## Still open
 
 - **Paint past the edge of the screen.** New pictures store exactly the pixels on screen,
