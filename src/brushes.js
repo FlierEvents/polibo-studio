@@ -369,6 +369,16 @@ export const SMEAR = {
   wet: { label: 'Wet paint', seg: (g, st, a, b, r) => finger(g, st, a, b, r, { load: g.adv.smear.load }) },
   // A knife is a straight edge: only a thin bar across the disc touches.
   knife: { label: 'Palette knife', seg: (g, st, a, b, r) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > .5) st.n = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; const [nx, ny] = st.n || [1, 0]; finger(g, st, a, b, r, { grit: (x, y, R) => Math.abs(x * nx + y * ny) < R * .22 ? 1 : 0 }); } },
+  // EDDIES. A paddle pulled through water leaves a trail of little whirls behind it, one to the
+  // left, one to the right, turning opposite ways. The finger drags the paint, and every so often
+  // lets a whirl go; it stays where it is and winds up while the finger moves on.
+  swirl: { label: 'Swirl', seg(g, st, a, b, r) {
+    finger(g, st, a, b, r * .3); st.eddies ??= []; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (a[1] - b[1]) / l, ny = (b[0] - a[0]) / l;
+    hop(a, b, r * .12, (x, y, dx, dy) => {
+      st.gone = (st.gone ?? r * .4) + Math.hypot(dx, dy); if (st.gone >= r * .75) { st.gone = 0; st.side = -(st.side ?? 1); st.eddies.push({ x: x + nx * r * .5 * st.side, y: y + ny * r * .5 * st.side, turn: st.side, left: 14 }); }
+      for (const e of st.eddies) { mini(g.page, e.turn > 0 ? 'untwirl' : 'twirl', e.x, e.y, r * .85, 0, 0, g.u, { strength: (.6 + g.adv.smear.carry) * g.adv.smear.strength * 1.8 }); e.left--; } st.eddies = st.eddies.filter(e => e.left > 0);
+    });
+  } },
   push: { label: 'Push', seg(g, st, a, b, r) { hop(a, b, r * .2, (x, y, dx, dy) => mini(g.page, 'smear', x, y, r, dx, dy, g.u, { strength: g.adv.smear.strength * 1.2 })); } },
   soften: { label: 'Blend soft', seg(g, st, a, b, r) { hop(a, b, r * .3, (x, y) => mini(g.page, 'blur', x, y, r, 0, 0, g.u, { strength: g.adv.smear.strength * 1.6, detail: 1.5 })); } },
   // MOTION BLUR: average a few pixels along the direction of the drag only.

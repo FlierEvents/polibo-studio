@@ -140,7 +140,7 @@ To add a control, add one line to `ADV` in `src/config.js`, and its name to a gr
 
 ## Smear, clone and lo-fi
 
-- **Smear (W)** drags wet paint: Finger, Bristles, Wet paint (adds your color), Palette knife, Push, Blend soft and Streak. In Controls, "How colors mix" chooses clean, average or deep mixing.
+- **Smear (W)** drags wet paint: Finger, Bristles, Wet paint (adds your color), Palette knife, Swirl (leaves little whirls beside the stroke), Push, Blend soft and Streak. In Controls, "How colors mix" chooses clean, average or deep mixing.
 - **Clone (N)** copies one part of the picture onto another. The first tap chooses what to copy; Alt and tap, or the button, chooses again. Controls has size, turn, mirror and blend modes.
 - **Before the explosion** (in the Clone options, after a freeze) paints the unbroken picture back in through the frozen pieces.
 - **Flock** (an explosion) turns the picture into birds that fly off. **Coloring page** (a whole-page effect) turns it into white areas between closed lines, ready for Fill. Size sets how much detail it keeps, Strength how thick the lines are.
