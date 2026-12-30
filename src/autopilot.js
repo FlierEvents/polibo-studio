@@ -14,38 +14,40 @@ export function* stroke(g, path, seconds = .8, n = 30) {
 }
 export function* colorPage(g, wait = .1) { for (let i = 0; i < 200 && g.colorNext(C); i++) yield wait; }
 
-// Explosions that say what they are within half a second and are quick to freeze, in threes
-// that look good on top of each other: one that throws, one that breaks, one that bends.
-const STACKS = [['flyout', 'glass', 'whirlpool'], ['fireworks', 'bricks', 'shockrings'], ['firecracker', 'apart', 'zigzag'], ['colorburst', 'diamonds', 'liquify'], ['popcorn', 'strips', 'ripples'], ['splats', 'confetti', 'accordion']];
-const FILLS = [['multi', 'terrazzo'], ['mono', 'dots'], ['multi', 'petals'], ['mono', 'zigzag'], ['multi', 'sweets'], ['mono', 'checks']];
+// Explosions in twos: one that bends or recolors the page, then one that breaks up what is left.
+const BANGS = [['popart', 'flock'], ['whirlpool', 'glass'], ['stir', 'popcorn'], ['shockrings', 'flyout'], ['wackybend', 'colorburst'], ['bullseye', 'checker'], ['ripples', 'firecracker'], ['flowers', 'bricks'], ['taffy', 'fireworks'], ['zigzag', 'sunburst']];
+// Where the clicks land, as shares of the page. Each one is far from the last.
+const CLICKS = [[.22, .25], [.78, .7], [.75, .2], [.25, .75], [.5, .45]];
 
-// Bright, and each one far from the last, so a smear between two stays clean.
+// Bright, and each one far from the last.
 const LOUD = [[255, 92, 92], [40, 150, 255], [255, 200, 40], [150, 90, 235], [30, 190, 150], [255, 120, 190], [255, 140, 40]];
+// Something to blow up, as most explosions show little on white paper: blocks, slanted bands or rings.
+const PAGES = [(x, y) => Math.floor(x * 5) + 3 * Math.floor(y * 5), (x, y) => Math.floor((x + y) * 6), (x, y) => Math.floor(Math.hypot(x - .5, y - .4) * 9)];
+function bright(g, n) {
+  const { w, h } = g, d = g.page.data, big = Math.max(w, h), at = PAGES[n % PAGES.length];
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { [d[i], d[i + 1], d[i + 2]] = LOUD[(at((x + (big - w) / 2) / big, (y + (big - h) / 2) / big) + n) % LOUD.length]; d[i + 3] = 255; }
+  g.page.markAll();
+}
 
-// THE DEMO BEHIND THE TITLE: everything at once, and fast. Color goes down in giant strokes,
-// gets smeared, and then explosion goes off on top of explosion, each one blowing up the
-// frozen wreckage of the last, with a smear through the middle of it all.
+// THE DEMO BEHIND THE TITLE: nothing but explosions. A bright page, then several quick clicks
+// around it with one explosion and several with another, each click blowing up the frozen
+// wreckage of the last.
 // Calm (reduced motion) colors one page in and then holds still.
 export function* show(g, { calm = false } = {}) {
   if (calm) { g.starter(LEVELS[0]); yield* colorPage(g, 0); yield 1e9; }
-  const { w, h } = g, quick = (path, s) => stroke(g, t => { const [x, y] = path(t); return [w * x, h * y]; }, s, Math.ceil(s * 60));
-  let hue = 0; const next = () => { g.color = LOUD[hue++ % LOUD.length]; g.color2 = LOUD[(hue + 2) % LOUD.length]; };
-  const eye = h > w ? .3 : .45;      // on a phone the title covers the middle, so aim above it
-  const smear = (kind, path, s) => { g.setTool('smear'); g.opts.smear.kind = kind; g.size.smear = 5; return quick(path, s); };
-  const pour = (n, x, y) => { g.setTool('fill'); [g.opts.fill.kind, g.opts.fill.pattern] = FILLS[n % FILLS.length]; next(); g.down(w * x, h * y); g.up(); };
-  // By the blast's own clock, so the demo looks the same at any speed. The next one starts
-  // on what this one leaves hanging in the air.
-  function* bang(mode, x, y, share) { g.setTool('blast'); g.explode(w * x, h * y, mode, hue++); while (g.blast && g.blast.t < g.blast.b.end * share) yield .02; g.freeze(); yield .06; }
+  g.setTool('blast'); let hue = 0;
+  const low = g.h > g.w ? .6 : 1;      // on a phone the title covers the middle, so aim above it
   for (let n = 0; ; n++) {
-    g.undoStack = [];      // nobody can undo the demo, so do not let it pile up
-    const flip = n % 2 ? x => 1 - x : x => x, one = STACKS[n % STACKS.length], two = STACKS[(n + 3) % STACKS.length];
-    for (let i = 0; i < 3; i++) { g.setTool('brush'); g.opts.brush.kind = i === 1 ? 'oil' : 'house'; g.size.brush = 7; next(); yield* quick(t => [flip(i % 2 ? 1 - t : t), .22 + .28 * i + .07 * Math.sin(t * TAU)], .22); }
-    for (let i = 0; i < 3; i++) { pour(n * 3 + i, .5, .09 + .27 * i); yield .06; }      // into the gaps between them
-    yield* smear('finger', t => [flip(.08 + .84 * t), .5 + .36 * Math.sin(t * TAU * 2)], .45);
-    yield* bang(one[0], flip(.3), eye, .24); yield* bang(one[1], flip(.7), eye + .1, .24); yield* bang(one[2], .5, eye, .34);
-    yield* smear('bristle', t => [.5 + (.12 + .3 * t) * Math.cos(t * TAU * 1.5), eye + (.12 + .3 * t) * Math.sin(t * TAU * 1.5)], .6);
-    yield* bang(two[0], flip(.65), eye, .24); yield* bang(two[1], flip(.3), eye + .1, .24); yield* bang(two[2], .5, eye, .34);
-    yield* smear('streak', t => [flip(.9 - .8 * t), .25 + .5 * t + .15 * Math.sin(t * TAU * 2)], .45);
+    bright(g, n); yield .15;
+    for (const mode of BANGS[n % BANGS.length]) for (const [x, y] of CLICKS) {
+      g.undoStack = [];      // nobody can undo the demo, so do not let it pile up
+      g.color = LOUD[hue++ % LOUD.length]; g.color2 = LOUD[(hue + 2) % LOUD.length];
+      g.explode(g.w * (n % 2 ? 1 - x : x), g.h * y * low, mode, hue);
+      // By the blast's own clock, so the demo looks the same at any speed. The next click
+      // catches what this one leaves hanging in the air.
+      while (g.blast && g.blast.t < .4) yield .02;
+      g.freeze(); yield .03;
+    }
   }
 }
 
