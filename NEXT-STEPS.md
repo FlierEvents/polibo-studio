@@ -21,8 +21,9 @@ As of 29 December 2026:
   enforced, and the domain verified to the organization.
 - The repository is **FlierEvents/polibo-studio**, public, with Pages built by Actions.
   It has to stay public: Pages from a private repository needs a paid plan.
-- **Use build 12 for review**, version 1.0.0, not an earlier one. On top of build 11 it opens
-  Explode without a wait and makes Stirred paint look like a real paint swirl. Check that it has arrived in TestFlight.
+- **Use build 13 for review**, version 1.0.0, not an earlier one. On top of build 12 it groups
+  similar explosions under one button, moves Cut into Select, and removes the Sound tool,
+  Sparkler, Pixel rain and Dust and rubble. Check that it has arrived in TestFlight.
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
@@ -160,7 +161,7 @@ blocker and not a nice-to-have.
 - **Sign-in required:** No.
 - **Notes for review:** the block at the end of `LISTING.md`. Contact details go in the
   separate fields beside it, not in the notes.
-- **Build:** attach build 12.
+- **Build:** attach build 13.
 - **Version Release:** manual, not automatic. Automatic releases the moment review passes,
   possibly at three in the morning.
 
