@@ -203,7 +203,7 @@ Fifteen explosions treat the picture as wet paint. They work in an area you choo
 | Print tunnel | Small prints of the picture, one inside the other | A finished picture |
 | Rising bubbles | Lenses with a negative ring | Dots, flowers, small patterns |
 | Funhouse mirror | Wide and narrow, like in a bent mirror | Faces, words, plaid |
-| Negative waves | Rings from three places at different speeds, negative where they cross | Anything, even an empty page |
+| Negative waves | Blown apart in crossing rings of negative | Anything, even an empty page |
 | Jelly | The page bobs up and down, every part at its own speed | Plaid, stripes, words, faces |
 | Wet glass | Long panes that shoot past each other, all one way | Full pages, photos |
 | Hot wax | Long tongues of paint, thrown one way | Solid shapes, full pages |

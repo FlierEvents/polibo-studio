@@ -76,11 +76,13 @@ export const saveSettings = s => { try { localStorage.setItem(APP + '-settings',
 // Only what differs from the normal value is kept, so better normal values reach
 // everybody. Lo-fi controls are not kept at all: see LOFI in config.js.
 const NORMAL = advDefaults();
-export const loadControls = () => { try { return JSON.parse(read('controls-2')) || {}; } catch { return {}; } };
+// Dice rolls used to stick to an explosion and were saved with it. What was kept without the
+// `clean` mark is from then, so those explosions start over once with their normal controls.
+export const loadControls = () => { try { const c = JSON.parse(read('controls-2')) || {}; if (!c.clean) delete c.blasts; return c; } catch { return {}; } };
 export const saveControls = g => { try {
   const moved = (now, rest, skip = []) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== rest[k] && !skip.includes(k))), some = l => Object.fromEntries(l.filter(q => Object.keys(q[1]).length));
   const adv = some(Object.keys(g.adv).filter(t => t !== 'blast').map(t => [t, moved(g.adv[t], NORMAL[t])])), blasts = some(Object.keys(MODES).map(m => [m, moved(m === g.opts.blast.mode && g.rolled || g.ownControls(m), normalOf(m), LOFI)]));
-  localStorage.setItem(APP + '-controls-2', JSON.stringify({ adv, blasts, colorMode: g.colorMode, match: g.match, mood: g.mood, shapes: g.shapes }));
+  localStorage.setItem(APP + '-controls-2', JSON.stringify({ clean: true, adv, blasts, colorMode: g.colorMode, match: g.match, mood: g.mood, shapes: g.shapes }));
 } catch { /* not allowed here */ } };
 // Shape controls as saved, keeping only names and values that still make sense.
 export function cleanShapes(s) {

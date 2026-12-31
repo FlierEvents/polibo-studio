@@ -519,15 +519,15 @@ export const MODES = {
   marbling: liquid('marble', 'Marbling', 'Combs drag the whole page into marbled paper', 'Stripes, plaid and full pages of color', 'strata', { area: 620 }, 2.4),
   whirlpool: liquid('whirl', 'Whirlpool', 'Spins into a spiral of picture and negative', 'Stripes, or a spot where several colors meet', 'strata', { flow: 'negative', flowStep: 75, flowSoft: .1, area: 250 }),
   stir: liquid('stir', 'Stirred paint', 'A spoon winds the colors into one big swirl with small curls beside it', 'Stripes, plaid and full pages of color', 'strata', { flow: 'none', area: 620 }, 2.6),
-  ripples: liquid('ripple', 'Drop in water', 'Round rings bend the picture and change its color', 'Large plain areas and small patterns', 'quilt', { flow: 'shift', flowStep: 60, area: 260 }),
+  ripples: liquid('ripple', 'Drop in water', 'A drop falls in, and round rings bend the picture', 'Large plain areas and small patterns', 'quilt', { flow: 'none', flowStep: 60, cell: 2, bend: 1.3, area: 380 }),
   taffy: liquid('taffy', 'Taffy pull', 'Pulls the paint sideways into long strands', 'Words and single shapes with room beside them', 'shapes', { flow: 'shift', flowStep: 90, trail: 3, trailGap: .22, area: 240 }),
   tunnel: liquid('tunnel', 'Print tunnel', 'Small prints of the whole picture, one inside the other, every other one a negative', 'A finished picture', 'petals', { flow: 'negative', flowSoft: 0, flowPaper: 'change', area: 280 }),
   bubbles: liquid('bubble', 'Rising bubbles', 'Round lenses swell up, with a negative ring in each', 'Dots, flowers and other small patterns', 'petals', { flow: 'negative', flowStep: 60, flowSoft: .1, area: 240 }),
-  funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow, like in a bent mirror', 'Faces, animals, words, plaid', 'plaid', { flow: 'none', flowStep: 40, area: 420 }),
-  negwaves: liquid('waves', 'Negative waves', 'Rings pulse out at different speeds, and the picture turns negative where they cross', 'Anything, even an empty page', 'petals', { flow: 'negative', flowSoft: .1, flowPaper: 'change', area: WHOLE }, 3.4),
+  funhouse: liquid('fun', 'Funhouse mirror', 'The picture sways wide and narrow, like in a bent mirror', 'Faces, animals, words, plaid', 'plaid', { flow: 'none', flowStep: 40, cell: 1.3, bend: .7, area: WHOLE }),
+  negwaves: liquid('waves', 'Negative waves', 'Blows the picture apart in rings of negative that cross each other', 'Anything, even an empty page', 'petals', { flow: 'negative', flowSoft: .1, flowPaper: 'change', burst: 1.8, hole: 'splash', tear: .3, bend: 1.5, area: WHOLE }, 3.4),
   jelly: liquid('jelly', 'Jelly', 'The page bobs up and down, every part at its own speed, and slowly settles', 'Plaid, stripes, words and faces', 'plaid', { flow: 'none', area: WHOLE }, 3),
   wetglass: liquid('glass', 'Wet glass', 'Long panes of the picture shoot past each other, all one way', 'Full pages with many colors, and photos', 'terrazzo', { turn: 25, area: 320 }),
-  hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, area: 300 }),
+  hotwax: liquid('wax', 'Hot wax', 'A hot blast throws the paint one way in long tongues', 'Solid shapes and full pages of color', 'shapes', { turn: -30, bend: 1.8, area: 520 }),
   // --- 1998 style. Big flat colors, chunky pixels, hard edges and choppy motion: how a paint
   // program for children blew things up when screens were small. `extra` pieces with a `go` of
   // their own fly by that formula and not by the usual throw: go(p, age, place).
