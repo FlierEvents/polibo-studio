@@ -44,7 +44,7 @@ const mine = loadControls();
 const app = {
   sound, demo: null, recorder: new Recorder(), keepControls() { saveControls(g); },
   start(what) {
-    sound.wake(); const keep = [g.settings]; this.demo?.stop(); this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'house'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
+    sound.wake(); const keep = [g.settings]; this.demo?.stop(); this.demo = null; $('#title').close(); if (view.base) view.unzoom(g); g.resize(...Object.values(shape(g.settings))); [g.settings] = keep; g.items = []; g.tool = 'draw'; g.opts.brush.kind = 'soft'; g.size.brush = 3; g.colorMode = COLOR_MODES[mine.colorMode] ? mine.colorMode : 'mine';
     if (Object.hasOwn(MATCHES, mine.match)) g.match = mine.match; if (Object.hasOwn(MOODS, mine.mood)) g.mood = mine.mood; g.shapes = cleanShapes(mine.shapes); for (const t in g.adv) for (const k in g.adv[t]) if (typeof mine.adv?.[t]?.[k] === typeof g.adv[t][k]) g.adv[t][k] = mine.adv[t][k];
     for (const m in mine.blasts) if (Object.hasOwn(MODES, m)) { const c = normalOf(m); for (const k in c) if (typeof mine.blasts[m]?.[k] === typeof c[k]) c[k] = mine.blasts[m][k]; if (m === g.opts.blast.mode) g.adv.blast = c; else g.blasts[m] = c; }
     if (what === 'last') lastPicture().then(d => { if (d) { unpack(g, d); view.unzoom(g); fit(); } }); fitStart(); ui.refresh(); canvas.focus();

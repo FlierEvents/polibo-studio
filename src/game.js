@@ -78,7 +78,7 @@ export class Studio {
     this.shapes = { all: {}, each: {} };
     this.size = { draw: 2, brush: 3, spray: 3, mix: 4, stamp: 2, erase: 3, smear: 3, clone: 3 };
     this.opts = {
-      draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'house', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
+      draw: { medium: 'crayon', style: 'solid', shape: 'free', filled: false, tip: 'round' }, brush: { kind: 'soft', tip: 'round', words: 'POLIBO ' }, spray: { kind: 'balls', mix: true },
       fill: { kind: 'solid', pattern: 'dots', shape: 'linear', look: 'see', per: {} }, mix: { mode: 'mini', kind: 'twirl', reach: 'layer' }, smear: { kind: 'finger' }, clone: { from: 'now', follow: true, tip: 'round' },
       stamp: { name: 'fish', flip: false }, text: { font: 'system-ui', size: 36, bold: true, italic: false, underline: false, align: 'left', look: null },
       grab: { what: 'things', pull: 'keep' }, erase: { tip: 'round' }, select: { how: 'magnet', add: 'new', shape: 'heart' }, blast: { within: 'in', mode: 'firecracker', reach: 'layer', as: 'paint', onto: null }

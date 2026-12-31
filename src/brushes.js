@@ -130,6 +130,12 @@ const DISC = { key: 'disc', polys: [Array.from({ length: 48 }, (_, i) => [Math.c
 // --- Paintbrush: realistic ---------------------------------------------------
 // Each brush gets (g, st, a, b, r): st is private to the stroke, a-b the newest bit.
 export const REAL = {
+  // The plain one: a single color, even all through, with an edge that fades a little. Less
+  // paint is see-through, and more paint fills the edge up.
+  soft: { label: 'Soft', seg(g, st, a, b, r) {
+    const m = st.amount ?? 1, fade = (.5 + .5 * softNow(g)) / Math.max(1, m), put = (x, y, c) => g.page.cover(x, y, c, g.color, Math.min(1, m)); if (g.tip) return layTip(g, st, g.tip, a, b, r, fade, put);
+    capsuleCover(...a, ...b, r, Math.max(1, r * fade), g.w, g.h, put);
+    g.page.mark(Math.min(a[0], b[0]) - r - 2, Math.min(a[1], b[1]) - r - 2, Math.max(a[0], b[0]) + r + 2, Math.max(a[1], b[1]) + r + 2); } },
   house: { label: 'House paint', seg(g, st, a, b, r) {
     if (g.tip?.prints) return streaky(g, st, a, b, r, k => shade(g.color, .78 + .4 * hash2(k, 5)), 1);
     const T = turnOf(g, st, a, b, r), w = r * .13 / Math.sqrt(hairs(g, r)) + .4; for (const [x, y, k] of bristles(g, st, 34, r)) rawLine(g, ...hair(a, b, x, y, r, T), w, shade(g.color, k), thin(g, x, y)); } },
