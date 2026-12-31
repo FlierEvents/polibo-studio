@@ -26,8 +26,8 @@ As of 29 December 2026:
 - In App Store Connect, done: **category, age rating, content rights, App Privacy,
   pricing**. The app record is Apple ID `6852303176`.
 - Not done, and between here and review: the **Paid Apps agreement** (not signed yet, and
-  nothing about the purchase works until it is), the **purchase**, and the **version
-  page**. Section 6.
+  nothing about the purchase works until it is), the **EU trader status**, the **purchase**,
+  and the **version page**. Section 6.
 
 ## 1. The export fix
 
@@ -99,6 +99,17 @@ Apple, not a settings edit.
 Until both read Active the sandbox store returns no products, so the offer screen looks
 broken and that cannot be told apart from a bug in the app. Do not try to test the purchase
 before then.
+
+**EU trader status.** Declare it on the same visit: Business > Agreements > Compliance >
+Digital Services Act > Complete Compliance Requirements. Apple asks for it
+[even if the app is not sold in the EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements).
+
+- Choosing *trader* shows an address or P.O. box, a phone number and an email on the App
+  Store page in the EU. To keep a home address off it, get the P.O. box first.
+- Selling a subscription often points toward trader, but it is a legal question. Read
+  Apple's guidance or ask an adviser before choosing.
+- A trader also confirms the email and phone with codes, and may have to upload a document
+  that proves the name and address.
 
 ### 6b. The subscription
 
