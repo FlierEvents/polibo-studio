@@ -482,9 +482,12 @@ export const MODES = {
   },
   slump: {
     label: 'Slump', about: 'The picture sinks to the floor in uneven folds', peek: .95,
-    shapes: o => columns(o, 6), init: (p, o) => { p.high = o.h; p.fast = .55 + .8 * noise(p.cx / (45 * o.u)); }, delay: (o, d, c) => Math.abs(c[0] - o.x) / (BLAST.wave * 1.4 * o.u), round: 0, life: 2.4, even: true, flat: true,
-    // Squashed toward the bottom edge: height k, so the middle sits half of that above it.
-    move: (p, a, s) => { const k = Math.exp(-p.fast * a * a * 1.1); s.sy = k; s.y = p.cy + p.high / 2 * (1 - k); }
+    // Folds are slow noise, so strands side by side sink almost together and curves stay curves.
+    // Mixed, a drip here and there runs ahead of its fold.
+    strands: true, shapes: strands, init: (p, o) => { p.high = o.h; p.fast = .5 + .7 * noise(p.cx / (45 * o.u * o.q)) + .8 * o.ctl.mixed * dripOf(p, o, 16); }, delay: (o, d, c) => .5 * Math.abs(c[0] - o.x) / (BLAST.wave * 1.4 * o.u), round: 0, life: 2.6, even: true, flat: true,
+    // Squashed toward the bottom edge: height k, so the middle sits half of that above it. The
+    // time is cubed: for a moment it only sags, still easy to recognize, and then it gives way.
+    move: (p, a, s) => { const k = Math.exp(-p.fast * a * a * a * .8); s.sy = k; s.y = p.cy + p.high / 2 * (1 - k); }
   },
   windmelt: {
     label: 'Wind melt', about: 'Rows are blown sideways and soak into the rest', peek: .8, own: { meet: 'multiply', echo: 'stay', echoEnd: 'fade' },
